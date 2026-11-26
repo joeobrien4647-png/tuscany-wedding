@@ -94,7 +94,7 @@
     tick: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
   };
   const haptic = p => { try { if (root.navigator.vibrate) root.navigator.vibrate(p); } catch (e) { /* no haptics */ } };
-  const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  const FOCUSABLE = 'button:not([disabled]), a[href], area[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
