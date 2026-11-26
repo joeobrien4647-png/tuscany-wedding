@@ -5,7 +5,7 @@
 // cards.js hands the card frame's `card` to build().
 (function (root) {
   'use strict';
-  const DEBOUNCE_MS = 400, SEARCH_MAX = 100;
+  const DEBOUNCE_MS = 400, SEARCH_MAX = 100, QUIET_MS = 250;
   const SVG = 'http://www.w3.org/2000/svg', PLAY = 'M8 5.5v13l10.5-6.5z', STOP = 'M7 7h10v10H7z';
   const BADGE_SRC = 'images/first/apple-music-badge.png', APPLE_MUSIC = 'https://music.apple.com/';
 
@@ -168,14 +168,14 @@
     let view = songs.songsView(ctx.household, ctx.now());
     let board = null;                // the last read: { failed, board, known, rows }, null while reading
     let results = null, term = '', timer = null, busy = false, gone = false, loadSeq = 0, searchSeq = 0, looking = false;
-    let mineHead = null, titleSeq = 0;
+    let mineHead = null, titleSeq = 0, quietTimer = null;
     const preview = previewer({ makeAudio: () => new Audio(), sound: S, onChange: paintPlays });
 
     card.heading(W.title);
     // A preview stops when the guest leaves the page; the music then stays paused until they come back.
     const onHidden = () => { if (document.hidden) preview.stop(); };
     document.addEventListener('visibilitychange', onHidden);
-    card.onClose(function () { gone = true; clearTimeout(timer); preview.stop(); document.removeEventListener('visibilitychange', onHidden); });
+    card.onClose(function () { gone = true; clearTimeout(timer); clearTimeout(quietTimer); preview.stop(); document.removeEventListener('visibilitychange', onHidden); });
     card.body.appendChild(card.rise(el('p', 'fc-p sg-promise', W.promise)));
 
     if (view.state === 'replyFirst') {
@@ -267,9 +267,16 @@
       if (searching) paintResults();
     }
     // fresh: a search's own outcome, read out. Otherwise (a repaint after a change or a board read) results already
-    // shown are rebuilt quietly.
+    // shown are rebuilt quietly: the region is off for the rebuild and live again a moment later, so it is already
+    // live when the next search changes it (a region switched on in the same moment as a change is often not read).
+    // The wait line needs no rebuild, so a change while a search is out leaves it, and the region, alone.
     function paintResults(fresh) {
-      resultsBox.setAttribute('aria-live', !fresh && resultsBox.childNodes.length ? 'off' : 'polite');
+      clearTimeout(quietTimer);
+      if (!fresh && looking && resultsBox.childNodes.length) return;
+      if (!fresh && resultsBox.childNodes.length) {
+        resultsBox.setAttribute('aria-live', 'off');
+        quietTimer = setTimeout(() => resultsBox.setAttribute('aria-live', 'polite'), QUIET_MS);
+      } else resultsBox.setAttribute('aria-live', 'polite');
       resultsBox.textContent = '';
       if (looking) { resultsBox.appendChild(el('p', 'fc-p sg-loading', w.wait.line)); return; }
       if (!results) return;
@@ -468,12 +475,15 @@
       });
     }
     // The pressed control went with the repaint: put focus on a control for the same song, else on the Your songs
-    // heading, else on the board's heading. Focus the guest has moved elsewhere in the card stays where it is.
+    // heading, else on the board's first control (the card's Tab trap counts a tabindex -1 heading as outside, so Tab
+    // from the board's heading would jump back to the top), else on the board's heading. Focus the guest has moved
+    // elsewhere in the card stays where it is.
     function refocus(id) {
       const now = document.activeElement;
       if (now && now !== document.body && card.host.contains(now)) return;
       const same = Array.from(card.body.querySelectorAll('.sg-btn')).find(b => b.dataset.song === id && !b.disabled);
-      const to = same || (mineHead && card.body.contains(mineHead) && !mineWrap.hidden ? mineHead : boardHead);
+      const onBoard = () => Array.from(boardBox.querySelectorAll('.sg-play, .sg-apple, .sg-btn')).find(b => !b.disabled);
+      const to = same || (mineHead && card.body.contains(mineHead) && !mineWrap.hidden ? mineHead : onBoard() || boardHead);
       try { to.focus({ preventScroll: true }); } catch (e) { /* not focusable */ }
     }
   }

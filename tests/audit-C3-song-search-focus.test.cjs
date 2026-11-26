@@ -45,7 +45,11 @@ class Node {
   blur() { if (doc.activeElement === this) doc.activeElement = doc.body; }
   contains(n) { for (let x = n; x; x = x.parent) if (x === this) return true; return false; }
   all() { return this.children.reduce((out, c) => out.concat([c], c.all()), []); }
-  querySelectorAll(sel) { return this.all().filter(n => (sel[0] === '.' ? n.classList.contains(sel.slice(1)) : n.tag === sel)); }
+  querySelectorAll(sel) {
+    const one = s => n => (s[0] === '.' ? n.classList.contains(s.slice(1)) : n.tag === s);
+    const any = sel.split(',').map(s => one(s.trim()));
+    return this.all().filter(n => any.some(f => f(n)));
+  }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
 }
 doc.createElement = tag => new Node(tag);
@@ -53,14 +57,15 @@ doc.createElementNS = (ns, tag) => new Node(tag);
 doc.body = new Node('body');
 
 // Opens the card for a household that said yes, holding `mine`, with `search` standing in for Apple's search.
-async function open(search, mine) {
+// `others` maps another household's code to the ids it picked.
+async function open(search, mine, others) {
   const saved = globalThis.document;
   globalThis.document = doc;
   doc.activeElement = doc.body;
   let household = { reply: YES, pub: CODE, songs: mine && mine.length ? { at: 1, list: mine.slice() } : undefined };
   const store = {
     load: () => Promise.resolve(JSON.parse(JSON.stringify(household))),
-    loadBoard: () => Promise.resolve({ picks: household.songs ? { [CODE]: household.songs.list.map(s => s.id) } : {}, hidden: {} }),
+    loadBoard: () => Promise.resolve({ picks: { ...(others || {}), ...(household.songs ? { [CODE]: household.songs.list.map(s => s.id) } : {}) }, hidden: {} }),
     saveBoard: () => Promise.resolve(true),
     claimPub: () => Promise.resolve(CODE),
     saveSongs: (tok, list) => { household = { ...household, songs: list.length ? { at: 2, list } : undefined }; return Promise.resolve(true); }
@@ -180,5 +185,68 @@ test('every Add, Me too, Remove and Apple Music control is described by its song
     }
     const titles = page.body.querySelectorAll('.sg-title').map(t => t.id);
     assert.equal(new Set(titles).size, titles.length, 'each title has its own id');
+  } finally { page.done(); }
+});
+
+// ---- review findings ----
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const OTHER = 'testcode00000000c302';
+
+test('after removing the last song, focus lands on the first control on the board, which Tab moves on from', async () => {
+  const page = await open(() => Promise.resolve([]), [A], { [OTHER]: [B.id] });
+  try {
+    const remove = page.body.querySelector('.sg-remove');
+    assert.ok(remove);
+    remove.focus();
+    remove.click();
+    await settle();
+    assert.equal(page.body.querySelectorAll('.sg-remove').length, 0, 'no song left to remove');
+    const now = doc.activeElement, board = page.body.querySelector('.sg-board');
+    assert.ok(board.contains(now), 'focus is on the board itself, not its heading (tabindex -1, outside the card Tab trap)');
+    const first = board.querySelectorAll('.sg-play, .sg-apple, .sg-btn').find(b => !b.disabled);
+    assert.equal(now, first, 'the first control on the board, as Tab from the heading would reach');
+  } finally { page.done(); }
+});
+
+test('after removing the last song with nothing on the board, focus falls back to the board heading', async () => {
+  const page = await open(() => Promise.resolve([]), [A]);
+  try {
+    const remove = page.body.querySelector('.sg-remove');
+    remove.focus();
+    remove.click();
+    await settle();
+    assert.equal(doc.activeElement.textContent, W.board);
+    assert.equal(doc.activeElement.tabIndex, -1);
+  } finally { page.done(); }
+});
+
+test('the results are a live region again soon after a quiet repaint, before the next search', async () => {
+  const page = await open(() => Promise.resolve([found(A), found(B)]));
+  try {
+    page.search('band');
+    await settle();
+    page.results().querySelectorAll('.sg-add')[0].click();
+    await settle();
+    assert.equal(page.results().getAttribute('aria-live'), 'off', 'the quiet rebuild is not read out');
+    await wait(400);
+    assert.equal(page.results().getAttribute('aria-live'), 'polite', 'live already when the next search changes it');
+  } finally { page.done(); }
+});
+
+test('a change while a search is out leaves the wait line and the live region alone', async () => {
+  let release;
+  const page = await open(() => new Promise(r => { release = r; }), [A]);
+  try {
+    page.search('abba');
+    const line = page.results().children[0];
+    assert.match(line.textContent, new RegExp(words.wait.line));
+    page.body.querySelector('.sg-remove').click();
+    await settle();
+    assert.equal(page.results().children[0], line, 'the same wait line, not rebuilt');
+    assert.equal(page.results().getAttribute('aria-live'), 'polite');
+    release([found(B)]);
+    await settle();
+    assert.match(page.results().textContent, /Bravo/);
+    assert.equal(page.results().getAttribute('aria-live'), 'polite');
   } finally { page.done(); }
 });
