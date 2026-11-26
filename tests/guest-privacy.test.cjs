@@ -22,10 +22,18 @@ test('retired guest profiles have no read or write grant below the admin-only ro
 });
 
 test('privacy cleanup preserves the live registration, contribution, payment and member policy', () => {
-  assert.deepEqual(rules.registrations, { '$uid': {
-    '.read': ownerOrAdmin, '.write': ownerOrAdmin,
-    '.validate': "newData.hasChildren(['name', 'email', 'intent'])"
-  }});
+  assert.deepEqual(Object.keys(rules.registrations), ['$uid']);
+  const reg = rules.registrations.$uid;
+  assert.equal(reg['.read'], ownerOrAdmin);
+  assert.equal(reg['.write'], ownerOrAdmin);
+  assert.equal(reg['.validate'], "newData.hasChildren(['name', 'email', 'intent'])");
+  // Field checks below $uid only validate: none may widen who reads or writes a registration.
+  (function noGrants(node, at) {
+    for (const [key, value] of Object.entries(node)) {
+      assert.ok(key !== '.read' && key !== '.write', `${at} cannot grant ${key}`);
+      if (value && typeof value === 'object') noGrants(value, at + '/' + key);
+    }
+  })(Object.fromEntries(Object.entries(reg).filter(([key]) => key !== '.read' && key !== '.write')), 'registrations/$uid');
   assert.deepEqual(rules.payments, { '$uid': { '.read': ownerOrAdmin }});
   assert.equal(rules.members['.read'], undefined, 'a members-wide grant would show the bank details to anyone who signs up');
   assert.deepEqual(rules.members.payment, { '.read': "auth != null && root.child('approved').child(auth.uid).val() === true" });
