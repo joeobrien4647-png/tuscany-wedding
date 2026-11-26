@@ -494,9 +494,41 @@
       "wedding-decisions-v3", "wedding-legal-spend-v1", "public/config", "public/profiles", "site-chase", "wedding-music-v3",
       "wedding-packing-v3", "wedding-seating-v3", "wedding-rooms-v3", "wedding-contingency-v1", "wedding-eur-rate-v1", "wedding-legal-v1",
       "wedding-speeches-v1", "wedding-prep-v1", "wedding-photos-v1", "wedding-daykit-v1", "wedding-honeymoon-v1"];
+    // Edits still waiting for the server. Sign out waits for them: once auth is gone a queued write is refused and rolled back.
+    const pendingWrites = new Set();
+    function trackWrite(p) {
+      pendingWrites.add(p);
+      const done = () => { pendingWrites.delete(p); };
+      p.then(done, done);
+      return p;
+    }
     async function signOutDashboard() {
+      await Promise.allSettled([...pendingWrites]);
       try { await firebase.auth().signOut(); }
       finally { [...CACHED_KEYS, "sj-admin"].forEach(k => { try { localStorage.removeItem(k); } catch {} }); }
+    }
+    // Only an account listed under admins/ gets the dashboard. A refused read counts as not an admin.
+    // Offline the read never answers, so after a wait a browser an earlier check confirmed (sj-admin) opens from its cache
+    // and any other shows the failure line. The read still decides whenever it answers.
+    const ADMIN_CHECK_WAIT_MS = 8000;
+    function watchAdmin(uid, report) {
+      let live = true, answered = false;
+      const timer = setTimeout(() => {
+        if (!live || answered) return;
+        let known = false;
+        try { known = localStorage.getItem("sj-admin") === "1"; } catch {}
+        report(known);
+      }, ADMIN_CHECK_WAIT_MS);
+      firebase.database().ref("admins/" + uid).once("value")
+        .then(s => s.exists(), () => false)
+        .then(ok => {
+          answered = true;
+          clearTimeout(timer);
+          if (!live) return;
+          try { if (ok) localStorage.setItem("sj-admin", "1"); else localStorage.removeItem("sj-admin"); } catch {}
+          report(ok);
+        });
+      return () => { live = false; clearTimeout(timer); };
     }
     const EMPTY_MAP = {};
     const asMap = (v) => safeObj(v, {});
@@ -537,7 +569,7 @@
         const next = applyNorm(n);
         setD(next);
         if (!noCache) { try { localStorage.setItem(key, JSON.stringify(next)); } catch {} }
-        if (fbOk.current) db.ref(key).set(next);
+        if (fbOk.current) trackWrite(db.ref(key).set(next));
       }, [key, applyNorm, noCache]);
       return [d, save, ok, failed, loaded];
     }
@@ -3948,7 +3980,7 @@
                 boxShadow: fbConnected ? `0 0 4px ${P.green}` : `0 0 4px ${P.gold}`,
                 transition: "all 0.3s"
               }} />
-              <button onClick={signOutDashboard} style={{ ...bS, fontSize: 9, padding: "3px 6px 3px 8px", marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap", position: "sticky", right: 0, alignSelf: "stretch", borderRadius: 0, background: P.bg, color: P.txtL }}>Sign out</button>
+              <button onClick={signOutDashboard} disabled={!fbConnected} style={{ ...bS, fontSize: 9, padding: "3px 6px 3px 8px", marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap", position: "sticky", right: 0, alignSelf: "stretch", borderRadius: 0, background: P.bg, color: P.txtL, opacity: fbConnected ? 1 : 0.4, cursor: fbConnected ? "pointer" : "default" }}>Sign out</button>
             </div>
           </div>
           <div style={{ maxWidth: 840, margin: "0 auto", padding: "18px 10px 50px" }}>
@@ -3982,19 +4014,11 @@
         return firebase.auth().onAuthStateChanged(u => setUser(u || null));
       }, []);
 
-      // Only an account listed under admins/ gets the dashboard. A refused read counts as not an admin.
       const [adminCheck, setAdminCheck] = useState({ uid: null, ok: undefined });
       useEffect(() => {
         if (!user) return;
-        let live = true;
-        firebase.database().ref("admins/" + user.uid).once("value")
-          .then(s => s.exists(), () => false)
-          .then(ok => {
-            if (!live) return;
-            if (ok) { try { localStorage.setItem("sj-admin", "1"); } catch {} }
-            setAdminCheck({ uid: user.uid, ok });
-          });
-        return () => { live = false; };
+        const uid = user.uid;
+        return watchAdmin(uid, ok => setAdminCheck({ uid, ok }));
       }, [user && user.uid]);
       const admin = user && adminCheck.uid === user.uid ? adminCheck.ok : undefined;   // undefined = still checking
 
