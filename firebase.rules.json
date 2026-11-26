@@ -147,14 +147,14 @@
           "$other": { ".validate": false }
         },
         "pub": {
-          ".write": "!data.exists() && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{20}$/) && root.child('songOwner').child(newData.val()).val() === $token"
+          ".write": "!data.exists() && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{20}$/) && newData.parent().parent().parent().child('songOwner').child(newData.val()).val() === $token"
         },
         "$other": { ".validate": false }
       }
     },
     "songOwner": {
       "$pub": {
-        ".write": "!data.exists() && $pub.matches(/^[A-Za-z0-9_-]{20}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,64}$/) && root.child('welcome').child(newData.val()).exists()"
+        ".write": "!data.exists() && $pub.matches(/^[A-Za-z0-9_-]{20}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,64}$/) && root.child('welcome').child(newData.val()).exists() && root.child('household').child(newData.val()).child('reply').child('answer').val() === 'yes' && newData.parent().parent().child('household').child(newData.val()).child('pub').val() === $pub"
       }
     },
     "board": {

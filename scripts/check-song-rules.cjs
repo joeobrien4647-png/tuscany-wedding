@@ -1,20 +1,23 @@
 'use strict';
 // Proves the song board's database rules (firebase.rules.json) on the local Firebase database emulator, never the
 // live database: who may write household songs and pub, songOwner and the board, the attacks the board must refuse
-// (stranger writes, shorter or reordered copies, double votes, hidden ids, write-once codes, reading songOwner), and
-// the dashboard's admin removal in the order js/first/songs-core.js removeSteps gives. Invented tokens, codes and
-// songs only. Not part of `node --test`: it needs Java 21 and the emulator jar, which live in C:\dev-scratch.
-// From the repo in Git Bash:
-//   cp firebase.rules.json /c/dev-scratch/song-board/rules-test/firebase.rules.json
-//   cd /c/dev-scratch/song-board/rules-test && JAVA_HOME='C:\dev-scratch\java-21\jdk-21.0.13.1+2-jre' \
-//     PATH="/c/dev-scratch/java-21/jdk-21.0.13.1+2-jre/bin:$PATH" FIREBASE_EMULATORS_PATH='C:\dev-scratch\firebase-emulators' \
-//     firebase emulators:exec --only database --project demo-tuscany "node <this repo>/scripts/check-song-rules.cjs"
+// (stranger writes, shorter or reordered copies, double votes, hidden ids, write-once codes that only come with the
+// household's own pub, reading songOwner), the phone's own claimPub (js/first/store.js, sent to the emulator) and the
+// dashboard's admin removal in the order js/first/songs-core.js removeSteps gives. Invented tokens, codes and songs
+// only. Not part of `node --test`: it needs Java 21 and the emulator jar, which live in C:\dev-scratch. It loads the
+// rules file given as its first argument (default: this repo's firebase.rules.json) into the emulator itself.
+// From the repo in Git Bash, on a port of your choosing:
+//   /c/dev-scratch/java-21/jdk-21.0.13.1+2-jre/bin/java -jar /c/dev-scratch/firebase-emulators/firebase-database-emulator-v4.11.2.jar --port 9501 &
+//   FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9501 node scripts/check-song-rules.cjs
 // Prints PASS or FAIL per case and exits 1 on any failure.
+const fs = require('node:fs');
 const path = require('node:path');
 const songsCore = require(path.join(__dirname, '..', 'js', 'first', 'songs-core.js'));
 
 const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000';
+if (!/^(127\.0\.0\.1|localhost):\d+$/.test(HOST)) throw new Error('emulator host must be local: ' + HOST);
 const NS = 'demo-tuscany-default-rtdb';
+const RULES = process.argv[2] || path.join(__dirname, '..', 'firebase.rules.json');
 const ADMIN_UID = 'test-admin-uid';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const nowS = Math.floor(Date.now() / 1000);
@@ -57,6 +60,9 @@ async function expect(name, allowed, method, at, body, who) {
   const r = await call(method, at, body, who);
   report(r.ok === allowed, name, (allowed ? 'expected allowed' : 'expected refused') + ', got ' + r.status + ' ' + r.text.slice(0, 80));
 }
+// A multi-path update at the root, as the phone's claimPub sends songOwner and pub together.
+const patch = (name, allowed, value, who) => expect(name, allowed, 'PATCH', '', value, who);
+const joint = (token, pub) => ({ ['songOwner/' + pub]: token, [H(token, 'pub')]: pub });
 const write = (name, allowed, at, value, who) => expect(name, allowed, value === null ? 'DELETE' : 'PUT', at, value === null ? undefined : value, who);
 const read = (name, allowed, at, who) => expect(name, allowed, 'GET', at, undefined, who);
 // The database sends keys in its own order, so values are compared with their keys sorted.
@@ -82,7 +88,41 @@ async function withSongs(token, pub, songs) {
   await seed('board/picks/' + pub, songs.map(s => s.id));
 }
 
+// Runs store.claimPub with fetch pointed at the emulator: the live database's address is rewritten to the emulator,
+// this script's own emulator calls pass, and any other request is refused before it leaves.
+async function claimPubOnEmulator() {
+  const store = require(path.join(__dirname, '..', 'js', 'first', 'store.js'));
+  const LIVE = /^https:\/\/tuscany-wedding-default-rtdb\.europe-west1\.firebasedatabase\.app\//;
+  const realFetch = globalThis.fetch, sent = [];
+  globalThis.fetch = (url, opts) => {
+    if (url.startsWith('http://' + HOST + '/')) return realFetch(url, opts);
+    if (!LIVE.test(url)) return Promise.reject(new Error('refused: ' + url));
+    const local = url.replace(LIVE, 'http://' + HOST + '/') + '?ns=' + NS;
+    if (!local.startsWith('http://' + HOST + '/')) return Promise.reject(new Error('refused: ' + local));
+    sent.push(((opts && opts.method) || 'GET') + ' ' + url.replace(LIVE, ''));
+    return realFetch(local, opts);
+  };
+  try {
+    const first = await store.claimPub(T.yes);
+    report(/^[A-Za-z0-9_-]{20}$/.test(first || ''), '12a the first phone gets a code', 'got ' + first);
+    await holds('12b songOwner holds the household', 'songOwner/' + first, T.yes);
+    await holds('12c pub holds the code', H(T.yes, 'pub'), first);
+    const second = await store.claimPub(T.yes);
+    report(second === first, '12d a second phone reuses the first code', 'got ' + second + ', first ' + first);
+    const owners = (await valueAt('songOwner')) || {};
+    report(Object.keys(owners).length === 1, '12e only one songOwner entry exists', Object.keys(owners).length + ' entries');
+    await write('12f its songs save', true, H(T.yes, 'songs'), list(S(1)));
+    report(await store.saveBoard(first, [S(1).id]), '12g saveBoard keyed by that code is allowed', 'refused');
+    report(await store.claimPub(T.no) === null, '12h a no household gets no code', 'got a code');
+    report(Object.keys((await valueAt('songOwner')) || {}).length === 1, '12i and nothing new under songOwner', 'more entries');
+    console.log('   sent: ' + sent.join(', '));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
 async function main() {
+  await seed('.settings/rules', JSON.parse(fs.readFileSync(RULES, 'utf8')));
   await reset();
   console.log('0. The test admin is a real sign-in, not the owner key');
   await write('0a a sign-in that is not an admin cannot write the board', false, 'board/hidden/' + S(8).id, true, 'signedIn');
@@ -132,24 +172,40 @@ async function main() {
   for (const name of Object.keys(refused)) await write('3 refuses ' + name, false, H(T.yes, 'songs'), refused[name]);
 
   await reset();
-  console.log('4. songOwner: written once, for a real invitation, never read by guests');
-  await write('4a written for a known token', true, 'songOwner/' + C.yes, T.yes);
-  await write('4b written once', false, 'songOwner/' + C.yes, T.yes2);
-  await write('4c never deleted by a guest', false, 'songOwner/' + C.yes, null);
-  await write('4d refused for an unknown token', false, 'songOwner/' + C.none, T.unknown);
-  await write('4e refused for a 19-character code', false, 'songOwner/' + C.none.slice(1), T.yes);
-  await write('4f refused for a 21-character code', false, 'songOwner/' + C.none + 'x', T.yes);
-  await write('4g refused for a path inside an invitation', false, 'songOwner/' + C.stray, T.yes + '/people');
-  await write('4h refused for a value that is not a token', false, 'songOwner/' + C.stray, 12345);
-  await read('4i a guest cannot read songOwner/<code>', false, 'songOwner/' + C.yes);
-  await read('4j a guest cannot read songOwner', false, 'songOwner');
-  await read('4k the admin can read songOwner', true, 'songOwner', 'admin');
+  console.log('4. songOwner: written once, only together with the household pub, for a yes household, never read by guests');
+  await write('4a a lone songOwner write is refused', false, 'songOwner/' + C.yes, T.yes);
+  let loneAllowed = 0;
+  for (let i = 0; i < 50; i++) if ((await call('PUT', 'songOwner/' + code('loop' + String(i).padStart(2, '0') + 'x'), T.yes)).ok) loneAllowed++;
+  report(loneAllowed === 0, '4b a loop of 50 lone songOwner PUTs with one token is refused', loneAllowed + ' of 50 allowed');
+  await holds('4c nothing was stored under songOwner', 'songOwner', null);
+  await patch('4d a no household cannot write songOwner and pub together', false, joint(T.no, C.none));
+  await patch('4e a household with no reply cannot either', false, joint(T.none, C.none));
+  await patch('4f a token with no invitation cannot either', false, joint(T.unknown, C.none));
+  await patch('4g refused when songOwner names another household', false, { ['songOwner/' + C.stray]: T.yes2, [H(T.yes, 'pub')]: C.stray });
+  await patch('4h refused for a 19-character code', false, joint(T.yes, C.none.slice(1)));
+  await patch('4i refused for a 21-character code', false, joint(T.yes, C.none + 'x'));
+  await patch('4j refused for a value that is not a token', false, { ['songOwner/' + C.stray]: 12345, [H(T.yes, 'pub')]: C.stray });
+  await patch('4k a yes household writes songOwner and pub together', true, joint(T.yes, C.yes));
+  await holds('4l songOwner holds the token', 'songOwner/' + C.yes, T.yes);
+  await holds('4m pub holds the code', H(T.yes, 'pub'), C.yes);
+  await patch('4n a second joint write once pub exists is refused', false, joint(T.yes, C.second));
+  await write('4o a lone songOwner write once pub exists is refused', false, 'songOwner/' + C.stray, T.yes);
+  await write('4p written once', false, 'songOwner/' + C.yes, T.yes2);
+  await write('4q never deleted by a guest', false, 'songOwner/' + C.yes, null);
+  await write('4r its songs save', true, H(T.yes, 'songs'), list(S(1), S(2)));
+  await write('4s its board entry, keyed by that pub, saves', true, 'board/picks/' + C.yes, [S(1).id, S(2).id]);
+  await read('4t a guest cannot read songOwner/<code>', false, 'songOwner/' + C.yes);
+  await read('4u a guest cannot read songOwner', false, 'songOwner');
+  await read('4v the admin can read songOwner', true, 'songOwner', 'admin');
 
+  await reset();
   console.log('5. pub: written once, only to a code whose songOwner is this token');
-  await write('5a refused for a code whose songOwner is another token', false, H(T.yes2, 'pub'), C.yes);
+  await seed('songOwner/' + C.yes2, T.yes2);
+  await write('5a refused for a code whose songOwner is another token', false, H(T.yes, 'pub'), C.yes2);
   await write('5b refused for a code with no songOwner', false, H(T.yes, 'pub'), C.none);
   await write('5c refused when it is not a code', false, H(T.yes, 'pub'), 'short');
-  await write('5d written to its own code', true, H(T.yes, 'pub'), C.yes);
+  await seed('songOwner/' + C.yes, T.yes);
+  await write('5d written to its own code when songOwner is already there', true, H(T.yes, 'pub'), C.yes);
   await seed('songOwner/' + C.second, T.yes);
   await write('5e written once (a second phone keeps the first code)', false, H(T.yes, 'pub'), C.second);
   await write('5f never deleted by a guest', false, H(T.yes, 'pub'), null);
@@ -219,6 +275,10 @@ async function main() {
   await write('11b stay', true, H(T.yes2, 'stay'), { choice: 'later', at: SV });
   await write('11c food', true, H(T.yes2, 'food'), { at: SV, people: { 0: { name: 'Test guest', picks: { none: true } } } });
   await write('11d anything else under household is still refused', false, H(T.yes2, 'notes'), 'x');
+
+  await reset();
+  console.log('12. The phone\'s own claimPub (js/first/store.js), sent to the emulator');
+  await claimPubOnEmulator();
 
   console.log((failed ? 'FAILED: ' : 'ALL PASS: ') + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);

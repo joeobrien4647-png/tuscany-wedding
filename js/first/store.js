@@ -167,8 +167,9 @@
     return request(DB + '/household/' + token + '/pub.json')
       .then(r => (answered(r) ? r.json().then(b => songRules().cleanPub(b), () => null) : null));
   }
-  // The household's board code, made with its first song: songOwner/<code>, then household/<token>/pub (the rules
-  // check one against the other). When another phone of the household got there first, that phone's code is used.
+  // The household's board code, made with its first song: songOwner/<code> and household/<token>/pub in one update at
+  // the root (the rules check one against the other, so a code is never written alone). When another phone of the
+  // household got there first, the update is refused and that phone's code is used.
   function claimPub(token) {
     if (!TOKEN.test(token || '') || !songRules()) return Promise.resolve(null);
     let code;
@@ -177,8 +178,8 @@
       memory[token] = Object.assign({}, memory[token], { pub: code });
       return Promise.resolve(code);
     }
-    return request(DB + '/songOwner/' + code + '.json', { method: 'PUT', body: JSON.stringify(token) })
-      .then(r => (answered(r) ? request(DB + '/household/' + token + '/pub.json', { method: 'PUT', body: JSON.stringify(code) }) : null))
+    const both = { ['songOwner/' + code]: token, ['household/' + token + '/pub']: code };
+    return request(DB + '/.json', { method: 'PATCH', body: JSON.stringify(both) })
       .then(r => (answered(r) ? code : savedPub(token)));
   }
   // The household's public entry: its song ids in list order, or deleted when it has none.
