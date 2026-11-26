@@ -489,6 +489,47 @@
     // The guest list (wedding-guests-v4) still is, so the dashboard works offline.
     const NO_CACHE_KEYS = ["registrations", "members/payment", "payments", "approved", "nudges", "welcome", "welcomeSeen", "household", "travel", "board"];
     NO_CACHE_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    // The keys useStorage does keep in localStorage (keep in step with WeddingDashboard). Sign out clears them and sj-admin.
+    const CACHED_KEYS = ["wedding-budget-v3", "wedding-guests-v4", "wedding-vendors-v4", "wedding-timeline-v3", "wedding-milestones-v4",
+      "wedding-decisions-v3", "wedding-legal-spend-v1", "public/config", "public/profiles", "site-chase", "wedding-music-v3",
+      "wedding-packing-v3", "wedding-seating-v3", "wedding-rooms-v3", "wedding-contingency-v1", "wedding-eur-rate-v1", "wedding-legal-v1",
+      "wedding-speeches-v1", "wedding-prep-v1", "wedding-photos-v1", "wedding-daykit-v1", "wedding-honeymoon-v1"];
+    // Edits still waiting for the server. Sign out waits for them: once auth is gone a queued write is refused and rolled back.
+    const pendingWrites = new Set();
+    function trackWrite(p) {
+      pendingWrites.add(p);
+      const done = () => { pendingWrites.delete(p); };
+      p.then(done, done);
+      return p;
+    }
+    async function signOutDashboard() {
+      await Promise.allSettled([...pendingWrites]);
+      try { await firebase.auth().signOut(); }
+      finally { [...CACHED_KEYS, "sj-admin"].forEach(k => { try { localStorage.removeItem(k); } catch {} }); }
+    }
+    // Only an account listed under admins/ gets the dashboard. A refused read counts as not an admin.
+    // Offline the read never answers, so after a wait a browser an earlier check confirmed (sj-admin) opens from its cache
+    // and any other shows the failure line. The read still decides whenever it answers.
+    const ADMIN_CHECK_WAIT_MS = 8000;
+    function watchAdmin(uid, report) {
+      let live = true, answered = false;
+      const timer = setTimeout(() => {
+        if (!live || answered) return;
+        let known = false;
+        try { known = localStorage.getItem("sj-admin") === "1"; } catch {}
+        report(known);
+      }, ADMIN_CHECK_WAIT_MS);
+      firebase.database().ref("admins/" + uid).once("value")
+        .then(s => s.exists(), () => false)
+        .then(ok => {
+          answered = true;
+          clearTimeout(timer);
+          if (!live) return;
+          try { if (ok) localStorage.setItem("sj-admin", "1"); else localStorage.removeItem("sj-admin"); } catch {}
+          report(ok);
+        });
+      return () => { live = false; clearTimeout(timer); };
+    }
     const EMPTY_MAP = {};
     const asMap = (v) => safeObj(v, {});
 
@@ -528,7 +569,7 @@
         const next = applyNorm(n);
         setD(next);
         if (!noCache) { try { localStorage.setItem(key, JSON.stringify(next)); } catch {} }
-        if (fbOk.current) db.ref(key).set(next);
+        if (fbOk.current) trackWrite(db.ref(key).set(next));
       }, [key, applyNorm, noCache]);
       return [d, save, ok, failed, loaded];
     }
@@ -545,8 +586,10 @@
 
     function toGBP(a, c) { return c === "EUR" ? Math.round(a / EUR_RATE) : a; }
 
+    // a leading quote stops Excel running a guest-typed cell such as =HYPERLINK(...) as a formula
+    const csvCell = c => { const s = String(c ?? ""); return typeof c !== "number" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s; };
     function downloadCSV(filename, rows) {
-      const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = rows.map(r => r.map(c => `"${csvCell(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     }
@@ -2537,6 +2580,19 @@
     /* One registration per couple: registrations/{uid}/partner = { name, intent, diet?, access? }. The partner has no account. */
     const regPartner = r => { const p = safeObj(r && r.partner, null), n = p && typeof p.name === "string" ? p.name.trim() : ""; return n ? { ...p, name: n } : null; };
     const regHeads = r => (r.intent === "yes" ? 1 : 0) + ((regPartner(r) || {}).intent === "yes" ? 1 : 0);
+    /* Each guest writes their own registration and the rules only check that name, email and intent exist,
+       so the Site tab keeps a field only when it has the type the tab expects; anything else would throw while rendering */
+    const keepTyped = (v, types) => { const o = safeObj(v, {}), out = {}; Object.keys(types).forEach(k => { if (types[k].includes(typeof o[k])) out[k] = o[k]; }); return out; };
+    const TEXT = ["string"];
+    const REG_TYPES = { name: TEXT, email: TEXT, phone: TEXT, address: TEXT, intent: TEXT, diet: TEXT, access: TEXT, createdAt: ["number"], paymentSent: ["number", "boolean"] };
+    const PARTNER_TYPES = { name: TEXT, intent: TEXT, diet: TEXT, access: TEXT };
+    const TRAVEL_TYPES = Object.fromEntries(["home", "homeOther", "into", "arriveDay", "arriveTime", "flightIn", "departDay", "departTime", "flightOut"].map(k => [k, TEXT]));
+    const cleanRegistration = v => {
+      const o = safeObj(v, {}), r = keepTyped(o, REG_TYPES), p = safeObj(o.partner, null), t = safeObj(o.travel, null);
+      if (p) r.partner = keepTyped(p, PARTNER_TYPES);
+      if (t) r.travel = keepTyped(t, TRAVEL_TYPES);
+      return r;
+    };
     const FEE = 150;
 
     /* Who to chase: Gmail and WhatsApp open a draft, Copy message is for Messenger. Nothing sends until Joe or Sophie presses Send. */
@@ -2638,7 +2694,7 @@
                   const log = nudgeLog(x.nk, k), last = log[0], wa = waNumber(x.phone);
                   return (
                     <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, padding: "4px 0", flexWrap: "wrap" }}>
-                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{x.name} <span style={{ color: P.txtL }}>{"·"} {x.why}</span></div>
+                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{String(x.name)} <span style={{ color: P.txtL }}>{"·"} {x.why}</span></div>
                       {last
                         ? <span title={last.by || ""} style={{ fontSize: 10, color: P.gold, fontWeight: 600 }}>Nudged {ago(last.at)} by {last.channel}{log.length > 1 ? " (" + log.length + " times)" : ""}</span>
                         : at && <span style={{ fontSize: 10, color: P.txtL }}>draft opened {when(at)}</span>}
@@ -2890,9 +2946,17 @@
       );
     }
 
+    // a registration that still fails to render hides only what it wraps, and is tried again once its record changes
+    class RegistrationsGuard extends React.Component {
+      constructor(props) { super(props); this.state = { failed: false, resetKey: props.resetKey }; }
+      static getDerivedStateFromError() { return { failed: true }; }
+      static getDerivedStateFromProps(props, state) { return props.resetKey !== state.resetKey ? { failed: false, resetKey: props.resetKey } : null; }
+      render() { return this.state.failed ? null : this.props.children; }
+    }
+
     function SiteTab({ registrations, siteConfig, saveSiteConfig, guests, profiles, bank, saveBank, payments, approved, chase, saveChase, nudges, welcome, welcomeSeen, household, travel, board, invitesStatus }) {
       const [resetNote, setResetNote] = useState({});
-      const regs = Object.entries(safeObj(registrations, {})).map(([k, v]) => ({ ...safeObj(v, {}), _uid: k })).filter(r => r && r.name)
+      const regs = Object.entries(safeObj(registrations, {})).map(([k, v]) => ({ ...cleanRegistration(v), _uid: k })).filter(r => r.name)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const norm = s => String(s || "").trim().toLowerCase();
       const names = safeArr(guests).map(g => norm(g.name));
@@ -3061,7 +3125,7 @@
                     style={{ ...bS, background: P.stoneP, color: P.txtM }}>Download CSV (addresses, travel)</button>
           </div>
           <BankDetails bank={bank} saveBank={saveBank} toApprove={toApprove.length} approveListed={approveListed} />
-          <ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} />
+          <RegistrationsGuard resetKey={registrations}><ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} /></RegistrationsGuard>
 
           {regs.length === 0 && (
             <div style={{ background: P.card, borderRadius: 12, padding: 18, fontSize: 13, color: P.txtL, fontStyle: "italic" }}>
@@ -3069,14 +3133,15 @@
             </div>
           )}
           {regs.map(r => {
-            const it = INTENT[r.intent] || [r.intent || "—", P.txtL, P.stoneP];
+            const it = INTENT[r.intent] || [String(r.intent || "—"), P.txtL, P.stoneP];
             const ok = matched(r);
             const p = regPartner(r), pit = p && (INTENT[p.intent] || ["No answer", P.txtL, P.stoneP]);
             const partnerOwn = alsoRegistered(r), listedAs = listedBy.get(r._uid), due = FEE * regHeads(r), toGo = FEE * owed(r), part = toGo > 0 && toGo < due;
             return (
-              <div key={r._uid} style={{ background: P.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6,
+              <RegistrationsGuard key={r._uid} resetKey={safeObj(registrations, {})[r._uid]}>
+              <div style={{ background: P.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6,
                     display: "grid", gridTemplateColumns: "1.3fr 1.4fr 1fr auto auto auto", gap: 10, alignItems: "center", fontSize: 12.5 }}>
-                <div style={{ fontWeight: 600, color: P.txt }}>{r.name}
+                <div style={{ fontWeight: 600, color: P.txt }}>{String(r.name)}
                   {!ok && <span style={{ marginLeft: 6, fontSize: 10, color: P.gold }}>not on list</span>}
                   {listedAs && <div style={{ fontSize: 10.5, color: P.red, fontWeight: 600, marginTop: 2 }}>{"Also listed as " + listedAs.name + "'s partner"}</div>}
                   {p && (
@@ -3088,13 +3153,13 @@
                       {(p.diet || p.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[p.diet && "Food: " + p.diet, p.access && "Needs: " + p.access].filter(Boolean).join(" / ")}</div>}
                     </div>
                   )}
-                  {r.address &&<div style={{ fontSize: 10.5, color: P.txtL, fontWeight: 400, marginTop: 2 }}>{r.address}</div>}{(r.diet || r.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[r.diet && "Food: " + r.diet, r.access && "Needs: " + r.access].filter(Boolean).join(" / ")}</div>}{travelLine(r) && <div style={{ fontSize: 10.5, color: P.blue, fontWeight: 400, marginTop: 2 }}>{"Travel: " + travelLine(r)}</div>}</div>
-                <div style={{ color: P.txtM, overflow: "hidden", textOverflow: "ellipsis" }}>{r.email}
+                  {r.address &&<div style={{ fontSize: 10.5, color: P.txtL, fontWeight: 400, marginTop: 2 }}>{String(r.address)}</div>}{(r.diet || r.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[r.diet && "Food: " + r.diet, r.access && "Needs: " + r.access].filter(Boolean).join(" / ")}</div>}{travelLine(r) && <div style={{ fontSize: 10.5, color: P.blue, fontWeight: 400, marginTop: 2 }}>{"Travel: " + travelLine(r)}</div>}</div>
+                <div style={{ color: P.txtM, overflow: "hidden", textOverflow: "ellipsis" }}>{String(r.email)}
                   {r.email && <div><button onClick={() => sendReset(r)}
                           style={{ background: "none", border: "none", padding: 0, marginTop: 3, cursor: "pointer", fontSize: 10.5, color: P.blue, textDecoration: "underline" }}>Send password reset</button></div>}
                   {resetNote[r._uid] && <div style={{ fontSize: 10.5, marginTop: 2, color: resetNote[r._uid].ok ? P.green : P.red }}>{resetNote[r._uid].text}</div>}
                 </div>
-                <div style={{ color: P.txtM }}>{r.phone || "—"}</div>
+                <div style={{ color: P.txtM }}>{String(r.phone || "—")}</div>
                 <span style={{ padding: "3px 10px", borderRadius: 12, background: it[2], color: it[1], fontSize: 11, fontWeight: 600 }}>{it[0]}</span>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
                   {saysSent(r) && <span title={typeof r.paymentSent === "number" ? "Said sent " + when(r.paymentSent) : ""}
@@ -3112,6 +3177,7 @@
                 </div>
                 <div style={{ fontSize: 10, color: P.txtL }}>{when(r.createdAt)}</div>
               </div>
+              </RegistrationsGuard>
             );
           })}
         </div>
@@ -3942,6 +4008,7 @@
                 boxShadow: fbConnected ? `0 0 4px ${P.green}` : `0 0 4px ${P.gold}`,
                 transition: "all 0.3s"
               }} />
+              <button onClick={signOutDashboard} disabled={!fbConnected} style={{ ...bS, fontSize: 9, padding: "3px 6px 3px 8px", marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap", position: "sticky", right: 0, alignSelf: "stretch", borderRadius: 0, background: P.bg, color: P.txtL, opacity: fbConnected ? 1 : 0.4, cursor: fbConnected ? "pointer" : "default" }}>Sign out</button>
             </div>
           </div>
           <div style={{ maxWidth: 840, margin: "0 auto", padding: "18px 10px 50px" }}>
@@ -3957,7 +4024,7 @@
             {tab === "packing" && <PackingTab packing={packing} savePacking={savePacking} dayKit={dayKit} saveDayKit={saveDayKit} />}
             {tab === "decisions" && <DecisionsTab decisions={decisions} saveDecisions={saveDecisions} />}
             {tab === "total" && <TotalCostTab legalSpend={legalSpend} budget={budget} eurRate={eurRate} guests={guests} />}
-            {tab === "site" && <SiteTab registrations={registrations} siteConfig={siteConfig} saveSiteConfig={saveSiteConfig} guests={guests} profiles={profiles} bank={bank} saveBank={saveBank} payments={payments} approved={approved} chase={chase} saveChase={saveChase} nudges={nudges} welcome={welcome} welcomeSeen={welcomeSeen} household={household} travel={travel} board={board} invitesStatus={invitesStatus} />}
+            {tab === "site" && <RegistrationsGuard resetKey={registrations}><SiteTab registrations={registrations} siteConfig={siteConfig} saveSiteConfig={saveSiteConfig} guests={guests} profiles={profiles} bank={bank} saveBank={saveBank} payments={payments} approved={approved} chase={chase} saveChase={saveChase} nudges={nudges} welcome={welcome} welcomeSeen={welcomeSeen} household={household} travel={travel} board={board} invitesStatus={invitesStatus} /></RegistrationsGuard>}
           </div>
         </div>
       );
@@ -3974,6 +4041,14 @@
       useEffect(() => {
         return firebase.auth().onAuthStateChanged(u => setUser(u || null));
       }, []);
+
+      const [adminCheck, setAdminCheck] = useState({ uid: null, ok: undefined });
+      useEffect(() => {
+        if (!user) return;
+        const uid = user.uid;
+        return watchAdmin(uid, ok => setAdminCheck({ uid, ok }));
+      }, [user && user.uid]);
+      const admin = user && adminCheck.uid === user.uid ? adminCheck.ok : undefined;   // undefined = still checking
 
       const signIn = async (e) => {
         if (e) e.preventDefault();
@@ -3995,7 +4070,7 @@
         setBusy(false);
       };
 
-      if (user === undefined) {
+      if (user === undefined || (user && admin === undefined)) {
         return (
           <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
                         background: P.bg, color: P.txtL, fontSize: 13 }}>
@@ -4004,7 +4079,22 @@
         );
       }
 
-      if (user) return <WeddingDashboard authUser={user} />;
+      if (user && admin === true) return <WeddingDashboard authUser={user} />;
+
+      if (user && admin === false) {
+        return (
+          <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+                        background: P.bg, padding: 20 }}>
+            <div style={{ background: P.card, borderRadius: 16, padding: "30px 28px", width: "100%", maxWidth: 360,
+                          boxShadow: "0 10px 40px -12px rgba(61,50,40,0.25)" }}>
+              <div data-not-admin style={{ fontSize: 12, color: P.red, marginBottom: 16, lineHeight: 1.5 }}>
+                Could not load the invitations. Check you are signed in as an admin and refresh. Nothing is shown until it loads.
+              </div>
+              <button type="button" onClick={signOutDashboard} style={{ ...bP, width: "100%" }}>Sign out</button>
+            </div>
+          </div>
+        );
+      }
 
       return (
         <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
