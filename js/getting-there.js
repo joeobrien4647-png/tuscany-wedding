@@ -343,8 +343,6 @@
     syncMapState();
     renderCard(a);
     $("gt-calc").hidden = false;
-    $("gt-reply-box").hidden = false;
-    $("gt-reply").setAttribute("href", "index.html?into=" + code + "#card");
     $("gt-reply").textContent = "Add " + a.shortName + " to my reply";
     $("gt-reply-hint").textContent = "Opens the reply form with " + a.shortName + " picked as your airport. Nothing is saved until you send it.";
     calc();
