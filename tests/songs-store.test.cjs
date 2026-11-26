@@ -94,13 +94,12 @@ test('saveSongs refuses 4 songs or a bad song without a request', async () => {
   assert.equal(r.calls.length, 0);
 });
 
-test('claimPub writes songOwner, then pub', async () => {
-  const r = recorder([res(TOKEN), res('x')]);
+test('claimPub writes songOwner and pub together in one update at the root', async () => {
+  const r = recorder([res({})]);
   const code = await withGlobals({ fetch: r.fetch }, () => store.claimPub(TOKEN));
   assert.match(code, CODE_RE);
   assert.deepEqual(r.calls.map(c => [c.opts.method, path(c.url), JSON.parse(c.opts.body)]), [
-    ['PUT', 'songOwner/' + code + '.json', TOKEN],
-    ['PUT', 'household/tok_SONGSTOREABCDEFG/pub.json', code]
+    ['PATCH', '.json', { ['songOwner/' + code]: TOKEN, 'household/tok_SONGSTOREABCDEFG/pub': code }]
   ]);
 });
 test('claimPub makes its code from crypto.getRandomValues alone', async () => {
@@ -112,17 +111,18 @@ test('claimPub makes its code from crypto.getRandomValues alone', async () => {
   assert.equal(await withGlobals({ crypto: broken, fetch: r.fetch }, () => store.claimPub(TOKEN)), null);
   assert.equal(r.calls.length, 0);
 });
-test('claimPub falls back to the pub already saved when its own is refused', async () => {
-  const r = recorder([res(TOKEN), res({ error: 'Permission denied' }, false), res(OTHER)]);
+test('claimPub on a second phone reuses the pub already saved when its own update is refused', async () => {
+  const r = recorder([res({ error: 'Permission denied' }, false), res(OTHER)]);
   assert.equal(await withGlobals({ fetch: r.fetch }, () => store.claimPub(TOKEN)), OTHER);
-  assert.equal(r.calls.length, 3);
-  assert.equal(path(r.calls[2].url), 'household/tok_SONGSTOREABCDEFG/pub.json');
-  assert.equal(r.calls[2].opts.method, undefined, 'a read');
+  assert.equal(r.calls.length, 2);
+  assert.equal(r.calls[0].opts.method, 'PATCH');
+  assert.equal(path(r.calls[1].url), 'household/tok_SONGSTOREABCDEFG/pub.json');
+  assert.equal(r.calls[1].opts.method, undefined, 'a read');
 });
 test('claimPub gives null when nothing works', async () => {
   assert.equal(await withGlobals({ fetch: offline }, () => store.claimPub(TOKEN)), null);
-  assert.equal(await withGlobals({ fetch: recorder([res(TOKEN), res(null, false), res('short')]).fetch }, () => store.claimPub(TOKEN)), null);
-  assert.equal(await withGlobals({ fetch: recorder([res(TOKEN), res(null, false), res(null)]).fetch }, () => store.claimPub(TOKEN)), null);
+  assert.equal(await withGlobals({ fetch: recorder([res(null, false), res('short')]).fetch }, () => store.claimPub(TOKEN)), null);
+  assert.equal(await withGlobals({ fetch: recorder([res(null, false), res(null)]).fetch }, () => store.claimPub(TOKEN)), null);
   assert.equal(await store.claimPub('bad'), null);
 });
 

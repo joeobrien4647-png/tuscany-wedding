@@ -14,6 +14,8 @@ Before you start:
 
 The rules on `main` should match what is live. The song board branch adds only its own blocks to `firebase.rules.json`: `songs` and `pub` under `household`, and two top-level blocks, `songOwner` and `board` (section 4f). So in step 2 the live rules should match `main`, and the branch's file differs from both only by those blocks. Publish them before the song board code is pushed: until then every song save is refused. They are proven on the local emulator by `scripts/check-song-rules.cjs` (its header has the command).
 
+The later change that ties `songOwner` to the household's own `pub` (26 Nov 2026) is different, because the song board is already live: publish its rules and push its `js/first/store.js` back to back, ideally before the mid-December links go out. The new `claimPub` sends the code and the `pub` in one update, which the old rules refuse, and the old `claimPub` sends the code alone, which the new rules refuse. So in the gap between the two, a household adding its first song sees the save error (households that already have songs are not affected, and nothing is lost: it can try again once both are live). Publish the rules first, then push straight away; a phone that still has the old page open needs a reload. To undo it, put back both the rules and `store.js`, not one alone.
+
 1. Firebase console, Realtime Database, Rules tab. Copy what is live now into a file you keep (your way back).
 2. Compare the live rules with `firebase.rules.json` on `main`. If they differ, stop and work out why before going on: pasting the branch's file would overwrite the difference.
 3. Paste the branch's `firebase.rules.json` and publish.

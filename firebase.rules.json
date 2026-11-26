@@ -16,7 +16,56 @@
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
         ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
-        ".validate": "newData.hasChildren(['name', 'email', 'intent'])"
+        ".validate": "newData.hasChildren(['name', 'email', 'intent'])",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 320" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "address": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "diet": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "access": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "intent": { ".validate": "newData.val() === 'yes' || newData.val() === 'maybe' || newData.val() === 'no'" },
+        "uid": { ".validate": "newData.val() === $uid" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "paymentSent": { ".validate": "newData.isNumber()" },
+        "travel": {
+          ".validate": "newData.hasChildren()",
+          "home":{ ".validate": "newData.isString() && newData.val().length <= 60" },
+          "homeOther": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "into": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "arriveDay": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "arriveTime": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "flightIn": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "departDay": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "departTime": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "flightOut": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "$other": { ".validate": false }
+        },
+        "partner": {
+          ".validate": "newData.hasChildren()",
+          "name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "intent": { ".validate": "newData.val() === 'yes' || newData.val() === 'maybe' || newData.val() === 'no'" },
+          "diet": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "access": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "$other": { ".validate": false }
+        },
+        "contributions": {
+          ".validate": "newData.hasChildren()",
+          "song": {
+            ".validate": "newData.hasChildren(['text'])",
+            "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 240" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          },
+          "memory": {
+            ".validate": "newData.hasChildren(['text'])",
+            "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4000" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
       }
     },
     "members": {
@@ -98,14 +147,14 @@
           "$other": { ".validate": false }
         },
         "pub": {
-          ".write": "!data.exists() && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{20}$/) && root.child('songOwner').child(newData.val()).val() === $token"
+          ".write": "!data.exists() && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{20}$/) && newData.parent().parent().parent().child('songOwner').child(newData.val()).val() === $token"
         },
         "$other": { ".validate": false }
       }
     },
     "songOwner": {
       "$pub": {
-        ".write": "!data.exists() && $pub.matches(/^[A-Za-z0-9_-]{20}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,64}$/) && root.child('welcome').child(newData.val()).exists()"
+        ".write": "!data.exists() && $pub.matches(/^[A-Za-z0-9_-]{20}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,64}$/) && root.child('welcome').child(newData.val()).exists() && root.child('household').child(newData.val()).child('reply').child('answer').val() === 'yes' && newData.parent().parent().child('household').child(newData.val()).child('pub').val() === $pub"
       }
     },
     "board": {
