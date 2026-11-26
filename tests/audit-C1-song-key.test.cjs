@@ -66,7 +66,28 @@ test('songRows counts a board entry whose household is no longer listed, so the 
     [ALBUM.id, 'Mr. Brightside', 2, ['House One']],
     ['1000000004', '1000000004', 1, []]
   ]);
-  assert.equal(s.djText(rows), 'Song requests\nMr. Brightside, The Killers (2)\n1000000004 (1)');
+  assert.equal(s.djText(rows), 'Song requests\nMr. Brightside, The Killers (2)', 'an id with no name yet stays out of the DJ text');
+});
+const ORPHAN_WELCOME = { tokAAAAAAAAAAAAAAAA: { display: 'House One' } };
+const ORPHAN_HOUSEHOLD = { tokAAAAAAAAAAAAAAAA: yes([ALBUM], CODE1), tokGONEGONEGONEGONE: yes([SINGLE, OTHER], CODE2) };
+const ORPHAN_BOARD = { picks: { [CODE1]: [ALBUM.id], [CODE2]: [SINGLE.id, OTHER.id], [CODE3]: ['1000000004', '1000000006'] }, hidden: { [OTHER.id]: true, '1000000006': true } };
+test('orphanIds lists the board ids under no listed household that no saved list names, for the Apple lookup', () => {
+  assert.deepEqual(s.orphanIds(ORPHAN_WELCOME, ORPHAN_HOUSEHOLD, ORPHAN_BOARD), ['1000000004']);
+  assert.deepEqual(s.orphanIds(ORPHAN_WELCOME, ORPHAN_HOUSEHOLD, null), []);
+  assert.deepEqual(s.orphanIds(null, ORPHAN_HOUSEHOLD, ORPHAN_BOARD), []);
+});
+test('songRows names such an id from the Apple answer, and joins it to the same song under another id', () => {
+  const some = found({ id: '1000000004', title: 'Some Song', artist: 'Some Artist' });
+  const named = s.songRows(ORPHAN_WELCOME, ORPHAN_HOUSEHOLD, ORPHAN_BOARD, { '1000000004': some });
+  assert.deepEqual(named.map(r => [r.id, r.title, r.artist, r.n, r.households]), [
+    [ALBUM.id, 'Mr. Brightside', 'The Killers', 2, ['House One']],
+    ['1000000004', 'Some Song', 'Some Artist', 1, []]
+  ]);
+  assert.equal(s.djText(named), 'Song requests\nMr. Brightside, The Killers (2)\nSome Song, Some Artist (1)');
+  const same = s.songRows(ORPHAN_WELCOME, ORPHAN_HOUSEHOLD, ORPHAN_BOARD, { '1000000004': found({ id: '1000000004', title: 'Mr. Brightside', artist: 'The Killers' }) });
+  assert.deepEqual(same.map(r => [r.id, r.n]), [[ALBUM.id, 3]]);
+  const junk = s.songRows(ORPHAN_WELCOME, ORPHAN_HOUSEHOLD, ORPHAN_BOARD, { '1000000004': { id: '1000000004', title: 'No Artist' } });
+  assert.deepEqual(junk.map(r => [r.title, r.artist]), [['Mr. Brightside', 'The Killers'], ['1000000004', '']], 'a broken answer leaves the id');
 });
 test('removeSteps with welcome skips a leftover household the rules would refuse, so the take-down finishes', () => {
   const household = { tokGONEGONEGONEGONE: yes([OTHER, ALBUM], CODE1), tokBBBBBBBBBBBBBBBB: yes([OTHER], CODE2) };

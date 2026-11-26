@@ -178,11 +178,33 @@
   const savedList = (household, token) => (isObject(household[token]) ? cleanSongs(household[token].songs) : null) || { list: [] };
   // One row per song from the listed yes households' lists, plus the board entries of no listed yes household (a
   // household taken off the list, or one whose take-down stopped part way), so the count matches the guests' board.
-  // Such an entry is named from any saved list that has the song, else by its id; it adds no household name.
-  function songRows(welcome, household, board) {
-    if (!isObject(welcome) || !isObject(household)) return [];
-    const b = cleanBoard(board), groups = {}, pubs = {}, named = {};
+  // Such an entry is named from any saved list that has the song, else from known (Apple's answer for orphanIds, by
+  // id), else by its id alone with no artist; it adds no household name.
+  function savedNames(household) {
+    const named = {};
     Object.keys(household).forEach(token => savedList(household, token).list.forEach(s => { if (!has(named, s.id)) named[s.id] = s; }));
+    return named;
+  }
+  const yesTokens = (welcome, household) => Object.keys(welcome).filter(token => isObject(welcome[token]) && saidYes(household[token]));
+  function orphanCodes(welcome, household, b) {
+    const pubs = {};
+    yesTokens(welcome, household).forEach(token => { const code = cleanPub(household[token].pub); if (code) pubs[code] = true; });
+    return Object.keys(b.picks).filter(code => !pubs[code]);
+  }
+  // The board ids of no listed yes household that no saved list names and that are not taken down: the dashboard
+  // asks Apple for their names.
+  function orphanIds(welcome, household, board) {
+    if (!isObject(welcome) || !isObject(household)) return [];
+    const b = cleanBoard(board), named = savedNames(household), out = [];
+    orphanCodes(welcome, household, b).forEach(code => b.picks[code].forEach(id => {
+      if (!b.hidden[id] && !has(named, id) && out.indexOf(id) < 0) out.push(id);
+    }));
+    return out.sort();
+  }
+  function songRows(welcome, household, board, known) {
+    if (!isObject(welcome) || !isObject(household)) return [];
+    const b = cleanBoard(board), groups = {}, named = savedNames(household), k = isObject(known) ? known : {};
+    const knownSong = id => { const s = has(k, id) ? cleanSong(k[id]) : null; return s && s.id === id ? s : null; };
     const hold = (who, s, display) => {
       if (b.hidden[s.id]) return;
       const key = keyOf(s), g = groups[key] = groups[key] || { who: {}, ids: {}, songs: {}, households: [] };
@@ -190,29 +212,29 @@
       g.ids[s.id] = (g.ids[s.id] || 0) + 1;
       if (!has(g.songs, s.id)) g.songs[s.id] = s;
     };
-    Object.keys(welcome).filter(token => isObject(welcome[token]) && saidYes(household[token])).forEach(token => {
-      const display = typeof welcome[token].display === 'string' ? welcome[token].display : '', code = cleanPub(household[token].pub);
-      if (code) pubs[code] = true;
+    yesTokens(welcome, household).forEach(token => {
+      const display = typeof welcome[token].display === 'string' ? welcome[token].display : '';
       savedList(household, token).list.forEach(s => hold('h:' + token, s, display));
     });
-    Object.keys(b.picks).filter(code => !pubs[code]).forEach(code => b.picks[code].forEach(id => {
-      hold('p:' + code, has(named, id) ? named[id] : { id, title: id, artist: '' }, null);
+    orphanCodes(welcome, household, b).forEach(code => b.picks[code].forEach(id => {
+      hold('p:' + code, has(named, id) ? named[id] : knownSong(id) || { id, title: id, artist: '' }, null);
     }));
     return Object.keys(groups).map(key => {
       const g = groups[key], id = topId(g.ids), s = g.songs[id];
       return { id, title: s.title, artist: s.artist, n: Object.keys(g.who).length, households: g.households.sort(byName) };
     }).sort(byCount);
   }
-  // One line per song: rows of the same song are joined and their counts added.
+  // One line per song: rows of the same song are joined and their counts added. A row with no artist is an id with
+  // no name yet, which tells the DJ nothing, so it is left out.
   function djText(rows) {
     const list = [], at = {};
     (Array.isArray(rows) ? rows : []).forEach(r => {
-      if (!isObject(r)) return;
+      if (!isObject(r) || !r.artist) return;
       const key = keyOf(r);
       if (has(at, key)) list[at[key]].n += r.n;
       else { at[key] = list.length; list.push({ title: r.title, artist: r.artist, n: r.n }); }
     });
-    return ['Song requests'].concat(list.length ? list.map(r => r.title + (r.artist ? ', ' + r.artist : '') + ' (' + r.n + ')') : ['No requests yet']).join('\n');
+    return ['Song requests'].concat(list.length ? list.map(r => r.title + ', ' + r.artist + ' (' + r.n + ')') : ['No requests yet']).join('\n');
   }
   // Taking a song down: hidden first, so no phone can add it again meanwhile, for every id the saved lists hold for
   // the same song; then each list that has one, each followed by its board entry (the rules check an entry against
@@ -241,7 +263,7 @@
 
   const api = { MAX_SONGS, TEXT_MAX, SEARCH_MIN, SEARCH_LIMIT, LOOKUP_CHUNK, ID, CODE, cleanSong, cleanSongs, cleanPub, cleanBoard,
     addSong, removeSong, idsOf, songKey, uniqueSongs, boardRows, boardRepair, searchUrl, searchKey, lookupUrls, fromApple, fromAppleBody, songsView,
-    songRows, djText, removeSteps, allowSteps, hiddenIds };
+    songRows, orphanIds, djText, removeSteps, allowSteps, hiddenIds };
   root.sjFirst = root.sjFirst || {};
   root.sjFirst.songs = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
