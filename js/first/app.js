@@ -1,6 +1,6 @@
 // The boot file: waits for the personal link (window.sjInvite), loads the household, and lets landing() pick the screen.
 // Loaded last, with defer; starts by itself only when the layer is on, and does nothing when required by Node tests.
-// No clear answer is never "no": a lookup that timed out shows "one moment" and a retry, never the no-link screen,
+// No clear answer is never "no": a lookup that timed out (or lost its people) shows "one moment" and a retry, never the no-link screen,
 // and a first-time guest keeps their named minute for when the invitation is known.
 // The household is read again whenever the minute ends, so a partner's reply sent meanwhile is never shown as no reply.
 // Testing only: with ?wtest=1 on a local or home-network server, ?fnow=<ms> sets the clock.
@@ -32,8 +32,9 @@
       const t = root.setTimeout(() => { if (!settled) wait(false); }, QUIET_MS);
       promise.then(function (value) { settled = true; root.clearTimeout(t); then(value); });
     }
-    // A token is set but the invitation lookup gave no clear answer.
-    const unclear = () => !ctx.invite && !!(link && link.token);
+    // A token is set but the invitation lookup gave no clear answer, or its people did not arrive (every household has someone).
+    const keep = () => { if (link && typeof link.remember === 'function') link.remember(); };
+    const unclear = () => (ctx.invite ? !(Array.isArray(ctx.invite.people) && ctx.invite.people.length) : !!(link && link.token));
     // Reads the household now (an invitation is known), then carries on with the fresh result.
     function fresh(then) {
       whenReady(first.store.load(ctx.invite.token), function (household) { ctx.household = household; then(); });
@@ -68,7 +69,7 @@
     }
     function watchAgain() { playMinute(afterMinute); }
     function retry() {
-      if (!ctx.invite) { reload(); return; }
+      if (!ctx.invite || unclear()) { reload(); return; }
       wait(false);
       fresh(() => route(false));
     }
@@ -81,10 +82,11 @@
         if (!seen) first.minute.play({ root: host, invite: null, quick: true });
         return wait(true);
       }
-      if (seen) return ctx.invite ? fresh(() => route(false)) : route(false);
+      if (seen && !ctx.invite) return route(false);
+      if (seen) { keep(); return fresh(() => route(false)); }
       playMinute(function () {
         first.store.markSeen();
-        if (link && typeof link.remember === 'function') link.remember();
+        keep();
         afterMinute();
       });
     });

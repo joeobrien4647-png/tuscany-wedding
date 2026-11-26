@@ -256,7 +256,7 @@
       }
 
       function send(choice, chosen) {
-        if (busy || !choice) return;
+        if (busy || !choice || !people.length) return;   // no people list: nothing to say who is coming
         if (!open()) { again('closed'); return; }
         busy = true;
         last = { reply: choice, chosen };
