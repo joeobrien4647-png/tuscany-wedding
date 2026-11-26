@@ -85,19 +85,49 @@
   const removeSong = (list, id) => (Array.isArray(list) ? list : []).filter(s => s.id !== id);
   const idsOf = list => (Array.isArray(list) ? list : []).map(s => s.id);
 
-  // Every requested song that is not taken down, with how many households want it. This household is counted from
-  // its own list (the board entry may be behind it), and its songs show even when Apple did not return them.
+  // One song can have several Apple ids (an album and a single, a remaster). They share a key: the title and artist
+  // without case, extra spaces, a remaster note or a featured artist.
+  function songKey(title, artist) {
+    const plain = v => oneLine(typeof v === 'string' ? v : '').toLowerCase()
+      .replace(/\s*[([][^)\]]*\bremaster[^)\]]*[)\]]/g, ' ')
+      .replace(/\s+-\s+[^-]*\bremaster.*$/, ' ')
+      .replace(/\s*[([]\s*(?:feat|ft|featuring)\b[^)\]]*[)\]]/g, ' ')
+      .replace(/\s+(?:feat|ft)\.\s.*$/, ' ')
+      .replace(/\s+/g, ' ').trim();
+    return plain(title) + '\n' + plain(artist);
+  }
+  const keyOf = s => songKey(s.title, s.artist);
+  // The first of each song, so a search shows one entry per song.
+  function uniqueSongs(list) {
+    const seen = {};
+    return (Array.isArray(list) ? list : []).filter(f => {
+      if (!isObject(f) || has(seen, keyOf(f))) return false;
+      seen[keyOf(f)] = true;
+      return true;
+    });
+  }
+  // A group's id: the one most households hold, then the lowest.
+  const topId = counts => Object.keys(counts).sort((x, y) => counts[y] - counts[x] || (x < y ? -1 : x > y ? 1 : 0))[0];
+
+  // Every requested song that is not taken down, one row per song, with how many households want it. This household
+  // is counted from its own list (the board entry may be behind it), and its songs show even when Apple did not
+  // return them. A row's id is this household's own when it is theirs, else the one most households hold.
   function boardRows(board, ownCode, ownList, known) {
-    const b = cleanBoard(board), mine = cleanList(ownList), k = isObject(known) ? known : {}, counts = {};
-    const count = id => { counts[id] = (counts[id] || 0) + 1; };
-    Object.keys(b.picks).forEach(code => { if (code !== ownCode) b.picks[code].forEach(count); });
-    mine.forEach(s => count(s.id));
-    return Object.keys(counts).filter(id => !b.hidden[id]).map(id => {
-      const own = mine.find(s => s.id === id), f = has(k, id) && isObject(k[id]) ? k[id] : null;
-      if (!f && !own) return null;
-      const from = f || own;
-      return { id, n: counts[id], mine: !!own, title: from.title, artist: from.artist, art: from.art || null, preview: from.preview || null, link: from.link || null };
-    }).filter(Boolean).sort(byCount);
+    const b = cleanBoard(board), mine = cleanList(ownList), k = isObject(known) ? known : {}, groups = {};
+    const infoOf = id => (has(k, id) && isObject(k[id]) ? k[id] : null) || mine.find(s => s.id === id) || null;
+    const hold = (who, id) => {
+      const info = b.hidden[id] ? null : infoOf(id);
+      if (!info) return;
+      const key = keyOf(info), g = groups[key] = groups[key] || { who: {}, ids: {} };
+      g.who[who] = true;
+      g.ids[id] = (g.ids[id] || 0) + 1;
+    };
+    Object.keys(b.picks).forEach(code => { if (code !== ownCode) b.picks[code].forEach(id => hold(code, id)); });
+    mine.forEach(s => hold('', s.id));
+    return Object.keys(groups).map(key => {
+      const g = groups[key], own = mine.find(s => has(g.ids, s.id)), id = own ? own.id : topId(g.ids), from = infoOf(id);
+      return { id, n: Object.keys(g.who).length, mine: !!own, title: from.title, artist: from.artist, art: from.art || null, preview: from.preview || null, link: from.link || null };
+    }).sort(byCount);
   }
 
   // The ids this household's board entry should hold when it is out of line with the list (empty ids: delete it).
@@ -145,32 +175,62 @@
   }
 
   // ---- the dashboard: every household's private list, so it works without Apple ----
+  const savedList = (household, token) => (isObject(household[token]) ? cleanSongs(household[token].songs) : null) || { list: [] };
+  // One row per song from the listed yes households' lists, plus the board entries of no listed yes household (a
+  // household taken off the list, or one whose take-down stopped part way), so the count matches the guests' board.
+  // Such an entry is named from any saved list that has the song, else by its id; it adds no household name.
   function songRows(welcome, household, board) {
     if (!isObject(welcome) || !isObject(household)) return [];
-    const hidden = cleanBoard(board).hidden, byId = {};
+    const b = cleanBoard(board), groups = {}, pubs = {}, named = {};
+    Object.keys(household).forEach(token => savedList(household, token).list.forEach(s => { if (!has(named, s.id)) named[s.id] = s; }));
+    const hold = (who, s, display) => {
+      if (b.hidden[s.id]) return;
+      const key = keyOf(s), g = groups[key] = groups[key] || { who: {}, ids: {}, songs: {}, households: [] };
+      if (!g.who[who]) { g.who[who] = true; if (display !== null) g.households.push(display); }
+      g.ids[s.id] = (g.ids[s.id] || 0) + 1;
+      if (!has(g.songs, s.id)) g.songs[s.id] = s;
+    };
     Object.keys(welcome).filter(token => isObject(welcome[token]) && saidYes(household[token])).forEach(token => {
-      const songs = cleanSongs(household[token].songs), display = typeof welcome[token].display === 'string' ? welcome[token].display : '';
-      (songs ? songs.list : []).filter(s => !hidden[s.id]).forEach(s => {
-        const row = byId[s.id] = byId[s.id] || { id: s.id, title: s.title, artist: s.artist, n: 0, households: [] };
-        row.n += 1;
-        row.households.push(display);
-      });
+      const display = typeof welcome[token].display === 'string' ? welcome[token].display : '', code = cleanPub(household[token].pub);
+      if (code) pubs[code] = true;
+      savedList(household, token).list.forEach(s => hold('h:' + token, s, display));
     });
-    return Object.keys(byId).map(id => Object.assign(byId[id], { households: byId[id].households.sort(byName) })).sort(byCount);
+    Object.keys(b.picks).filter(code => !pubs[code]).forEach(code => b.picks[code].forEach(id => {
+      hold('p:' + code, has(named, id) ? named[id] : { id, title: id, artist: '' }, null);
+    }));
+    return Object.keys(groups).map(key => {
+      const g = groups[key], id = topId(g.ids), s = g.songs[id];
+      return { id, title: s.title, artist: s.artist, n: Object.keys(g.who).length, households: g.households.sort(byName) };
+    }).sort(byCount);
   }
+  // One line per song: rows of the same song are joined and their counts added.
   function djText(rows) {
-    const list = Array.isArray(rows) ? rows : [];
-    return ['Song requests'].concat(list.length ? list.map(r => r.title + ', ' + r.artist + ' (' + r.n + ')') : ['No requests yet']).join('\n');
+    const list = [], at = {};
+    (Array.isArray(rows) ? rows : []).forEach(r => {
+      if (!isObject(r)) return;
+      const key = keyOf(r);
+      if (has(at, key)) list[at[key]].n += r.n;
+      else { at[key] = list.length; list.push({ title: r.title, artist: r.artist, n: r.n }); }
+    });
+    return ['Song requests'].concat(list.length ? list.map(r => r.title + (r.artist ? ', ' + r.artist : '') + ' (' + r.n + ')') : ['No requests yet']).join('\n');
   }
-  // Taking a song down: hidden first, so no phone can add it again meanwhile; then each list that has it, each
-  // followed by its board entry (the rules check an entry against the list already saved).
-  function removeSteps(household, id) {
+  // Taking a song down: hidden first, so no phone can add it again meanwhile, for every id the saved lists hold for
+  // the same song; then each list that has one, each followed by its board entry (the rules check an entry against
+  // the list already saved). Given welcome, only listed households are written: the rules refuse a list for a
+  // household that is not, which would stop the take-down part way.
+  function removeSteps(household, id, welcome) {
     if (!isId(id)) return [];
-    const steps = [{ ref: 'board/hidden/' + id, value: true }];
-    Object.keys(isObject(household) ? household : {}).forEach(token => {
-      const h = household[token], songs = isObject(h) ? cleanSongs(h.songs) : null;
-      if (!songs || !songs.list.some(s => s.id === id)) return;
-      const list = removeSong(songs.list, id), code = cleanPub(h.pub);
+    const all = isObject(household) ? household : {}, tokens = Object.keys(all);
+    const listed = isObject(welcome) ? token => has(welcome, token) && welcome[token] != null : () => true;
+    let key = null;
+    tokens.forEach(token => savedList(all, token).list.forEach(s => { if (s.id === id && key === null) key = keyOf(s); }));
+    const ids = [id];
+    if (key !== null) tokens.forEach(token => savedList(all, token).list.forEach(s => { if (keyOf(s) === key && ids.indexOf(s.id) < 0) ids.push(s.id); }));
+    const steps = ids.map(x => ({ ref: 'board/hidden/' + x, value: true }));
+    tokens.filter(listed).forEach(token => {
+      const songs = savedList(all, token);
+      if (!songs.list.some(s => ids.indexOf(s.id) >= 0)) return;
+      const list = songs.list.filter(s => ids.indexOf(s.id) < 0), code = cleanPub(all[token].pub);
       steps.push({ ref: 'household/' + token + '/songs', value: list.length ? { list, at: { '.sv': 'timestamp' } } : null });
       if (code) steps.push({ ref: 'board/picks/' + code, value: list.length ? idsOf(list) : null });
     });
@@ -180,7 +240,7 @@
   const hiddenIds = board => Object.keys(cleanBoard(board).hidden).sort();
 
   const api = { MAX_SONGS, TEXT_MAX, SEARCH_MIN, SEARCH_LIMIT, LOOKUP_CHUNK, ID, CODE, cleanSong, cleanSongs, cleanPub, cleanBoard,
-    addSong, removeSong, idsOf, boardRows, boardRepair, searchUrl, searchKey, lookupUrls, fromApple, fromAppleBody, songsView,
+    addSong, removeSong, idsOf, songKey, uniqueSongs, boardRows, boardRepair, searchUrl, searchKey, lookupUrls, fromApple, fromAppleBody, songsView,
     songRows, djText, removeSteps, allowSteps, hiddenIds };
   root.sjFirst = root.sjFirst || {};
   root.sjFirst.songs = api;

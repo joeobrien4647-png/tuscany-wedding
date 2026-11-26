@@ -35,7 +35,7 @@ test('the song list: rows from songRows, Copy as text for the DJ, Remove after a
   assert.match(panel, /data-song-list/);
   const remove = panel.slice(panel.indexOf('const removeSong'), panel.indexOf('const removeSong') + 400);
   assert.match(remove, /if \(!window\.confirm\('Take "' \+ s\.title \+ '" off the board for good\? It comes off every list and nobody can add it again\.'\)\) return;/);
-  assert.ok(remove.indexOf('window.confirm') < remove.indexOf('sjFirst.songs.removeSteps(household, s.id)'), 'confirmed before anything is written');
+  assert.ok(remove.indexOf('window.confirm') < remove.indexOf('sjFirst.songs.removeSteps(household, s.id, welcome)'), 'confirmed before anything is written');
 });
 test('song steps are written in order, one at a time, and a failure says how far it got', () => {
   const runner = panel.slice(panel.indexOf('const runSongSteps'), panel.indexOf('const runSongSteps') + 700);

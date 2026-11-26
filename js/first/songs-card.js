@@ -87,18 +87,22 @@
   // (a partner's phone may have changed it): read it, apply the change, then a board code first (with the household's
   // first song), then the whole list, then the board entry, which the rules check against the list already saved (no
   // word on failure: the next open mends it). With no clear answer from the read, the change is made on this page's
-  // household. Resolves { ok: true, household } with the household as it now is, { ok: false, household } when the
-  // change could not be made on it (full meanwhile, or a save refused), { ok: false, left: true } when it no longer
-  // says yes, or { ok: false }.
+  // household. Songs taken down meanwhile leave the list as it is saved, since the rules refuse a list that holds one
+  // (the board is read alongside; without it, nothing is left out). Resolves { ok: true, household } with the
+  // household as it now is, { ok: false, household } when the change could not be made on it (full meanwhile, or a
+  // save refused), { ok: false, left: true } when it no longer says yes, or { ok: false }.
   function applyChange(deps, household, token, intent) {
     const store = deps.store, page = isObject(household) ? household : {}, o = intent || {};
-    return Promise.resolve().then(() => store.load(token)).catch(() => undefined).then(function (fresh) {
+    const read = Promise.resolve().then(() => store.load(token)).catch(() => undefined);
+    const hiddenRead = Promise.resolve().then(() => store.loadBoard(token)).then(b => (b ? songs.cleanBoard(b).hidden : {}), () => ({}));
+    return Promise.all([read, hiddenRead]).then(function ([fresh, hidden]) {
       const h = fresh === undefined ? page : isObject(fresh) ? fresh : {};
       if (!saidYes(h)) return { ok: false, left: true };
       const list = (songs.cleanSongs(h.songs) || { list: [] }).list;
       const id = o.add ? o.add.id : o.remove, there = list.some(s => s.id === id);
       if (o.add ? there : !there) return { ok: true, household: h };   // a partner made this change already
-      const next = o.add ? songs.addSong(list, o.add) : songs.removeSong(list, id);
+      const kept = list.filter(s => !hidden[s.id]);
+      const next = o.add ? songs.addSong(kept, o.add) : songs.removeSong(kept, id);
       if (!next) return { ok: false, household: h };                     // full meanwhile
       const had = songs.cleanPub(h.pub);
       return Promise.resolve().then(() => (had || !next.length ? had : store.claimPub(token))).then(function (pub) {
@@ -258,11 +262,16 @@
       resultsBox.textContent = '';
       if (!results) return;
       const hidden = board && board.board ? board.board.hidden : {};
-      const shown = results.filter(f => !hidden[f.id]);
+      const shown = songs.uniqueSongs(results.filter(f => !hidden[f.id]));
       if (!shown.length) { resultsBox.appendChild(el('p', 'fc-p sg-none', W.none)); return; }
+      // A song already on the board, perhaps under another of Apple's ids, is backed with Me too under the board's id.
+      const onBoardRows = board && !board.failed ? songs.boardRows(board.board, code(), view.mine, seen) : [];
+      const keyOf = s => songs.songKey(s.title, s.artist);
       shown.forEach(function (f) {
-        const mine = view.mine.some(s => s.id === f.id);
-        const b = button('sg-btn sg-add', mine ? W.mine : W.add, () => change({ add: f }, b));
+        const k = keyOf(f), mine = view.mine.some(s => s.id === f.id || keyOf(s) === k);
+        const onBoard = mine ? null : onBoardRows.find(r => keyOf(r) === k) || null;
+        const b = onBoard ? button('sg-btn sg-metoo', W.metoo, () => change({ add: onBoard }, b))
+          : button('sg-btn sg-add', mine ? W.mine : W.add, () => change({ add: f }, b));
         b.disabled = mine;
         resultsBox.appendChild(row(f, b, 0));
       });

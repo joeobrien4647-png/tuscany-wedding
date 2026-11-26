@@ -2722,7 +2722,7 @@
       };
       const removeSong = s => {
         if (!window.confirm('Take "' + s.title + '" off the board for good? It comes off every list and nobody can add it again.')) return;
-        runSongSteps("song:" + s.id, sjFirst.songs.removeSteps(household, s.id));
+        runSongSteps("song:" + s.id, sjFirst.songs.removeSteps(household, s.id, welcome));
       };
       const allowSong = id => runSongSteps("song:" + id, sjFirst.songs.allowSteps(id));
       const when = at => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
