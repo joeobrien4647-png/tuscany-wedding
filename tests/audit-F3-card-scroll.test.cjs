@@ -41,3 +41,24 @@ test('the page never pulls to refresh while the layer is on', () => {
 test('links in the layer take the gold focus ring', () => {
   assert.match(blocks('#first a:focus-visible'), /outline:\s*2px solid var\(--gold(-hi)?\)/);
 });
+
+// Review of F3: an open Weekend day covers the card from the top of its content, so it must open at the top of a
+// card that cannot then scroll, or its close control rides up off the screen on a phone turned sideways.
+const weekendJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'first', 'weekend-card.js'), 'utf8');
+const fnBody = name => {
+  const start = weekendJs.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, name + ' exists');
+  const next = weekendJs.indexOf('\n    function ', start + 1);
+  return weekendJs.slice(start, next < 0 ? undefined : next);
+};
+
+test('an open Weekend day starts at the top of the card and holds the card still until it closes', () => {
+  assert.match(weekendJs, /const frame = card\.body\.closest\('\.fc-card'\)/);
+  const open = fnBody('openDay');
+  const reset = open.indexOf('frame.scrollTop = 0');
+  assert.ok(reset >= 0, 'openDay scrolls the card back to its top');
+  assert.ok(reset < open.indexOf('clipTo('), 'the scroll is reset before the day is measured from its tile');
+  assert.match(open, /frame\.classList\.add\('wk-day-open'\)/);
+  assert.match(fnBody('closeDay'), /frame\.classList\.remove\('wk-day-open'\)/);
+  assert.match(blocks('#first .fc-card.wk-day-open'), /overflow-y:\s*hidden/);
+});

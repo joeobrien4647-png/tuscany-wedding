@@ -498,6 +498,8 @@ html.first-on, html.first-on body { overscroll-behavior: none; }
 /* The inner box is static so the day can cover the whole card; the title and the tiles are positioned so they paint
    above the card's picture, with or without the rise animation (Reduce Motion). */
 #first .fc-weekend .fc-inner { position: static; }
+/* An open day covers the card from the top of its content, so the card is back at its top and holds still meanwhile. */
+#first .fc-card.wk-day-open { overflow-y: hidden; }
 #first .fc-weekend .fc-t { position: relative; }
 #first .fc-weekend .wk-tiles { position: relative; display: grid; gap: 12px; }
 #first .fc-weekend .wk-vibe { margin-top: -4px; font: italic 400 19px/1.25 var(--display); color: var(--gold-hi); text-shadow: 0 1px 12px rgba(0, 0, 0, .8); overflow-wrap: anywhere; }
