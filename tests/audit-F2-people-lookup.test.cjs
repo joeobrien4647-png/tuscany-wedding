@@ -94,7 +94,7 @@ test('the question saves nothing when the household has no people list', async (
   const prev = globalThis.sjFirst;
   globalThis.sjFirst = Object.assign({}, core, replyMod, {
     words,
-    store: { saveReply: (t, c) => { saves.push(c); return Promise.resolve(true); } }
+    store: { load: () => Promise.resolve(null), saveReply: (t, c) => { saves.push(c); return Promise.resolve(true); } }
   });
   try {
     for (const people of [[], undefined, null]) {

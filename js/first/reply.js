@@ -28,6 +28,9 @@
   // ('change' is the Reply card on the home screen). A wait in between keeps the origin it was given.
   const changeOrigin = (mode, backTo) => backTo || (mode === 'change' ? 'home' : mode);
 
+  // A reply as it matters for a partner's change: who is coming, not when it was saved.
+  const replyKey = r => (r ? JSON.stringify([r.answer, r.coming]) : '');
+
   const reduced = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const haptic = p => { try { if (root.navigator.vibrate) root.navigator.vibrate(p); } catch (e) { /* no haptics */ } };
 
@@ -156,7 +159,9 @@
       const failedNote = el('p', 'fr-err', w.errors.load);
       failedNote.setAttribute('role', 'alert');
       const retry = button('fr-btn fr-ghost fr-wide', w.errors.retry, () => { if (typeof o.onRetry === 'function') o.onRetry(); });
-      const offerRetry = () => { s.appendChild(failedNote); s.appendChild(retry); };
+      // On the way to a change: a way back to where they were, beside Try again.
+      const back = o.backTo ? button('fr-link fr-back', w.ask.back, () => { if (o.backTo === 'home') goHome(); else again(o.backTo); }) : null;
+      const offerRetry = () => { s.appendChild(failedNote); s.appendChild(retry); if (back) s.appendChild(back); };
       if (o.failed) offerRetry(); else after(WAIT_MS, offerRetry);
       return;
     }
@@ -266,20 +271,30 @@
         chosen.filter(Boolean).forEach(b => { b.classList.add('fr-busy'); b.setAttribute('aria-busy', 'true'); });
         panel.setAttribute('aria-busy', 'true');
         const token = invite ? invite.token : '';
-        first.store.saveReply(token, choice).then(function (ok) {
+        // Read the household first: a partner may have answered from their own phone since this screen was drawn.
+        // Their answer, if different, is shown instead and nothing is saved; a read with no clear answer saves as before.
+        Promise.resolve(first.store.load(token)).catch(() => undefined).then(function (household) {
           if (!live()) return;
-          busy = false;
-          saving.hidden = true;
-          all.forEach(b => { b.classList.remove('fr-busy'); b.removeAttribute('aria-busy'); });
-          panel.removeAttribute('aria-busy');
-          all.forEach(b => { b.disabled = false; });
-          if (!ok) {
-            note.textContent = w.errors.save;
-            note.hidden = false;
-            retry.hidden = false;
-            return;
+          if (household !== undefined) {
+            const changed = replyKey(household && household.reply) !== replyKey(reply);
+            ctx.household = household;
+            if (changed) { show(Object.assign({}, o, { mode: 'ask' })); return; }
           }
-          saved(choice);
+          first.store.saveReply(token, choice).then(function (ok) {
+            if (!live()) return;
+            busy = false;
+            saving.hidden = true;
+            all.forEach(b => { b.classList.remove('fr-busy'); b.removeAttribute('aria-busy'); });
+            panel.removeAttribute('aria-busy');
+            all.forEach(b => { b.disabled = false; });
+            if (!ok) {
+              note.textContent = w.errors.save;
+              note.hidden = false;
+              retry.hidden = false;
+              return;
+            }
+            saved(choice);
+          });
         });
       }
       function saved(choice) {
