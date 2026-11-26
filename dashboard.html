@@ -2672,7 +2672,7 @@
       const [busy, setBusy] = useState(null);
       const [foodCopied, setFoodCopied] = useState(false);
       const [songsCopied, setSongsCopied] = useState(false);
-      const [hiddenNames, setHiddenNames] = useState({});
+      const [appleNames, setAppleNames] = useState({});
       const ready = status === "ready";
       const rows = ready ? sjFirst.householdRows(welcome, seen, household) : [];
       const t = sjFirst.householdTotals(rows);
@@ -2687,27 +2687,30 @@
         setTimeout(() => setFoodCopied(false), 2000);
       }).catch(() => {});
       // The song board: requests from every yes household's own list, by song, most wanted first.
-      const songList = ready ? sjFirst.songs.songRows(welcome, household, board) : [];
+      const songList = ready ? sjFirst.songs.songRows(welcome, household, board, appleNames) : [];
       const hiddenList = ready ? sjFirst.songs.hiddenIds(board) : [];
+      const orphanList = ready ? sjFirst.songs.orphanIds(welcome, household, board) : [];
+      const lookupList = hiddenList.concat(orphanList.filter(id => hiddenList.indexOf(id) < 0));
       const copySongs = () => navigator.clipboard && navigator.clipboard.writeText(sjFirst.songs.djText(songList)).then(() => {
         setSongsCopied(true);
         setTimeout(() => setSongsCopied(false), 2000);
       }).catch(() => {});
-      // The songs taken down are named from one Apple lookup; without an answer the song id shows.
-      const hiddenKey = hiddenList.join(",");
+      // The songs taken down, and board entries no saved list names, are named from one Apple lookup; without an
+      // answer the song id shows.
+      const lookupKey = lookupList.join(",");
       useEffect(() => {
-        if (!hiddenKey) return undefined;
+        if (!lookupKey) return undefined;
         let live = true;
-        Promise.all(sjFirst.songs.lookupUrls(hiddenList).map(u => fetch(u, { credentials: "omit", referrerPolicy: "no-referrer" })
+        Promise.all(sjFirst.songs.lookupUrls(lookupList).map(u => fetch(u, { credentials: "omit", referrerPolicy: "no-referrer" })
           .then(r => (r.ok ? r.json() : null)).catch(() => null)))
           .then(bodies => {
             if (!live) return;
             const names = {};
-            bodies.forEach(b => sjFirst.songs.fromAppleBody(b).forEach(f => { names[f.id] = f.title + ", " + f.artist; }));
-            setHiddenNames(names);
+            bodies.forEach(b => sjFirst.songs.fromAppleBody(b).forEach(f => { names[f.id] = f; }));
+            setAppleNames(names);
           });
         return () => { live = false; };
-      }, [hiddenKey]);
+      }, [lookupKey]);
       // Song steps are written one at a time, in order; a failure says how far it got.
       const runSongSteps = (key, steps) => {
         if (!steps.length || busy !== null) return;
@@ -2722,7 +2725,7 @@
       };
       const removeSong = s => {
         if (!window.confirm('Take "' + s.title + '" off the board for good? It comes off every list and nobody can add it again.')) return;
-        runSongSteps("song:" + s.id, sjFirst.songs.removeSteps(household, s.id));
+        runSongSteps("song:" + s.id, sjFirst.songs.removeSteps(household, s.id, welcome));
       };
       const allowSong = id => runSongSteps("song:" + id, sjFirst.songs.allowSteps(id));
       const when = at => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -2864,7 +2867,7 @@
               {songList.map(s => (
                 <div key={s.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", fontSize: 12, color: P.txt, padding: "3px 0" }}>
                   <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                    <span style={{ fontWeight: 700 }}>{s.title}</span>{", " + s.artist + " (" + s.n + ")"}
+                    <span style={{ fontWeight: 700 }}>{s.title}</span>{(s.artist ? ", " + s.artist : "") + " (" + s.n + ")"}
                     <div style={{ fontSize: 11, color: P.txtM }}>{s.households.join(", ")}</div>
                   </div>
                   <button disabled={busy !== null} onClick={() => removeSong(s)} style={{ ...bS, background: "none", color: P.red, textDecoration: "underline" }}>Remove</button>
@@ -2875,7 +2878,7 @@
                   <div style={{ fontSize: 11, fontWeight: 700, color: P.txtM }}>Taken down</div>
                   {hiddenList.map(id => (
                     <div key={id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline", fontSize: 12, color: P.txtM, padding: "3px 0" }}>
-                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{hiddenNames[id] || id}</span>
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{appleNames[id] ? appleNames[id].title + ", " + appleNames[id].artist : id}</span>
                       <button disabled={busy !== null} onClick={() => allowSong(id)} style={{ ...bS, background: "none", color: P.blue, textDecoration: "underline" }}>Allow again</button>
                     </div>
                   ))}

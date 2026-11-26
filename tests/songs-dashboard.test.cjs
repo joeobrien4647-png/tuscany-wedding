@@ -28,14 +28,15 @@ test('the Clear confirm mentions the songs', () => {
   assert.match(clear, /window\.confirm\("Clear the reply, the stay choice, the food needs and the songs for "/);
 });
 test('the song list: rows from songRows, Copy as text for the DJ, Remove after a confirm, Allow again', () => {
-  assert.ok(panel.includes('sjFirst.songs.songRows(welcome, household, board)'));
+  assert.ok(panel.includes('sjFirst.songs.songRows(welcome, household, board, appleNames)'));
+  assert.ok(panel.includes('(s.artist ? ", " + s.artist : "") + " (" + s.n + ")"'), 'no stray comma for a song with no name yet');
   assert.ok(panel.includes('sjFirst.songs.djText(songList)'));
   assert.ok(panel.includes('sjFirst.songs.hiddenIds(board)'));
   assert.ok(panel.includes('sjFirst.songs.allowSteps(id)'));
   assert.match(panel, /data-song-list/);
   const remove = panel.slice(panel.indexOf('const removeSong'), panel.indexOf('const removeSong') + 400);
   assert.match(remove, /if \(!window\.confirm\('Take "' \+ s\.title \+ '" off the board for good\? It comes off every list and nobody can add it again\.'\)\) return;/);
-  assert.ok(remove.indexOf('window.confirm') < remove.indexOf('sjFirst.songs.removeSteps(household, s.id)'), 'confirmed before anything is written');
+  assert.ok(remove.indexOf('window.confirm') < remove.indexOf('sjFirst.songs.removeSteps(household, s.id, welcome)'), 'confirmed before anything is written');
 });
 test('song steps are written in order, one at a time, and a failure says how far it got', () => {
   const runner = panel.slice(panel.indexOf('const runSongSteps'), panel.indexOf('const runSongSteps') + 700);
@@ -45,10 +46,11 @@ test('song steps are written in order, one at a time, and a failure says how far
   assert.match(runner, /window\.alert\(/);
   assert.match(runner, /done \+ " of " \+ steps\.length/);
 });
-test('names of songs taken down come from one Apple lookup with no credentials or referrer, else the id', () => {
-  assert.ok(panel.includes('sjFirst.songs.lookupUrls(hiddenList)'));
+test('names of songs taken down, and of board entries no saved list names, come from one Apple lookup with no credentials or referrer, else the id', () => {
+  assert.ok(panel.includes('sjFirst.songs.orphanIds(welcome, household, board)'));
+  assert.ok(panel.includes('sjFirst.songs.lookupUrls(lookupList)'));
   assert.ok(panel.includes('sjFirst.songs.fromAppleBody('));
   assert.match(panel, /credentials: "omit", referrerPolicy: "no-referrer"/);
-  assert.ok(panel.includes('hiddenNames[id] || id'));
+  assert.ok(panel.includes('appleNames[id] ? appleNames[id].title + ", " + appleNames[id].artist : id'));
   assert.doesNotMatch(panel, /dangerouslySetInnerHTML/);
 });

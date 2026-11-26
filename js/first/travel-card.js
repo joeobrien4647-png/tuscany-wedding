@@ -255,12 +255,15 @@
       plan = travel.planOf(tickets[i]) || travel.newPlan();
       who = tickets[i].who || null;
       step = 'stamped';
+      otherText = ''; leaving = null;
     }
     const coming = () => travel.comingPeople(ctx.invite, ctx.household);
+    // The people coming who are not yet on a separate ticket: the first ticket covers them.
+    const onSeparate = p => tickets.some((tk, i) => i > 0 && tk && Array.isArray(tk.who) && tk.who[p.i] === true);
+    const uncovered = () => coming().filter(p => !onSeparate(p));
     const freeSlot = () => { for (let i = 1; i < MAX_TICKETS; i++) if (!tickets[i]) return i; return -1; };
     function canAddAnother() {
-      const extra = tickets.filter((t, i) => i > 0 && t).length;
-      return !!tickets[0] && coming().length > 1 && extra < coming().length - 1 && freeSlot() > 0;
+      return !!tickets[0] && uncovered().length > 1 && freeSlot() > 0;
     }
     function beginAnother() {
       const people = ctx.invite && Array.isArray(ctx.invite.people) ? ctx.invite.people.length : 0;
@@ -268,6 +271,7 @@
       who = travel.whoList(people, whoPick);
       plan = travel.newPlan();
       whoPick = [];
+      otherText = ''; leaving = null;
       go('from');
     }
     function backToStamped() {
@@ -519,11 +523,11 @@
         if (live) t.opts.appendChild(live);
         if (n > 0) t.opts.appendChild(textButton('remove', T.stamped.remove, doRemove));
       },
-      // A separate ticket: who is it for? Some of the people coming, never all of them (the first ticket covers the rest).
+      // A separate ticket: who is it for? Some of the people not yet on one, never all of them (the first ticket covers the rest).
       who(t) {
         t.title = T.stamped.who;
         t.back = backToStamped;
-        const people = coming();
+        const people = uncovered();
         t.opts.appendChild(chips(people.map(p => chip('p-' + p.i, p.name, '', whoPick.indexOf(p.i) >= 0, function () {
           whoPick = whoPick.indexOf(p.i) >= 0 ? whoPick.filter(i => i !== p.i) : whoPick.concat([p.i]);
           pop(0.3);
