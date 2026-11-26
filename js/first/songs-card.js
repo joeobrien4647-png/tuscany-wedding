@@ -167,7 +167,8 @@
     const seen = {};                 // Apple's details by id, from the board's lookup and from searches
     let view = songs.songsView(ctx.household, ctx.now());
     let board = null;                // the last read: { failed, board, known, rows }, null while reading
-    let results = null, term = '', timer = null, busy = false, gone = false, loadSeq = 0, searchSeq = 0;
+    let results = null, term = '', timer = null, busy = false, gone = false, loadSeq = 0, searchSeq = 0, looking = false;
+    let mineHead = null, titleSeq = 0;
     const preview = previewer({ makeAudio: () => new Audio(), sound: S, onChange: paintPlays });
 
     card.heading(W.title);
@@ -188,7 +189,9 @@
     const findWrap = el('div', 'sg-part');
     const boardWrap = el('section', 'sg-part');
     const boardBox = el('div', 'sg-board');
-    boardWrap.appendChild(el('h3', 'fc-grp-k sg-head', W.board));
+    const boardHead = el('h3', 'fc-grp-k sg-head', W.board);
+    boardHead.tabIndex = -1;
+    boardWrap.appendChild(boardHead);
     boardWrap.appendChild(boardBox);
     [mineWrap, findWrap, boardWrap, badge(el, W.badge), el('p', 'sg-credit', W.credit)].forEach(e => scroll.appendChild(e));
     card.body.appendChild(scroll);
@@ -207,7 +210,10 @@
     input.setAttribute('aria-label', W.search);
     input.addEventListener('input', onType);
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); input.blur(); } });
+    // A polite live region, so the wait line, Nothing found and new results are read; a repaint after a change is not
+    // a new search, so it is not read out again (paintResults).
     const resultsBox = el('div', 'sg-results');
+    resultsBox.setAttribute('aria-live', 'polite');
     const fullLine = el('p', 'fc-p sg-full', W.full), closedLine = el('p', 'fc-p sg-closed', W.closed);
 
     paint();
@@ -235,7 +241,9 @@
       mineWrap.textContent = '';
       mineWrap.hidden = !view.mine.length;
       if (!view.mine.length) return;
-      mineWrap.appendChild(el('h3', 'fc-grp-k sg-head', W.yours));
+      mineHead = el('h3', 'fc-grp-k sg-head', W.yours);
+      mineHead.tabIndex = -1;
+      mineWrap.appendChild(mineHead);
       const list = el('div', 'sg-mine');
       view.mine.forEach(function (s) {
         let action = null;
@@ -258,8 +266,12 @@
       }
       if (searching) paintResults();
     }
-    function paintResults() {
+    // fresh: a search's own outcome, read out. Otherwise (a repaint after a change or a board read) results already
+    // shown are rebuilt quietly.
+    function paintResults(fresh) {
+      resultsBox.setAttribute('aria-live', !fresh && resultsBox.childNodes.length ? 'off' : 'polite');
       resultsBox.textContent = '';
+      if (looking) { resultsBox.appendChild(el('p', 'fc-p sg-loading', w.wait.line)); return; }
       if (!results) return;
       const hidden = board && board.board ? board.board.hidden : {};
       const shown = songs.uniqueSongs(results.filter(f => !hidden[f.id]));
@@ -304,11 +316,15 @@
     // ---- one song ----
     // A grid row: the cover (the play control when Apple has a preview), the title and artist with the count and the
     // Apple Music link, and the action on the right. n is the board's count (0: none shown).
+    // Each action and the Apple Music link are described by the row's title, and an action carries its song's id so
+    // focus can find it again after a repaint.
     function row(f, action, n) {
       const r = el('div', 'sg-row');
       r.appendChild(cover(f));
       const text = el('div', 'sg-text');
-      text.appendChild(el('p', 'sg-title', f.title));
+      const title = el('p', 'sg-title', f.title);
+      title.id = 'sg-t' + (++titleSeq);
+      text.appendChild(title);
       text.appendChild(el('p', 'sg-artist', f.artist));
       const meta = el('p', 'sg-meta');
       if (n) meta.appendChild(el('span', 'sg-n', n === 1 ? W.countOne : core.fill(W.count, { n })));
@@ -317,11 +333,16 @@
         a.rel = 'noopener noreferrer';
         a.target = '_blank';
         a.href = f.link;
+        a.setAttribute('aria-describedby', title.id);
         meta.appendChild(a);
       }
       if (meta.childNodes.length) text.appendChild(meta);
       r.appendChild(text);
       const end = el('div', 'sg-end');
+      if (action && action.classList.contains('sg-btn')) {
+        action.dataset.song = f.id;
+        action.setAttribute('aria-describedby', title.id);
+      }
       if (action) end.appendChild(action);
       r.appendChild(end);
       return r;
@@ -396,7 +417,8 @@
         searchSeq++;
         term = '';
         results = null;
-        paintResults();
+        looking = false;
+        paintResults(true);
         return;
       }
       timer = setTimeout(runSearch, DEBOUNCE_MS);
@@ -407,12 +429,17 @@
       if (Array.from(key).length < songs.SEARCH_MIN || (key === term && results)) return;
       const seq = ++searchSeq;
       term = key;
+      say('');
+      results = null;
+      looking = true;
+      paintResults(true);
       Promise.resolve().then(() => deps.apple.search(key)).catch(() => undefined).then(function (found) {
         if (gone || seq !== searchSeq) return;
+        looking = false;
         results = Array.isArray(found) ? found : null;
         if (!results) say(W.searchFailed);
         (results || []).forEach(f => { seen[f.id] = f; });
-        paintResults();
+        paintResults(true);
         paintPlays();
       });
     }
@@ -429,6 +456,7 @@
         if (next === 'paint') {
           if (S) S.pop(0.5);
           paint();
+          refocus(intent.add ? intent.add.id : intent.remove);
           return;
         }
         if (next !== 'failed') return;
@@ -438,6 +466,15 @@
         say(w.errors.save);
         loadBoard();
       });
+    }
+    // The pressed control went with the repaint: put focus on a control for the same song, else on the Your songs
+    // heading, else on the board's heading. Focus the guest has moved elsewhere in the card stays where it is.
+    function refocus(id) {
+      const now = document.activeElement;
+      if (now && now !== document.body && card.host.contains(now)) return;
+      const same = Array.from(card.body.querySelectorAll('.sg-btn')).find(b => b.dataset.song === id && !b.disabled);
+      const to = same || (mineHead && card.body.contains(mineHead) && !mineWrap.hidden ? mineHead : boardHead);
+      try { to.focus({ preventScroll: true }); } catch (e) { /* not focusable */ }
     }
   }
 

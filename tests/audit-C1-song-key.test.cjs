@@ -144,7 +144,7 @@ test('applyChange drops a song taken down from the list before it saves, so the 
   assert.equal((await songsCard.applyChange(noBoard.deps, yes([OTHER], CODE1), TOKEN, { add: found(ALBUM) })).ok, true, 'no board answer: saved as before');
 });
 test('the search shows one entry per song, and Me too for a song already on the board under another id', () => {
-  const body = cardJs.slice(cardJs.indexOf('function paintResults()'), cardJs.indexOf('function paintBoard()'));
+  const body = cardJs.slice(cardJs.indexOf('function paintResults('), cardJs.indexOf('function paintBoard()'));
   assert.ok(body.includes('songs.uniqueSongs('));
   assert.ok(body.includes('W.metoo'));
   assert.ok(body.includes('change({ add: onBoard }, b)'));
