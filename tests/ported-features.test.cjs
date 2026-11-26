@@ -54,7 +54,7 @@ test('the welcome film stays switched off on the homepage', () => {
 
 test('Plan the drive pre-picks only the airports it offers', () => {
   const codes = JSON.parse(read('data/getting-there.json')).airports.map(airport => airport.code).sort();
-  assert.ok(read('js/getting-there.js').includes('"index.html?into=" + code + "#card"'));
+  assert.ok(!read('js/getting-there.js').includes('into='), 'Plan the drive keeps its reply box hidden: the invitation does not read ?into=');
   const picker = read('index.html').match(/var intoPick = \(\/\^\(([A-Z|]+)\)\$\/\.exec\(entryParams\.get\("into"\)/);
   assert.ok(picker, 'index.html reads ?into=');
   assert.deepEqual(picker[1].split('|').sort(), codes);

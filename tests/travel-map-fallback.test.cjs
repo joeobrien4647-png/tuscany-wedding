@@ -77,15 +77,14 @@ for (const kind of ['missing', 'invalid-json', 'malformed', 'bad-coordinates']) 
     assert.match(nodes['gt-loading'].textContent, /map.*unavailable/i);
     assert.equal(nodes['gt-loading'].getAttribute('role'), 'status');
     assert.equal(win.__gtState().current, 'PEG');
-    assert.equal(nodes['gt-reply-box'].hidden, false);
-    assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=PEG#card');
+    assert.equal(nodes['gt-reply-box'].hidden, true);
     assert.match(nodes['gt-result'].innerHTML, /Estimated arrival/);
     nodes['gt-from'].value = Object.keys(data.ukAirports)[0];
     nodes['gt-from'].dispatch('change');
     assert.equal(nodes['gt-from-note'].hidden, false);
     nodes['gt-chips'].children.find(c => c.getAttribute('data-code') === 'FLR').dispatch('click');
     assert.equal(win.__gtState().current, 'FLR');
-    assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=FLR#card');
+    assert.equal(nodes['gt-reply-box'].hidden, true);
     assert.notEqual(nodes['gt-map'].scrolled, true);
   });
 }
@@ -97,7 +96,7 @@ test('normal map still renders and airport selection works', async () => {
   assert.equal(nodes['gt-loading'].hidden, true);
   nodes['gt-chips'].children.find(c => c.getAttribute('data-code') === 'PEG').dispatch('click');
   assert.equal(win.__gtState().current, 'PEG');
-  assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=PEG#card');
+  assert.equal(nodes['gt-reply-box'].hidden, true);
   assert.notEqual(nodes['gt-map'].scrolled, true);
 });
 
@@ -112,7 +111,7 @@ test('a stalled map times out, aborts, and leaves the airport journey usable', a
   const run = await setup('hanging', '#PEG');
   assert.equal(run.nodes['gt-chips'].children.length, 6);
   assert.equal(run.win.__gtState().current, 'PEG');
-  assert.equal(run.nodes['gt-reply'].getAttribute('href'), 'index.html?into=PEG#card');
+  assert.equal(run.nodes['gt-reply-box'].hidden, true);
   assert.equal(run.timers.size, 1);
   const [timer] = run.timers.values();
   assert.ok(timer.ms > 0 && timer.ms <= 5000);
@@ -122,7 +121,7 @@ test('a stalled map times out, aborts, and leaves the airport journey usable', a
   assert.equal(run.timers.size, 0);
   assert.equal(run.nodes['gt-chips'].children.length, 6);
   assert.equal(run.win.__gtState().current, 'PEG');
-  assert.equal(run.nodes['gt-reply'].getAttribute('href'), 'index.html?into=PEG#card');
+  assert.equal(run.nodes['gt-reply-box'].hidden, true);
   assert.match(run.nodes['gt-loading'].textContent, /map.*unavailable/i);
   run.releaseMap({ ok: true, json: () => Promise.resolve(shapes) });
   await new Promise(resolve => setImmediate(resolve));
@@ -156,7 +155,7 @@ test('airport choices and latest state remain usable while the map is loading', 
   nodes['gt-chips'].children.find(c => c.getAttribute('data-code') === 'FLR').dispatch('click');
   nodes['gt-chips'].children.find(c => c.getAttribute('data-code') === 'PSA').dispatch('click');
   assert.equal(win.__gtState().current, 'PSA');
-  assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=PSA#card');
+  assert.equal(nodes['gt-reply-box'].hidden, true);
   assert.equal(nodes['gt-land'].value, '14:25');
   assert.notEqual(nodes['gt-map'].scrolled, true);
   const before = nodes['gt-result'].innerHTML;
@@ -165,7 +164,7 @@ test('airport choices and latest state remain usable while the map is loading', 
   assert.equal(win.__gtState().current, 'PSA');
   assert.equal(nodes['gt-land'].value, '14:25');
   assert.equal(nodes['gt-result'].innerHTML, before);
-  assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=PSA#card');
+  assert.equal(nodes['gt-reply-box'].hidden, true);
   assert.notEqual(nodes['gt-map'].scrolled, true);
   assert.equal(nodes['gt-loading'].hidden, true);
   const walk = (node) => [node, ...node.children.flatMap(walk)];
@@ -189,7 +188,7 @@ test('map arriving before the airport data still attaches the preselected route'
   assert.equal(run.nodes['gt-chips'].children.length, 6);
   assert.equal(run.win.__gtState().current, 'PEG');
   assert.equal(run.nodes['gt-loading'].hidden, true);
-  assert.equal(run.nodes['gt-reply'].getAttribute('href'), 'index.html?into=PEG#card');
+  assert.equal(run.nodes['gt-reply-box'].hidden, true);
   assert.notEqual(run.nodes['gt-map'].scrolled, true);
 });
 
@@ -207,7 +206,7 @@ test('a map selection offers a deliberate way back to its route without changing
   assert.equal(nodes['gt-card'].scrolled, true);
   assert.equal(nodes['gt-card'].focused, true);
   assert.equal(win.__gtState().current, 'PSA');
-  assert.equal(nodes['gt-reply'].getAttribute('href'), 'index.html?into=PSA#card');
+  assert.equal(nodes['gt-reply-box'].hidden, true);
   nodes['gt-chips'].children.find(c => c.getAttribute('data-code') === 'PEG').dispatch('click');
   assert.equal(nodes['gt-map-details'].hidden, true);
 });
