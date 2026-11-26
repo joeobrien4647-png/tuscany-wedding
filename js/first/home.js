@@ -83,12 +83,18 @@
     return { key, name: words.name, what: words.what || '', when, remind: remindHref(nowMs, ua, w, key) };
   }
 
+  // Whole UK calendar days from one moment's date to another's, so two mornings away is 2 days.
+  function ukDaysBetween(fromMs, toMs) {
+    const at = ms => { const d = calendarDay(ms); return Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)); };
+    return Math.round((at(toMs) - at(fromMs)) / 86400000);
+  }
+
   function nextLine(nowMs, w) {
     const lock = core.nextLock(nowMs);
     if (!lock) return null;
-    const c = core.countdown(lock.opensMs, nowMs);
-    const when = c.days >= 2 ? core.fill(w.home.nextIn, { n: c.days })
-      : c.days === 1 ? w.home.nextDay : core.fill(w.home.nextSoon, { n: clockText(c, w.home.units) });
+    const days = ukDaysBetween(nowMs, lock.opensMs);
+    const when = days >= 2 ? core.fill(w.home.nextIn, { n: days })
+      : days === 1 ? w.home.nextDay : core.fill(w.home.nextSoon, { n: clockText(core.countdown(lock.opensMs, nowMs), w.home.units) });
     return w.home.envelopes[lock.key].name + ' ' + when;
   }
 
@@ -173,6 +179,7 @@
     if (!r) return;
     root.clearInterval(r.clock);
     root.clearTimeout(r.toastTimer);
+    root.clearTimeout(r.panelTimer);
     r.anims.forEach(a => { try { a.cancel(); } catch (e) { /* already gone */ } });
     if (r.box.parentNode) r.box.parentNode.removeChild(r.box);
     minuteSound(r.host, false);
@@ -189,7 +196,7 @@
     host.appendChild(box);
     host.hidden = false;
     minuteSound(host, true);
-    const r = { box, host, ctx, clock: 0, toastTimer: 0, toastGen: 0, anims: [], counting: false, seq: 0 };
+    const r = { box, host, ctx, clock: 0, toastTimer: 0, panelTimer: 0, toastGen: 0, anims: [], counting: false, seq: 0, lockKey: undefined };
     current = r;
     const live = () => current === r;
     const REDUCE = reduced();
@@ -243,9 +250,14 @@
     const nextText = el('span', 'fh-next-t');
     next.appendChild(nextIcon);
     next.appendChild(nextText);
+    // The visible words are the link's name (so "Tap Remind me" finds it); the longer words describe it.
     const remind = el('a', 'fh-remind', w.home.remind);
-    remind.setAttribute('aria-label', w.home.remindLabel);
+    remind.setAttribute('aria-describedby', 'fh-remind-d');
+    const remindWhat = el('span', null, w.home.remindLabel);
+    remindWhat.id = 'fh-remind-d';
+    remindWhat.hidden = true;
     next.appendChild(remind);
+    next.appendChild(remindWhat);
     inner.appendChild(next);
 
     // The envelopes: each sealed one says when it opens.
@@ -301,6 +313,7 @@
     // data: what the card needs to know (the envelope panel: which envelope).
     function openCard(key, from, data) {
       const cards = first.cards;
+      root.clearTimeout(r.panelTimer);
       if (cards && typeof cards.open === 'function') cards.open(key, ctx, { root: host, from, data });
     }
     function tapEnvelope(b, env) {
@@ -308,8 +321,11 @@
       if (S) S.pop(0.4);
       haptic([8, 40, 8]);
       // The shake shows first, then the panel of what is inside rises; with reduced motion it opens at once.
-      const openPanel = () => { if (live()) openCard('envelope', b, env.key); };
-      if (REDUCE) openPanel(); else root.setTimeout(openPanel, PANEL_AFTER_MS);
+      // A card opened during the shake (or one already open) is never replaced.
+      const cards = first.cards, cardOpen = () => !!(cards && typeof cards.openKey === 'function' && cards.openKey());
+      const openPanel = () => { if (live()) { if (!cardOpen()) openCard('envelope', b, env.key); } };
+      root.clearTimeout(r.panelTimer);
+      if (REDUCE) openPanel(); else r.panelTimer = root.setTimeout(openPanel, PANEL_AFTER_MS);
     }
     function toast(text) {
       const gen = ++r.toastGen;
@@ -337,8 +353,17 @@
         b.lastChild.textContent = item.label;
       });
     }
+    // The tiles' words and state, again: run when the next envelope changes (one has passed its opening time).
+    function paintTiles(now) {
+      envelopes(now, w).forEach((env, i) => {
+        envButtons[i].className = 'fh-env fh-' + env.state;
+        envButtons[i].setAttribute('aria-label', env.label);
+      });
+    }
     function tick() {
       const now = ctx.now(), c = bigCount(now, w), line = nextLine(now, w);
+      const lock = core.nextLock(now), lockKey = lock ? lock.key : null;
+      if (lockKey !== r.lockKey) { r.lockKey = lockKey; paintTiles(now); }
       // On the wedding day the countdown says so; after it, the countdown goes.
       const day = core.weddingDay(now);
       count.hidden = day === 'after';
@@ -364,7 +389,7 @@
       const t0 = root.performance.now();
       const step = t => {
         if (!live()) return;
-        const k = Math.min(1, (t - t0) / COUNT_UP_MS);
+        const k = Math.min(1, Math.max(0, (t - t0) / COUNT_UP_MS));
         days.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
         if (k < 1) root.requestAnimationFrame(step); else r.counting = false;
       };
@@ -467,9 +492,13 @@
       if (info.remind) {
         const a = card.rise(card.el('a', 'fh-remind fe-remind', w.home.remind));
         a.setAttribute('href', info.remind);
-        a.setAttribute('aria-label', w.home.remindLabel);
+        a.setAttribute('aria-describedby', 'fe-remind-d');
         if (info.remind !== DATES_FILE) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
         card.body.appendChild(a);
+        const what = card.el('span', 'fe-remind-d', w.home.remindLabel);
+        what.id = 'fe-remind-d';
+        what.hidden = true;
+        card.body.appendChild(what);
       }
       const frame = card.body.closest ? card.body.closest('.fc-card') : null;
       if (frame) frame.addEventListener('click', e => { if (e.target === frame) card.close(); });

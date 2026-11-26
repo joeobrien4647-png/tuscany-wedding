@@ -68,7 +68,8 @@ test('the envelope panel shows the seal, what is inside, when it opens and Remin
   home().envelopeCard.build(card);
   assert.equal(card.title, 'The estate');
   const kids = card.body.children;
-  assert.deepEqual(kids.map(k => k.cls.split(' ').pop()), ['fe-seal', 'fe-what', 'fe-when', 'fe-remind']);
+  assert.deepEqual(kids.map(k => k.cls.split(' ').pop()), ['fe-seal', 'fe-what', 'fe-when', 'fe-remind', 'fe-remind-d']);
+  assert.equal(kids[4].hidden, true, 'the longer Remind me words describe the link and are not shown');
   assert.ok(kids[0].innerHTML.includes('id="fe-emb-estate"') && !kids[0].innerHTML.includes('fh-emb-'), 'the panel seal has its own ids');
   assert.equal(kids[1].text, words.home.envelopes.estate.what);
   assert.equal(kids[2].text, 'Opens Mon 1 Feb');
