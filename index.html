@@ -153,6 +153,28 @@
     ["core", "food-core", "words", "store", "sound", "fx", "minute", "reply", "home", "travel-core", "travel-map", "travel-card", "weekend-card", "food-card", "songs-core", "apple", "songs-card", "cards", "app"].forEach(function (name) {
       document.write('<script src="js/first/' + name + '.js" defer><' + '/script>');
     });
+    // The old page is hidden now, so if the invitation has not appeared after 10 s (weak signal, a script that failed), say so instead of a blank page.
+    var slowNote = function () {
+      var host = document.getElementById("first");
+      if (!document.body || !host) return setTimeout(slowNote, 1000);
+      if (!host.hidden) return;
+      var note = document.createElement("div"), text = document.createElement("p"), again = document.createElement("button");
+      note.id = "first-slow";
+      note.setAttribute("role", "alert");
+      text.textContent = "Still loading. If nothing changes, check your signal and reload the page.";
+      again.type = "button";
+      again.textContent = "Reload";
+      again.onclick = function () { location.reload(); };
+      note.appendChild(text);
+      note.appendChild(again);
+      document.body.appendChild(note);
+      var watch = setInterval(function () {
+        if (host.hidden) return;
+        clearInterval(watch);
+        if (note.parentNode) note.parentNode.removeChild(note);
+      }, 500);
+    };
+    setTimeout(slowNote, 10000);
     return;
   }
   if (!book) return;

@@ -3,6 +3,8 @@
 html.first-on body > :not(#first) { display: none; }
 /* nothing behind the layer scrolls, so a pull down never reloads the page */
 html.first-on, html.first-on body { overscroll-behavior: none; }
+html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #0a0d16; color: #f5ecdc; font: 17px/1.5 Jost, system-ui, sans-serif; }
+#first-slow button { margin-top: 18px; font: inherit; color: #0a0d16; background: #f5ecdc; border: 0; border-radius: 999px; padding: 10px 26px; min-height: 44px; cursor: pointer; }
 
 /* ==== The layer: look (the prototype's colours and fonts, scoped to the layer) ==== */
 #first {
