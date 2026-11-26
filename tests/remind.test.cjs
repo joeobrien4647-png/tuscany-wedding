@@ -48,7 +48,9 @@ test('the dates file holds the weekend and each opening day, and no personal lin
 test('the home screen shows Remind me in the next-envelope line, and hides it with the line', () => {
   const js = read('js/first/home.js');
   assert.match(js, /el\('a', 'fh-remind', w\.home\.remind\)/);
-  assert.match(js, /remind\.setAttribute\('aria-label', w\.home\.remindLabel\)/);
+  assert.match(js, /remind\.setAttribute\('aria-describedby', 'fh-remind-d'\)/);
+  assert.match(js, /el\('span', null, w\.home\.remindLabel\)/);
+  assert.doesNotMatch(js, /setAttribute\('aria-label', w\.home\.remindLabel\)/, 'the visible words stay the name');
   assert.match(js, /next\.appendChild\(remind\)/);
   assert.match(js, /remind\.hidden = !href;/);
   for (const k of ['remind', 'remindLabel', 'remindEvent']) assert.equal(typeof words.home[k], 'string', k);

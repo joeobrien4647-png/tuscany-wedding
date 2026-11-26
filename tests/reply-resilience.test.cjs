@@ -26,7 +26,9 @@ test('if the Firebase scripts never load, the reply card offers a reload instead
 
 test('after 20 s still loading, the waiting line says to check the signal, and stays quiet once the card is up', () => {
   const slow = inline.find(code => code.includes('sjSlowReply'));
-  assert.ok(slow && html.indexOf(slow) < html.indexOf('firebase-app-compat.js'), 'the timer must start before the Firebase scripts');
+  const sdk = inline.find(code => code.includes('firebase-app-compat.js'));
+  assert.ok(sdk && /^\s*\/\/[^\n]*\n\s*if \(!window\.sjFirstOn\) \{/.test(sdk), 'the old page writes the Firebase scripts when the layer is off');
+  assert.ok(slow && html.indexOf(slow) < html.indexOf(sdk), 'the timer must start before the Firebase scripts');
   for (const loaded of [false, true]) {
     const { element, document } = page();
     let fire, delay;

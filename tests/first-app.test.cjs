@@ -156,6 +156,7 @@ test('invitation lookup unclear on a first visit: wait with retry, no minute, no
   await settle();
   assert.equal(last(back.calls), 'wait');
   assert.ok(!back.calls.shown.includes('nolink'));
+  assert.equal(back.link.remembered, false, 'a phone that has seen the minute keeps nothing while the lookup is unclear');
 });
 
 test('partner replied during the minute: lands on the already-replied screen, not the question', async () => {

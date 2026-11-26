@@ -212,6 +212,8 @@
 
   function build(card) {
     const el = card.el, button = card.button, S = card.first.sound;
+    // The card scrolls when it is taller than the screen; an open day covers it from the top, so it holds still then.
+    const frame = card.body.closest('.fc-card');
     const v = weekendView(card.w), count = v.days.length, still = prefersStill();
     const moves = mayMove({ still, saveData: net().saveData === true, effectiveType: net().effectiveType });
     card.heading(v.title);
@@ -558,6 +560,8 @@
       day.classList.remove('wk-snap', 'wk-moving');
       stopFollow();
       day.hidden = false;
+      frame.scrollTop = 0;
+      frame.classList.add('wk-day-open');
       swipe.classList.toggle('wk-gone', moved || idx === count - 1);
       place(idx);
       want(idx);
@@ -583,6 +587,7 @@
       setClear(false, true);
       mark();
       quietTiles(false);
+      frame.classList.remove('wk-day-open');
       card.closeLabel();
       const tile = tiles[idx];
       const done = () => { day.hidden = true; day.classList.remove('wk-moving', 'wk-snap'); };
