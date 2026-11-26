@@ -146,6 +146,7 @@
   // The invitation layer replaces the book and the film when it is on.
   if (first) {
     window.sjOptionalIntro = { requested: false };
+    window.sjFirstOn = true;
     document.documentElement.classList.add("first-on");
     document.write('<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Italianno&family=Jost:wght@300..600&display=swap" rel="stylesheet">');
     document.write('<link rel="stylesheet" href="css/first.css">');
@@ -189,11 +190,11 @@
 <header class="p-hero">
   <div class="postcard-face">
     <div class="postcard-photo">
-      <img src="images/save-the-date/landscape-960.webp" srcset="images/save-the-date/landscape-480.webp 480w, images/save-the-date/landscape-960.webp 960w" sizes="(max-width: 720px) calc(100vw - 30px), (max-width: 1120px) 44vw, 480px" width="960" height="801" alt="" fetchpriority="high">
+      <img src="images/save-the-date/landscape-960.webp" srcset="images/save-the-date/landscape-480.webp 480w, images/save-the-date/landscape-960.webp 960w" sizes="(max-width: 720px) calc(100vw - 30px), (max-width: 1120px) 44vw, 480px" width="960" height="801" alt="" fetchpriority="high" loading="lazy">
     </div>
     <div class="postcard-note">
       <p class="postcard-kicker">28–31 May 2027 in Tuscany</p>
-      <h1 class="postcard-names"><img src="images/save-the-date/names.svg" width="840" height="224" alt="Joe O’Brien &amp; Sophie Geen"><span class="postcard-names-text">Joe O’Brien &amp; Sophie Geen</span></h1>
+      <h1 class="postcard-names"><img src="images/save-the-date/names.svg" width="840" height="224" loading="lazy" alt="Joe O’Brien &amp; Sophie Geen"><span class="postcard-names-text">Joe O’Brien &amp; Sophie Geen</span></h1>
       <p class="postcard-invitation">We’re planning a wedding that feels like us, and we hope you have the best time celebrating with us.</p>
       <div class="postcard-actions">
         <a class="postcard-rsvp" id="hero-reply-link" href="#card">Reply to your invitation</a>
@@ -416,13 +417,19 @@ window.sjSlowReply = setTimeout(function () {
   if (note && !note.hidden) note.textContent = "Still loading. If nothing changes, check your signal and reload the page.";
 }, 20000);
 </script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" integrity="sha384-g5H2aNdtgRBYOBLsuOAuHvUXWnw4bswmU+tYjmGc1G3JfKxl79uWwV4sQarJsLwu" crossorigin="anonymous"></script>
-<script src="js/guest-registration.js"></script>
-<script src="js/guest-welcome.js"></script>
+<script>
+// The invitation layer never uses Firebase, so only the old page waits for these scripts.
+if (!window.sjFirstOn) {
+  document.write('<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"><' + '/script>');
+  document.write('<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"><' + '/script>');
+  document.write('<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" integrity="sha384-g5H2aNdtgRBYOBLsuOAuHvUXWnw4bswmU+tYjmGc1G3JfKxl79uWwV4sQarJsLwu" crossorigin="anonymous"><' + '/script>');
+  document.write('<script src="js/guest-registration.js"><' + '/script>');
+  document.write('<script src="js/guest-welcome.js"><' + '/script>');
+}
+</script>
 <script>
 (function () {
+  if (window.sjFirstOn) return;
   // If the Firebase scripts failed to load, offer a reload rather than "One moment" forever.
   if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) {
     document.getElementById("loading").hidden = true;
