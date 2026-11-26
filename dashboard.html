@@ -2580,6 +2580,19 @@
     /* One registration per couple: registrations/{uid}/partner = { name, intent, diet?, access? }. The partner has no account. */
     const regPartner = r => { const p = safeObj(r && r.partner, null), n = p && typeof p.name === "string" ? p.name.trim() : ""; return n ? { ...p, name: n } : null; };
     const regHeads = r => (r.intent === "yes" ? 1 : 0) + ((regPartner(r) || {}).intent === "yes" ? 1 : 0);
+    /* Each guest writes their own registration and the rules only check that name, email and intent exist,
+       so the Site tab keeps a field only when it has the type the tab expects; anything else would throw while rendering */
+    const keepTyped = (v, types) => { const o = safeObj(v, {}), out = {}; Object.keys(types).forEach(k => { if (types[k].includes(typeof o[k])) out[k] = o[k]; }); return out; };
+    const TEXT = ["string"];
+    const REG_TYPES = { name: TEXT, email: TEXT, phone: TEXT, address: TEXT, intent: TEXT, diet: TEXT, access: TEXT, createdAt: ["number"], paymentSent: ["number", "boolean"] };
+    const PARTNER_TYPES = { name: TEXT, intent: TEXT, diet: TEXT, access: TEXT };
+    const TRAVEL_TYPES = Object.fromEntries(["home", "homeOther", "into", "arriveDay", "arriveTime", "flightIn", "departDay", "departTime", "flightOut"].map(k => [k, TEXT]));
+    const cleanRegistration = v => {
+      const o = safeObj(v, {}), r = keepTyped(o, REG_TYPES), p = safeObj(o.partner, null), t = safeObj(o.travel, null);
+      if (p) r.partner = keepTyped(p, PARTNER_TYPES);
+      if (t) r.travel = keepTyped(t, TRAVEL_TYPES);
+      return r;
+    };
     const FEE = 150;
 
     /* Who to chase: Gmail and WhatsApp open a draft, Copy message is for Messenger. Nothing sends until Joe or Sophie presses Send. */
@@ -2930,16 +2943,17 @@
       );
     }
 
-    // one malformed registration record hides the registrations block instead of blanking the whole Site tab
+    // a registration that still fails to render hides only what it wraps, and is tried again once its record changes
     class RegistrationsGuard extends React.Component {
-      constructor(props) { super(props); this.state = { failed: false }; }
+      constructor(props) { super(props); this.state = { failed: false, resetKey: props.resetKey }; }
       static getDerivedStateFromError() { return { failed: true }; }
+      static getDerivedStateFromProps(props, state) { return props.resetKey !== state.resetKey ? { failed: false, resetKey: props.resetKey } : null; }
       render() { return this.state.failed ? null : this.props.children; }
     }
 
     function SiteTab({ registrations, siteConfig, saveSiteConfig, guests, profiles, bank, saveBank, payments, approved, chase, saveChase, nudges, welcome, welcomeSeen, household, travel, board, invitesStatus }) {
       const [resetNote, setResetNote] = useState({});
-      const regs = Object.entries(safeObj(registrations, {})).map(([k, v]) => ({ ...safeObj(v, {}), _uid: k })).filter(r => r && r.name)
+      const regs = Object.entries(safeObj(registrations, {})).map(([k, v]) => ({ ...cleanRegistration(v), _uid: k })).filter(r => r.name)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const norm = s => String(s || "").trim().toLowerCase();
       const names = safeArr(guests).map(g => norm(g.name));
@@ -3095,7 +3109,6 @@
               </div>
             );
           })()}
-          <RegistrationsGuard>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
             <button onClick={() => downloadCSV("site-registrations.csv", [["Name", "Email", "Mobile", "Address", "Food", "Access", "Coming",
                                                                            "Partner", "Partner coming", "Partner food", "Partner access", "Amount due", "Paid", "On guest list", "Registered",
@@ -3109,7 +3122,7 @@
                     style={{ ...bS, background: P.stoneP, color: P.txtM }}>Download CSV (addresses, travel)</button>
           </div>
           <BankDetails bank={bank} saveBank={saveBank} toApprove={toApprove.length} approveListed={approveListed} />
-          <ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} />
+          <RegistrationsGuard resetKey={registrations}><ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} /></RegistrationsGuard>
 
           {regs.length === 0 && (
             <div style={{ background: P.card, borderRadius: 12, padding: 18, fontSize: 13, color: P.txtL, fontStyle: "italic" }}>
@@ -3122,7 +3135,8 @@
             const p = regPartner(r), pit = p && (INTENT[p.intent] || ["No answer", P.txtL, P.stoneP]);
             const partnerOwn = alsoRegistered(r), listedAs = listedBy.get(r._uid), due = FEE * regHeads(r), toGo = FEE * owed(r), part = toGo > 0 && toGo < due;
             return (
-              <div key={r._uid} style={{ background: P.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6,
+              <RegistrationsGuard key={r._uid} resetKey={safeObj(registrations, {})[r._uid]}>
+              <div style={{ background: P.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6,
                     display: "grid", gridTemplateColumns: "1.3fr 1.4fr 1fr auto auto auto", gap: 10, alignItems: "center", fontSize: 12.5 }}>
                 <div style={{ fontWeight: 600, color: P.txt }}>{String(r.name)}
                   {!ok && <span style={{ marginLeft: 6, fontSize: 10, color: P.gold }}>not on list</span>}
@@ -3160,9 +3174,9 @@
                 </div>
                 <div style={{ fontSize: 10, color: P.txtL }}>{when(r.createdAt)}</div>
               </div>
+              </RegistrationsGuard>
             );
           })}
-          </RegistrationsGuard>
         </div>
       );
     }
@@ -4007,7 +4021,7 @@
             {tab === "packing" && <PackingTab packing={packing} savePacking={savePacking} dayKit={dayKit} saveDayKit={saveDayKit} />}
             {tab === "decisions" && <DecisionsTab decisions={decisions} saveDecisions={saveDecisions} />}
             {tab === "total" && <TotalCostTab legalSpend={legalSpend} budget={budget} eurRate={eurRate} guests={guests} />}
-            {tab === "site" && <SiteTab registrations={registrations} siteConfig={siteConfig} saveSiteConfig={saveSiteConfig} guests={guests} profiles={profiles} bank={bank} saveBank={saveBank} payments={payments} approved={approved} chase={chase} saveChase={saveChase} nudges={nudges} welcome={welcome} welcomeSeen={welcomeSeen} household={household} travel={travel} board={board} invitesStatus={invitesStatus} />}
+            {tab === "site" && <RegistrationsGuard resetKey={registrations}><SiteTab registrations={registrations} siteConfig={siteConfig} saveSiteConfig={saveSiteConfig} guests={guests} profiles={profiles} bank={bank} saveBank={saveBank} payments={payments} approved={approved} chase={chase} saveChase={saveChase} nudges={nudges} welcome={welcome} welcomeSeen={welcomeSeen} household={household} travel={travel} board={board} invitesStatus={invitesStatus} /></RegistrationsGuard>}
           </div>
         </div>
       );
