@@ -182,3 +182,47 @@ test('F4: while the household is read again the answers and Back hold still', as
     assert.equal(t.log.saves.length, 1);
   } finally { t.restore(); }
 });
+
+// Review findings: a stored answer equal to the one being sent is nothing to protect, and a slow read does not hold
+// the save up for its full timeout.
+test('F4 review: an answer already stored by a save whose reply was lost finishes, with the fireworks', async () => {
+  const t = setup({ household: null, loads: [said('yes', [true, true], 8)] });
+  try {
+    let fireworks = 0;
+    globalThis.sjFirst.fx = { show() { fireworks++; }, stop() {} };
+    t.show({ mode: 'ask' });
+    t.byText(words.ask.yes).click();
+    await settle();
+    assert.deepEqual(t.log.saves, [{ answer: 'yes', coming: [true, true] }], 'saved as before, not redrawn');
+    assert.ok(t.byText(words.yes.title), 'the yes screen');
+    assert.equal(fireworks, 1, 'still their first yes');
+  } finally { t.restore(); }
+});
+
+test('F4 review: a partner who already gave exactly this answer does not stop the save', async () => {
+  const t = setup({ household: said('yes', [true, true]), loads: [said('no', [false, false], 9)] });
+  try {
+    t.show({ mode: 'ask', backTo: 'home' });
+    t.byText(words.ask.no).click();
+    await settle();
+    assert.deepEqual(t.log.saves, [{ answer: 'no', coming: [false, false] }]);
+    assert.ok(t.byText(words.no.title), 'the can\'t-come screen');
+  } finally { t.restore(); }
+});
+
+test('F4 review: a read that is slow to answer falls through to the save after a few seconds', async (c) => {
+  const t = setup({ household: said('yes', [true, true]), loads: [] });
+  try {
+    c.mock.timers.enable({ apis: ['setTimeout'] });
+    globalThis.sjFirst.store.load = () => { t.log.loads++; return new Promise(() => {}); };
+    t.show({ mode: 'ask', backTo: 'home' });
+    t.byText(words.ask.no).click();
+    await settle();
+    c.mock.timers.tick(3000);
+    await settle();
+    assert.equal(t.log.saves.length, 0, 'still reading');
+    c.mock.timers.tick(2000);
+    await settle();
+    assert.deepEqual(t.log.saves, [{ answer: 'no', coming: [false, false] }], 'saved without waiting out the read');
+  } finally { t.restore(); }
+});

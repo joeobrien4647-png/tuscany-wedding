@@ -6,6 +6,8 @@
 (function (root) {
   'use strict';
   const HOME_AFTER_MS = 3200, HOME_AFTER_REDUCED_MS = 900, ALREADY_MS = 2400, WAIT_MS = 15000;
+  // How long a send waits to read the household again before it saves without that check, so Saving never lasts two timeouts.
+  const FRESH_MS = 4000;
 
   // who: 'all', 'none', or the index of the one person coming. Never an empty coming, never a yes with nobody coming.
   function replyFor(people, who) {
@@ -272,13 +274,20 @@
         panel.setAttribute('aria-busy', 'true');
         const token = invite ? invite.token : '';
         // Read the household first: a partner may have answered from their own phone since this screen was drawn.
-        // Their answer, if different, is shown instead and nothing is saved; a read with no clear answer saves as before.
-        Promise.resolve(first.store.load(token)).catch(() => undefined).then(function (household) {
+        // Their answer, if different, is shown instead and nothing is saved; a read with no clear answer, or none in
+        // FRESH_MS, saves as before. A stored answer equal to this choice (an earlier save that landed though its reply
+        // was lost, or a partner who said the same) is nothing to protect: it saves, and keeps the drawn reply as
+        // "before" so a first yes still gets its fireworks.
+        readFresh(token).then(function (household) {
           if (!live()) return;
           if (household !== undefined) {
-            const changed = replyKey(household && household.reply) !== replyKey(reply);
-            ctx.household = household;
-            if (changed) { show(Object.assign({}, o, { mode: 'ask' })); return; }
+            const stored = replyKey(household && household.reply);
+            if (stored !== replyKey(reply) && stored !== replyKey(choice)) {
+              ctx.household = household;
+              show(Object.assign({}, o, { mode: 'ask' }));
+              return;
+            }
+            ctx.household = stored === replyKey(reply) ? household : Object.assign({}, household, { reply });
           }
           first.store.saveReply(token, choice).then(function (ok) {
             if (!live()) return;
@@ -295,6 +304,15 @@
             }
             saved(choice);
           });
+        });
+      }
+      function readFresh(token) {
+        return new Promise(function (resolve) {
+          const timer = root.setTimeout(() => resolve(undefined), FRESH_MS);
+          const done = household => { root.clearTimeout(timer); resolve(household); };
+          let read;
+          try { read = first.store.load(token); } catch (e) { read = undefined; }
+          Promise.resolve(read).then(done, () => done(undefined));
         });
       }
       function saved(choice) {
