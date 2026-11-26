@@ -586,8 +586,10 @@
 
     function toGBP(a, c) { return c === "EUR" ? Math.round(a / EUR_RATE) : a; }
 
+    // a leading quote stops Excel running a guest-typed cell such as =HYPERLINK(...) as a formula
+    const csvCell = c => { const s = String(c ?? ""); return typeof c !== "number" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s; };
     function downloadCSV(filename, rows) {
-      const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = rows.map(r => r.map(c => `"${csvCell(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     }
@@ -2679,7 +2681,7 @@
                   const log = nudgeLog(x.nk, k), last = log[0], wa = waNumber(x.phone);
                   return (
                     <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, padding: "4px 0", flexWrap: "wrap" }}>
-                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{x.name} <span style={{ color: P.txtL }}>{"·"} {x.why}</span></div>
+                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{String(x.name)} <span style={{ color: P.txtL }}>{"·"} {x.why}</span></div>
                       {last
                         ? <span title={last.by || ""} style={{ fontSize: 10, color: P.gold, fontWeight: 600 }}>Nudged {ago(last.at)} by {last.channel}{log.length > 1 ? " (" + log.length + " times)" : ""}</span>
                         : at && <span style={{ fontSize: 10, color: P.txtL }}>draft opened {when(at)}</span>}
@@ -2928,6 +2930,13 @@
       );
     }
 
+    // one malformed registration record hides the registrations block instead of blanking the whole Site tab
+    class RegistrationsGuard extends React.Component {
+      constructor(props) { super(props); this.state = { failed: false }; }
+      static getDerivedStateFromError() { return { failed: true }; }
+      render() { return this.state.failed ? null : this.props.children; }
+    }
+
     function SiteTab({ registrations, siteConfig, saveSiteConfig, guests, profiles, bank, saveBank, payments, approved, chase, saveChase, nudges, welcome, welcomeSeen, household, travel, board, invitesStatus }) {
       const [resetNote, setResetNote] = useState({});
       const regs = Object.entries(safeObj(registrations, {})).map(([k, v]) => ({ ...safeObj(v, {}), _uid: k })).filter(r => r && r.name)
@@ -3086,6 +3095,7 @@
               </div>
             );
           })()}
+          <RegistrationsGuard>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
             <button onClick={() => downloadCSV("site-registrations.csv", [["Name", "Email", "Mobile", "Address", "Food", "Access", "Coming",
                                                                            "Partner", "Partner coming", "Partner food", "Partner access", "Amount due", "Paid", "On guest list", "Registered",
@@ -3107,14 +3117,14 @@
             </div>
           )}
           {regs.map(r => {
-            const it = INTENT[r.intent] || [r.intent || "—", P.txtL, P.stoneP];
+            const it = INTENT[r.intent] || [String(r.intent || "—"), P.txtL, P.stoneP];
             const ok = matched(r);
             const p = regPartner(r), pit = p && (INTENT[p.intent] || ["No answer", P.txtL, P.stoneP]);
             const partnerOwn = alsoRegistered(r), listedAs = listedBy.get(r._uid), due = FEE * regHeads(r), toGo = FEE * owed(r), part = toGo > 0 && toGo < due;
             return (
               <div key={r._uid} style={{ background: P.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6,
                     display: "grid", gridTemplateColumns: "1.3fr 1.4fr 1fr auto auto auto", gap: 10, alignItems: "center", fontSize: 12.5 }}>
-                <div style={{ fontWeight: 600, color: P.txt }}>{r.name}
+                <div style={{ fontWeight: 600, color: P.txt }}>{String(r.name)}
                   {!ok && <span style={{ marginLeft: 6, fontSize: 10, color: P.gold }}>not on list</span>}
                   {listedAs && <div style={{ fontSize: 10.5, color: P.red, fontWeight: 600, marginTop: 2 }}>{"Also listed as " + listedAs.name + "'s partner"}</div>}
                   {p && (
@@ -3126,13 +3136,13 @@
                       {(p.diet || p.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[p.diet && "Food: " + p.diet, p.access && "Needs: " + p.access].filter(Boolean).join(" / ")}</div>}
                     </div>
                   )}
-                  {r.address &&<div style={{ fontSize: 10.5, color: P.txtL, fontWeight: 400, marginTop: 2 }}>{r.address}</div>}{(r.diet || r.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[r.diet && "Food: " + r.diet, r.access && "Needs: " + r.access].filter(Boolean).join(" / ")}</div>}{travelLine(r) && <div style={{ fontSize: 10.5, color: P.blue, fontWeight: 400, marginTop: 2 }}>{"Travel: " + travelLine(r)}</div>}</div>
-                <div style={{ color: P.txtM, overflow: "hidden", textOverflow: "ellipsis" }}>{r.email}
+                  {r.address &&<div style={{ fontSize: 10.5, color: P.txtL, fontWeight: 400, marginTop: 2 }}>{String(r.address)}</div>}{(r.diet || r.access) && <div style={{ fontSize: 10.5, color: P.terra, fontWeight: 400, marginTop: 2 }}>{[r.diet && "Food: " + r.diet, r.access && "Needs: " + r.access].filter(Boolean).join(" / ")}</div>}{travelLine(r) && <div style={{ fontSize: 10.5, color: P.blue, fontWeight: 400, marginTop: 2 }}>{"Travel: " + travelLine(r)}</div>}</div>
+                <div style={{ color: P.txtM, overflow: "hidden", textOverflow: "ellipsis" }}>{String(r.email)}
                   {r.email && <div><button onClick={() => sendReset(r)}
                           style={{ background: "none", border: "none", padding: 0, marginTop: 3, cursor: "pointer", fontSize: 10.5, color: P.blue, textDecoration: "underline" }}>Send password reset</button></div>}
                   {resetNote[r._uid] && <div style={{ fontSize: 10.5, marginTop: 2, color: resetNote[r._uid].ok ? P.green : P.red }}>{resetNote[r._uid].text}</div>}
                 </div>
-                <div style={{ color: P.txtM }}>{r.phone || "—"}</div>
+                <div style={{ color: P.txtM }}>{String(r.phone || "—")}</div>
                 <span style={{ padding: "3px 10px", borderRadius: 12, background: it[2], color: it[1], fontSize: 11, fontWeight: 600 }}>{it[0]}</span>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
                   {saysSent(r) && <span title={typeof r.paymentSent === "number" ? "Said sent " + when(r.paymentSent) : ""}
@@ -3152,6 +3162,7 @@
               </div>
             );
           })}
+          </RegistrationsGuard>
         </div>
       );
     }
