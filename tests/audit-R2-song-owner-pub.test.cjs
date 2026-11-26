@@ -40,3 +40,14 @@ test('claimPub writes songOwner and pub in one update at the root', async () => 
   assert.equal(calls[0].opts.method, 'PATCH');
   assert.deepEqual(JSON.parse(calls[0].opts.body), { ['songOwner/' + code]: TOKEN, ['household/' + TOKEN + '/pub']: code });
 });
+
+// Neither half works with the other's old version (the old pub rule reads songOwner from root, the new songOwner rule
+// refuses a lone code), so the go-live doc must tell whoever integrates this to ship the two together.
+test('the go-live doc says the songOwner rules and the new claimPub go live back to back', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'first-minute-go-live.md'), 'utf8');
+  const note = doc.split('\n').find(line => line.includes('songOwner') && line.includes('claimPub'));
+  assert.ok(note, 'a line naming songOwner and claimPub');
+  assert.match(note, /back to back/);
+  assert.match(note, /store\.js/);
+  assert.match(note, /mid-December/);
+});
