@@ -12,7 +12,7 @@ function head(search) {
   const window = {}, writes = [];
   const settings = { getAttribute: name => ({ 'data-book-enabled': 'false', 'data-intro-enabled': 'false', 'data-first-enabled': 'true' })[name] };
   vm.runInNewContext(code, { URLSearchParams, window, location: { pathname: '/', search, hash: '' },
-    history: { state: null, replaceState() {} },
+    history: { state: null, replaceState() {} }, setTimeout() {},
     document: { currentScript: settings, write: s => writes.push(s), documentElement: { classList: { add() {} } } } });
   return window;
 }
