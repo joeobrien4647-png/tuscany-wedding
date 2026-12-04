@@ -215,7 +215,7 @@ test('search asks Apple once per term and answers a repeat from memory', async (
     assert.deepEqual(await apple.search('a'), [], 'too short to ask');
   });
   assert.equal(r.calls.length, 1);
-  assert.equal(r.calls[0].url, 'https://itunes.apple.com/search?term=alpha%20search&country=GB&media=music&entity=song&limit=8');
+  assert.equal(r.calls[0].url, 'https://itunes.apple.com/search?term=alpha%20search&country=GB&entity=song&limit=8');
 });
 test('search gives undefined on 403, 429, 503, a network failure or bad JSON, and asks again next time', async () => {
   const status = n => () => Promise.resolve({ ok: false, status: n, json: () => Promise.resolve({ errorMessage: 'x' }) });
@@ -232,7 +232,7 @@ test('search sends no credentials and no referrer, and its URL holds only the te
   assert.deepEqual(await withGlobals({ fetch: r.fetch, location: page }, () => apple.search('privacy check')), []);
   assert.equal(r.calls[0].opts.credentials, 'omit');
   assert.equal(r.calls[0].opts.referrerPolicy, 'no-referrer');
-  assert.equal(r.calls[0].url, 'https://itunes.apple.com/search?term=privacy%20check&country=GB&media=music&entity=song&limit=8');
+  assert.equal(r.calls[0].url, 'https://itunes.apple.com/search?term=privacy%20check&country=GB&entity=song&limit=8');
   assert.ok(!r.calls[0].url.includes(TOKEN));
 });
 test('lookup splits into chunks and keeps what came back when one chunk fails', async () => {

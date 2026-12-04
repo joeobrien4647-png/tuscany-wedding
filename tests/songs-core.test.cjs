@@ -120,9 +120,12 @@ test('boardRepair gives the ids the board entry should hold, or null when it is 
   assert.equal(s.boardRepair(board, 'short', [A]), null);
 });
 test('searchUrl asks for songs in the UK store, from 2 characters', () => {
-  assert.equal(s.searchUrl('  ab '), 'https://itunes.apple.com/search?term=ab&country=GB&media=music&entity=song&limit=8');
-  assert.equal(s.searchUrl('Rock  &  Roll'), 'https://itunes.apple.com/search?term=rock%20%26%20roll&country=GB&media=music&entity=song&limit=8');
-  assert.equal(s.searchUrl('a?b#c'), 'https://itunes.apple.com/search?term=a%3Fb%23c&country=GB&media=music&entity=song&limit=8');
+  assert.equal(s.searchUrl('  ab '), 'https://itunes.apple.com/search?term=ab&country=GB&entity=song&limit=8');
+  assert.equal(s.searchUrl('Rock  &  Roll'), 'https://itunes.apple.com/search?term=rock%20%26%20roll&country=GB&entity=song&limit=8');
+  // Apple answers a search that carries media=music with a redirect to its Music app for every iPhone browser, which a
+  // fetch cannot follow; entity=song alone returns the same songs to every phone.
+  assert.doesNotMatch(s.searchUrl('volare'), /[?&]media=/);
+  assert.equal(s.searchUrl('a?b#c'), 'https://itunes.apple.com/search?term=a%3Fb%23c&country=GB&entity=song&limit=8');
   for (const short of ['a', '  a  ', '', null, undefined, 5]) assert.equal(s.searchUrl(short), null, String(short));
 });
 test('searchKey lowercases, trims and collapses spaces', () => {

@@ -141,7 +141,8 @@
   function searchUrl(term) {
     const key = searchKey(term);
     if (Array.from(key).length < SEARCH_MIN) return null;
-    return APPLE + 'search?term=' + encodeURIComponent(key) + '&country=GB&media=music&entity=song&limit=' + SEARCH_LIMIT;
+    // No media=music: with it Apple redirects every iPhone browser to its Music app, which a fetch cannot follow.
+    return APPLE + 'search?term=' + encodeURIComponent(key) + '&country=GB&entity=song&limit=' + SEARCH_LIMIT;
   }
   function lookupUrls(ids) {
     const list = [], urls = [];
