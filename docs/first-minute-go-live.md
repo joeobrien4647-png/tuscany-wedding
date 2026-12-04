@@ -14,7 +14,7 @@ Before you start:
 
 The rules on `main` should match what is live. The song board branch adds only its own blocks to `firebase.rules.json`: `songs` and `pub` under `household`, and two top-level blocks, `songOwner` and `board` (section 4f). So in step 2 the live rules should match `main`, and the branch's file differs from both only by those blocks. Publish them before the song board code is pushed: until then every song save is refused. They are proven on the local emulator by `scripts/check-song-rules.cjs` (its header has the command).
 
-The later change that ties `songOwner` to the household's own `pub` (26 Nov 2026) is different, because the song board is already live: publish its rules and push its `js/first/store.js` back to back, ideally before the mid-December links go out. The new `claimPub` sends the code and the `pub` in one update, which the old rules refuse, and the old `claimPub` sends the code alone, which the new rules refuse. So in the gap between the two, a household adding its first song sees the save error (households that already have songs are not affected, and nothing is lost: it can try again once both are live). Publish the rules first, then push straight away; a phone that still has the old page open needs a reload. To undo it, put back both the rules and `store.js`, not one alone.
+The later change that ties `songOwner` to the household's own `pub` (26 Nov 2026) is different, because the song board is already live: publish its rules and push its `js/first/store.js` back to back, ideally before the mid-December links go out. The new `claimPub` sends the code and the `pub` in one update, which the old rules refuse, and the old `claimPub` sends the code alone, which the new rules refuse. So in the gap between the two, a household adding its first song sees the save error (households that already have songs are not affected, and nothing is lost: it can try again once both are live). Publish the rules first, then push straight away; a phone that still has the old page open needs a reload. To undo it, put back both the rules and `store.js`, not one alone. Done on 4 Dec 2026 (section 9).
 
 1. Firebase console, Realtime Database, Rules tab. Copy what is live now into a file you keep (your way back).
 2. Compare the live rules with `firebase.rules.json` on `main`. If they differ, stop and work out why before going on: pasting the branch's file would overwrite the difference.
@@ -183,6 +183,8 @@ The fifth button in the dock, Songs, opens a board of the songs that households 
 
 Publish the new rules first (section 1): until then every song save is refused.
 
+The search address must not carry `media=music`. With it, Apple answers every iPhone browser (Safari, Chrome and WhatsApp's own) with a redirect to its Music app, which the page cannot follow, so the card says it could not search; `entity=song` alone returns the same songs to every phone. Found and fixed on 4 Dec 2026 (section 9). The fit check answers searches from an invented catalogue, so it cannot see a fault on Apple's side: after any change to the search, search once on a real iPhone.
+
 1. Phone A adds a song: it shows in Your songs and on the board with "1 request", and the Songs button in the dock shows done.
 2. Phone B, another household that said yes, opens Songs and sees the song. Me too makes it "2 requests".
 3. Tap a song's cover to play its preview: the invitation's music fades out and the preview plays. Tap it again to stop: the music comes back from where it was.
@@ -260,6 +262,32 @@ Checked the same day: with no sign-in, the database refuses `/members`, `/member
 Push sections 6 and 7 together (section 5's words went out on 24 Nov 2026). Open one real link without `&first=1` to confirm the invitation now opens by itself.
 
 Done. Pushed on 24 Nov 2026 (commit 7b6bbd2) and checked on the live site straight after. On 26 Nov 2026 Joe opened his own link without `&first=1` and the invitation opened by itself.
+
+## 9. The 26 Nov audit fixes (live 4 Dec 2026)
+
+The fixes from the 26 Nov 2026 audit of the live invitation went to `main` on 4 Dec 2026 (commit c62d34d), with the switch on, a week before the links go out on 12 and 13 Dec.
+
+What went live:
+
+- The audit branch: replies that save when the stored answer equals the one sent, the household read before a reply is saved, Back on a failed wait, travel tickets that offer only people not yet on one, calendar files with CRLF and folded lines, the song board fixes, the dashboard hardening, the Firebase SDK loaded only when the invitation layer is off, and the 404 page's root-relative paths.
+- The reload note from the safety sweep: if the invitation has not appeared after 10 s, the page says so and offers Reload.
+- The database rules: `songOwner` is written only together with the household's own write-once `pub` and after a yes reply, and `registrations` accepts only the old form's fields as short strings.
+
+What did not:
+
+- The estate letter and the explorer rebuild (branch `estate-reveal`). They wait on Joe: his words for the letter, an opened look for its tile and a phone test (section 4g on that branch).
+- The safety sweep's dashboard commit (94ce282). The audit already cleans registration fields and guards the Site tab on the same lines. What it alone has is a visible note around every dashboard tab when one cannot be shown.
+
+How it was done, in this order:
+
+1. The live rules were saved and matched `main`. The new rules were published from the signed-in CLI and read back: they match `firebase.rules.json`.
+2. Twelve requests with no sign-in, against two short-lived test households: a code alone was refused, a code with its `pub` was refused before a yes reply and accepted after one, a second code for the same household was refused, `songOwner` could not be read, and a registration write was refused. The test households were deleted and read back as gone.
+3. The push followed straight away. All 16 changed files were then served as released, and the switch was still on.
+4. One more short-lived test household opened its link on the live site, replied yes, added a song and removed it (the reply on an iPhone browser profile, the song on an Android one), and was deleted.
+
+Proven before the push: the node tests (826), the rules on the local emulator (`check-song-rules.cjs` 113 cases, `check-registration-rules.cjs` 42) and the full fit check (984 stops on four phone setups). Not proven: a real phone, and the registration field limits on the live database (they need a signed-in account, so the emulator only).
+
+That last test found a fault older than the audit: the song search failed for every iPhone browser (section 4f). The fix dropped `media=music` from the search address.
 
 ## If something goes wrong
 
