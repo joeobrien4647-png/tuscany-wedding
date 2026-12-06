@@ -115,13 +115,7 @@
         get: ['Welcome night, the wedding and Pool day & BBQ', 'Food and drinks at all three'],
         need: ['Sort your own breakfasts and other lunches', 'Nothing to pay us']
       },
-      later: {
-        title: 'Not sure yet',
-        sub: 'Decide later, your reply is saved',
-        get: ['Time to decide'],
-        need: ['Come back and choose']
-      },
-      confirm: { villa: 'Stay at La Conca', own: 'Book my own place', later: 'Decide later' },
+      confirm: { villa: 'Stay at La Conca', own: 'Book my own place' },
       share: 'We do ask for {share} to cover the cost of accommodation at the villa, but it also includes all food and drink costs for the entirety of your stay',
       due: DUE,
       word: 'Have a word with us if you need to',

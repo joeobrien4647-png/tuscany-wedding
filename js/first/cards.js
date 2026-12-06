@@ -6,7 +6,8 @@
 (function (root) {
   'use strict';
   const CARD_KEYS = ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope'];
-  const STAY_KEYS = ['villa', 'own', 'later'];
+  // An older saved choice of 'later' still reads as undecided everywhere; the card no longer offers it.
+  const STAY_KEYS = ['villa', 'own'];
 
   // core.js loads first on the page; under Node tests it is required here.
   const core = root.sjFirst && root.sjFirst.LOCKS ? root.sjFirst
@@ -17,7 +18,7 @@
   // ---------- Stay: what the card shows ----------
   const confirmLabel = (key, w) => w.stay.confirm[key];
 
-  // The three options, the pick (the saved choice, or villa) and whether the choice is fixed now.
+  // The two options, the pick (the saved choice, or villa) and whether the choice is fixed now.
   // The share line, the day it is due by and the quiet word live only inside the villa option.
   function stayView(household, nowMs, w) {
     const choice = household && household.stay && household.stay.choice;

@@ -606,7 +606,7 @@ async def flow_cards(f, guest):
     await f.stop('card-reply', CARD_REPLY)
     await close_card(f)
     await open_dock(f, 1)
-    for nth, name in ((0, 'stay-villa'), (1, 'stay-own'), (2, 'stay-later')):
+    for nth, name in ((0, 'stay-villa'), (1, 'stay-own')):
         await pick_stay(f, nth)
         await f.stop('card-' + name, CARD_STAY)
     await pick_stay(f, 0)

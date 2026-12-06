@@ -30,9 +30,10 @@ test('open with a key that is not a card at all does nothing', () => {
   assert.doesNotThrow(() => c.cards.close());
 });
 
-test('stay: three options in the order villa, own, later, villa preselected when nothing is chosen', () => {
+test('stay: two options in the order villa, own, villa preselected when nothing is chosen', () => {
   const v = cards().stayView(yes([true]), NOV, words);
-  assert.deepEqual(v.options.map(o => o.key), ['villa', 'own', 'later']);
+  assert.deepEqual(v.options.map(o => o.key), ['villa', 'own']);
+  assert.equal(words.stay.later, undefined, 'no words for a decide-later option');
   assert.equal(v.picked, 'villa');
   assert.equal(v.options[0].tag, words.stay.recommended);
   assert.ok(v.options.slice(1).every(o => !o.tag));
@@ -43,29 +44,33 @@ test('stay: three options in the order villa, own, later, villa preselected when
   });
 });
 
-test('stay: the saved choice is preselected, later included', () => {
-  for (const choice of ['villa', 'own', 'later'])
+test('stay: the saved choice is preselected; an older saved later reads as nothing chosen', () => {
+  for (const choice of ['villa', 'own'])
     assert.equal(cards().stayView(withStay(yes([true]), choice), NOV, words).picked, choice);
+  const old = cards().stayView(withStay(yes([true]), 'later'), NOV, words);
+  assert.equal(old.picked, 'villa');
+  assert.equal(old.locked, false);
+  assert.equal(old.confirm, words.stay.confirm.villa);
 });
 
 test('stay: the share line, the day it is due by and the quiet word appear only inside the villa option', () => {
   const h = yes([true]);
   const v = cards().stayView(h, NOV, words);
-  const [villa, own, later] = v.options;
+  const [villa, own] = v.options;
   assert.equal(villa.share, core.shareLine(words.stay.share, core.comingCount(h)));
   const due = core.longDate(core.SHARE_DUE_MS);
   assert.equal(due, '31st March 2027');
   assert.deepEqual(villa.need, [core.shareLine(words.stay.due, core.comingCount(h))], 'the due line in villa need');
   assert.ok(villa.need[0].includes(due) && !villa.need[0].includes('{'), 'the due line names the day');
   assert.equal(villa.word, words.stay.word);
-  for (const o of [own, later]) {
+  for (const o of [own]) {
     assert.ok(!o.share && !o.word, o.key + ' has share or word');
     assert.ok(!allText(o).includes('£'), o.key + ' shows an amount');
   }
   assert.equal((allText(v).match(/£/g) || []).length, 1, 'the amount shows once');
   const dates = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\b(Jan|Feb|Mar|Apr|May|Jun|March|April)\b|\b20\d\d\b/;
   assert.doesNotMatch(allText(villa).replace(due, ''), dates, 'the villa option names one day, the day the share is due by');
-  for (const o of [own, later]) assert.doesNotMatch(allText(o), dates, o.key + ' names a day');
+  for (const o of [own]) assert.doesNotMatch(allText(o), dates, o.key + ' names a day');
   assert.doesNotMatch(read('js/first/words.js').replace(/^\s*\/\/.*$/gm, ''), /20\d\d|March/, 'the day lives in core.js, not in the words');
 });
 
@@ -80,7 +85,7 @@ test('stay: the share says per person for a couple who both come, and not when o
 
 test('stay: one confirm label that follows the pick', () => {
   const c = cards();
-  for (const k of ['villa', 'own', 'later']) assert.equal(c.confirmLabel(k, words), words.stay.confirm[k]);
+  for (const k of ['villa', 'own']) assert.equal(c.confirmLabel(k, words), words.stay.confirm[k]);
   assert.equal(c.stayView(withStay(yes([true]), 'own'), NOV, words).confirm, words.stay.confirm.own);
 });
 
