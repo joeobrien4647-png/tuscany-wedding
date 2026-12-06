@@ -56,6 +56,48 @@
     lock.opensMs !== null && nowMs >= lock.opensMs && hasContent ? 'ready' : 'sealed';
   const nextLock = nowMs => LOCKS.find(l => l.opensMs !== null && l.opensMs > nowMs) || null;
 
+  // A household's rooms as the dashboard saved them: household/<token>/rooms = { list: [{ villa, unit, room }], at }.
+  // The names are the ones in plans-data.js; one that is not on the plans is dropped where it is drawn.
+  const ROOM_PART = { villa: /^[a-z]{1,16}$/, unit: /^[a-z0-9]{1,8}$/, room: /^[A-Za-z0-9-]{1,16}$/ };
+  const MAX_ROOMS = 8;
+  const roomKey = r => r.villa + '/' + r.unit + '/' + r.room;
+  function cleanRooms(raw) {
+    const list = Array.isArray(raw) ? raw : isObj(raw) ? Object.keys(raw).filter(k => /^[0-7]$/.test(k)).sort().map(k => raw[k]) : [];
+    const seen = {};
+    return list.filter(r => isObj(r) && Object.keys(ROOM_PART).every(k => typeof r[k] === 'string' && ROOM_PART[k].test(r[k])))
+      .map(r => ({ villa: r.villa, unit: r.unit, room: r.room }))
+      .filter(r => (seen[roomKey(r)] ? false : (seen[roomKey(r)] = true)))
+      .slice(0, MAX_ROOMS);
+  }
+  const roomsOf = household => (isObj(household) && isObj(household.rooms) ? cleanRooms(household.rooms.list) : []);
+  // The dashboard's list of bedrooms, by apartment, from the plans (plans-data.js PLANS): [{ label, rooms: [{ key,
+  // villa, unit, room, label, short }] }]. A room with no beds is never offered.
+  const BED_SLEEPS = { double: 2, single: 1 };
+  function roomChoices(plans) {
+    if (!isObj(plans)) return [];
+    return Object.keys(plans).flatMap(villa => {
+      const place = plans[villa], units = isObj(place.units) ? place.units : {};
+      return (Array.isArray(place.order) ? place.order : Object.keys(units)).filter(unit => isObj(units[unit])).map(unit => {
+        const u = units[unit];
+        const rooms = (Array.isArray(u.floors) ? u.floors : []).flatMap(f => (Array.isArray(f.rooms) ? f.rooms : []))
+          .filter(room => Array.isArray(room.beds) && room.beds.length > 0)
+          .map(room => {
+            const sleeps = room.beds.reduce((n, bed) => n + (BED_SLEEPS[bed[0]] || 0) * bed[1], 0);
+            return { key: roomKey({ villa, unit, room: room.id }), villa, unit, room: room.id,
+              label: room.name + ', sleeps ' + sleeps, short: u.title + ', ' + room.name };
+          });
+        return { label: place.name + ', ' + u.title, rooms };
+      }).filter(group => group.rooms.length > 0);
+    });
+  }
+  // How many households each room has been given to, by room key (two households can share a room on purpose).
+  function roomCounts(rows) {
+    const counts = {};
+    (Array.isArray(rows) ? rows : []).forEach(row => (Array.isArray(row.rooms) ? row.rooms : [])
+      .forEach(r => { counts[roomKey(r)] = (counts[roomKey(r)] || 0) + 1; }));
+    return counts;
+  }
+
   // Household helpers: a household may be null, undefined or {}.
   const replyOf = household => (household && household.reply) || null;
   const stayChoiceOf = household => (household && household.stay && household.stay.choice) || null;
@@ -151,6 +193,7 @@
         answer,
         coming: answer && Array.isArray(reply.coming) ? reply.coming.map((c) => c === true) : null,
         stay: stay && ['villa', 'own', 'later'].indexOf(stay.choice) >= 0 ? stay.choice : null,
+        rooms: roomsOf(record),
       };
     });
     const byName = (a, b) => a.display.toLowerCase().localeCompare(b.display.toLowerCase()) || (a.token < b.token ? -1 : 1);
@@ -265,7 +308,13 @@
     return choice === 'villa' || choice === 'own' || choice === 'later' ? { choice, at: SERVER_TIME } : null;
   }
 
-  // ordered single-leaf steps: path is 'stay', 'food', 'songs', 'board' or 'reply', value null means remove. A board step
+  // the whole list is saved as one leaf; an empty list removes it
+  function adminRooms(list) {
+    const rooms = cleanRooms(list);
+    return rooms.length ? { list: rooms, at: SERVER_TIME } : null;
+  }
+
+  // ordered single-leaf steps: path is 'stay', 'food', 'songs', 'board', 'rooms' or 'reply', value null means remove. A board step
   // also carries its ref, board/picks/<code>, which is outside the household. Stay is always removed before reply is
   // touched, so a stay never outlives its yes; Can't come and Clear take the songs and their board entry off first too.
   // Only Clear removes food: Can't come keeps it (every reader ignores food without a yes), so setting the answer back
@@ -279,6 +328,8 @@
     if (action === 'no') return [{ path: 'stay', value: null }].concat(songSteps(o.pub), [{ path: 'reply', value: adminReply('no', o.peopleCount) }]);
     if (action === 'clear') return [{ path: 'stay', value: null }, { path: 'food', value: null }].concat(songSteps(o.pub), [{ path: 'reply', value: null }]);
     if (action === 'stay') { const v = adminStay(o.choice); return v ? [{ path: 'stay', value: v }] : []; }
+    // Rooms are the hosts' to give, so Can't come and Clear leave them; the dashboard takes them off by hand.
+    if (action === 'rooms') return Array.isArray(o.list) ? [{ path: 'rooms', value: adminRooms(o.list) }] : [];
     if (action === 'toggle') {
       if (!Array.isArray(o.coming)) return [];
       const next = adminToggleComing(o.coming, o.index);
@@ -291,6 +342,7 @@
     : st.path === 'food' ? 'removed the food needs'
     : st.path === 'songs' ? 'removed the songs'
     : st.path === 'board' ? 'took the songs off the board'
+    : st.path === 'rooms' ? (st.value === null ? 'removed the rooms' : 'saved the rooms')
     : (st.value === null ? 'cleared the reply' : 'saved the reply'));
 
   // what to tell the admin when step number `done` (0-based) failed
@@ -305,8 +357,8 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
-    travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminSteps, adminFailureMessage };
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
+    travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

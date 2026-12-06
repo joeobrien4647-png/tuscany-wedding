@@ -18,17 +18,24 @@
   const pad = n => String(n).padStart(2, '0');
   const clockText = (c, u) => c.hours + ' ' + u.h + ' ' + pad(c.minutes) + ' ' + u.m + ' ' + pad(c.seconds) + ' ' + u.s;
 
-  // The six envelopes as the screen shows them. In phase 1 none has content, so every one is sealed.
-  function envelopes(nowMs, w) {
+  // What an envelope has inside for this household. Only the room has anything yet: the rooms the hosts saved.
+  const hasInside = (key, household) => key === 'room' && core.roomsOf(household).length > 0;
+  // The card a ready envelope opens.
+  const READY_CARD = { room: 'myroom' };
+
+  // The six envelopes as the screen shows them. One with something inside is ready from its date; the rest are sealed.
+  function envelopes(nowMs, w, household) {
     return core.LOCKS.map(lock => {
       const name = w.home.envelopes[lock.key].name;
+      const state = core.lockState(lock, nowMs, hasInside(lock.key, household));
+      if (state === 'ready') return { key: lock.key, name, stamp: w.home.open, state, label: name + ', ' + w.home.open };
       const stamp = lock.opensMs === null ? w.home.photosStamp : core.ukDate(lock.opensMs);
       // Past its date with nothing inside yet: it is nearly ready, never "opens" on a date gone by.
       const due = lock.opensMs !== null && nowMs >= lock.opensMs;
       // The spoken name stays short; a tap opens the panel that says what it holds (envelopeInfo).
       return {
         key: lock.key, name, stamp,
-        state: core.lockState(lock, nowMs, false),
+        state,
         label: name + ', ' + (due ? w.home.soon : core.fill(w.home.sealed, { date: stamp })) + ', ' + w.home.seeInside
       };
     });
@@ -262,7 +269,7 @@
 
     // The envelopes: each sealed one says when it opens.
     const grid = el('div', 'fh-envs');
-    const envButtons = envelopes(ctx.now(), w).map(env => {
+    const envButtons = envelopes(ctx.now(), w, ctx.household).map(env => {
       const b = button('fh-env fh-' + env.state, null, () => tapEnvelope(b, env));
       b.setAttribute('aria-label', env.label);
       b.innerHTML = FLAP + sealFor(env.key) + '<span class="fh-env-i" aria-hidden="true">' + ICON.info + '</span>';
@@ -317,6 +324,9 @@
       if (cards && typeof cards.open === 'function') cards.open(key, ctx, { root: host, from, data });
     }
     function tapEnvelope(b, env) {
+      // A ready envelope opens its own card at once (asked fresh: its date may have passed since the screen was drawn).
+      const ready = READY_CARD[env.key] && envelopes(ctx.now(), w, ctx.household).some(e => e.key === env.key && e.state === 'ready');
+      if (ready) { if (S) S.pop(0.4); haptic([8]); openCard(READY_CARD[env.key], b); return; }
       if (!REDUCE) anim(b, [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-1deg)' }, { transform: 'translateX(5px) rotate(1deg)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(2px)' }, { transform: 'none' }], { duration: 500, easing: 'ease', fill: 'none' });
       if (S) S.pop(0.4);
       haptic([8, 40, 8]);
@@ -355,9 +365,10 @@
     }
     // The tiles' words and state, again: run when the next envelope changes (one has passed its opening time).
     function paintTiles(now) {
-      envelopes(now, w).forEach((env, i) => {
+      envelopes(now, w, ctx.household).forEach((env, i) => {
         envButtons[i].className = 'fh-env fh-' + env.state;
         envButtons[i].setAttribute('aria-label', env.label);
+        envButtons[i].lastChild.textContent = env.stamp;
       });
     }
     function tick() {
@@ -397,7 +408,7 @@
       root.requestAnimationFrame(step);
     }
 
-    r.paint = paintDock;
+    r.paint = () => { paintDock(); paintTiles(ctx.now()); };
     r.toast = toast;
     paintDock();
     countUp(tick());

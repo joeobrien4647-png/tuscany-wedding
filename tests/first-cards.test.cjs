@@ -17,10 +17,10 @@ const allText = o => JSON.stringify(o);
 
 test('cards load in Node without touching the page; seven keys, open and close', () => {
   const c = cards();
-  assert.deepEqual(c.CARD_KEYS, ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope']);
+  assert.deepEqual(c.CARD_KEYS, ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope', 'myroom']);
   assert.equal(typeof c.cards.open, 'function');
   assert.equal(typeof c.cards.close, 'function');
-  assert.deepEqual(c.cards.built().sort(), ['envelope', 'questions', 'reply', 'songs', 'stay', 'travel', 'weekend']);
+  assert.deepEqual(c.cards.built().sort(), ['envelope', 'myroom', 'questions', 'reply', 'songs', 'stay', 'travel', 'weekend']);
 });
 
 test('open with a key that is not a card at all does nothing', () => {

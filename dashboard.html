@@ -20,6 +20,7 @@
   <script src="js/first/travel-core.js"></script>
   <script src="js/first/food-core.js"></script>
   <script src="js/first/songs-core.js"></script>
+  <script src="js/first/plans-data.js"></script>
   <script>
     firebase.initializeApp({
       apiKey: "AIzaSyAbEpCIPFFqiuElH0DK1dkkl7JBbNyZTc8",
@@ -2803,6 +2804,13 @@
       const setNo = r => run(r, "no");
       const toggleComing = (r, i) => run(r, "toggle", { coming: r.coming, index: i });
       const putStay = (r, choice) => run(r, "stay", { choice });
+      // Rooms: the whole list for a household is saved at once; an empty list takes them off.
+      const putRooms = (r, list) => run(r, "rooms", { list });
+      const roomGroups = sjFirst.roomChoices((sjFirst.plansData || {}).PLANS);
+      const roomByKey = {};
+      roomGroups.forEach(g => g.rooms.forEach(c => { roomByKey[c.key] = c; }));
+      const roomTaken = sjFirst.roomCounts(rows);
+      const roomName = rm => (roomByKey[sjFirst.roomKey(rm)] || { short: sjFirst.roomKey(rm) }).short;
       const clearReply = r => {
         if (!window.confirm("Clear the reply, the stay choice, the food needs and the songs for " + r.display + "? They can answer again.")) return;
         run(r, "clear");
@@ -2863,6 +2871,30 @@
                             style={{ ...pill(r.stay === k, P.terra), opacity: yes ? 1 : 0.5, cursor: yes ? "pointer" : "default" }}>{label}</button>
                   ))}
                 </div>
+                {r.answer !== "no" && (
+                  <div data-room-row style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+                    <span style={small}>Room</span>
+                    {r.rooms.map(rm => (
+                      <button key={sjFirst.roomKey(rm)} disabled={off} title="Take this room off this household"
+                              onClick={() => putRooms(r, r.rooms.filter(x => x !== rm))} style={pill(true, P.blue)}>{roomName(rm)} ×</button>
+                    ))}
+                    <select data-room-add disabled={off || r.rooms.length >= 8} value="" aria-label={"Add a room for " + (r.display || "this household")}
+                            onChange={e => roomByKey[e.target.value] && putRooms(r, r.rooms.concat([roomByKey[e.target.value]]))}
+                            style={{ ...bS, background: P.stoneP, color: P.txtM, maxWidth: 220 }}>
+                      <option value="">Add a room</option>
+                      {roomGroups.map(g => (
+                        <optgroup key={g.label} label={g.label}>
+                          {g.rooms.map(c => (
+                            <option key={c.key} value={c.key} disabled={r.rooms.some(rm => sjFirst.roomKey(rm) === c.key)}>
+                              {c.label}{roomTaken[c.key] ? " (given to " + roomTaken[c.key] + ")" : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    {r.rooms.length > 0 && <span style={{ fontSize: 11, color: P.txtL }}>Shows in their Your room envelope from 1 April</span>}
+                  </div>
+                )}
                 {ticketsOf(r.token).map(tk => (
                   <div key={tk.n} data-travel-ticket style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "baseline", marginTop: 6 }}>
                     <span style={small}>{tk.n === 0 ? "Travel" : "Travel " + (tk.n + 1)}</span>

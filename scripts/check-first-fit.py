@@ -33,6 +33,7 @@ ESTATE_DUE = 1801558800000          # Tue 2 Feb 2027, 09:00 UK, after the estate
 WEDDING_DAY = 1811545200000 + 3600000   # Sat 29 May 2027, 01:00 UK
 DAY_AFTER = 1811545200000 + 2 * 86400000
 SONGS_CLOSE_MS = 1810422000000      # Sun 16 May 2027, 00:00 UK: song requests closed (core.SONGS_CLOSE_MS)
+ROOM_OPEN = 1806562800000 + 3600000 # Thu 1 Apr 2027, 09:00 UK: an hour after the room envelope opens (core.LOCKS)
 
 # Words the checks look for (they live in js/first/words.js and are placeholders there).
 TRY_AGAIN = 'Try again'
@@ -101,6 +102,10 @@ FOOD = CARD + ['.ff-pick', '.ff-note', '.ff-done']
 FOOD_NEXT = CARD + ['.ff-pick', '.ff-note', '.ff-next']
 FOOD_READ = CARD + ['.ff-pick.ff-on']   # the picks not given are dimmed on purpose (disabled); the pressed ones stay bright
 CARD_ENVELOPE = CARD + ['.fe-seal', '.fe-when']
+# An open envelope has no "i" on it, so the home screen is asked for everything else.
+HOME_ROOM_OPEN = ['.fh-name', '.fh-count-n', '.fh-count-l', '.fh-env', '.fh-dk', '.fh-link']
+CARD_MYROOM = CARD + ['.fc-mr-k', '.fc-mr-t', '.fc-mr-has', '.fc-mr-go']
+MYROOM_PLAN = ['.pl-back', '.pl-k', '.pl-t', '.pl-sub', '.pl-paper', '.pl-svg', '.pl-step', '.pl-room-t', '.pl-has', '.pl-photo img', '.pl-credit']
 
 # Deliberate exceptions, named so nothing is loosened globally. Each has its reason.
 OVERLAY_TEXT_OK = [
@@ -759,6 +764,55 @@ async def flow_sealed_envelope(f, guest):
     f.expect((await p.text_content('#first .fe-when')).strip() == 'Still in the post', 'an envelope past its date did not say Still in the post')
     f.expect(await p.locator('#first .fh').count() == 1, 'left home on a sealed tap')
     await f.stop('envelope-after-date', CARD_ENVELOPE)
+
+
+async def flow_my_room(f, guest):
+    """From its day a household with rooms finds the room envelope open: the card names each room, the plan opens at it."""
+    p = f.page
+    record = replied(guest, 'villa')
+    record['rooms'] = {'list': [{'villa': 'santarsa', 'unit': '5', 'room': '5B'}, {'villa': 'vallorsaia', 'unit': '12', 'room': '12A'}],
+                       'at': 1790000000003}
+    await with_seen_home(f, guest, record, ROOM_OPEN)
+    f.expect('fh-ready' in (await p.get_attribute('#first .fh-env >> nth=1', 'class')), 'the room envelope is not open on its day')
+    f.expect(await p.locator('#first .fh-env.fh-ready').count() == 1, 'an envelope with nothing inside opened')
+    f.expect((await p.text_content('#first .fh-env >> nth=1 >> .fh-env-d')).strip() == 'Open', 'the open envelope does not say Open')
+    await f.stop('home-room-open', HOME_ROOM_OPEN)
+    await p.click('#first .fh-env >> nth=1')
+    await p.wait_for_selector('#first .fc-myroom .fc-mr-go', state='visible')
+    await p.wait_for_timeout(900)
+    f.expect(await p.locator('#first .fc').count() == 1, 'not exactly one card for the open envelope')
+    f.expect(await p.locator('#first .fc-mr').count() == 2, 'the card does not show both rooms')
+    await f.stop('card-my-room', CARD_MYROOM)
+    await p.click('#first .fc-mr-go >> nth=0')
+    await p.wait_for_selector('#first .fc-rooms .pl-paper', state='visible')
+    await p.wait_for_function("() => { const i = document.querySelector('#first .pl-photo img'); return i && i.complete && i.naturalWidth > 0; }")
+    await p.wait_for_timeout(800)
+    f.expect(await p.locator('#first .pl-room.is-mine').count() == 1, 'the plan does not light exactly the one room in this apartment')
+    f.expect(await p.locator('#first .pl-room.is-mine.is-picked').count() == 1, 'the plan did not open at the room')
+    await f.stop('my-room-plan', MYROOM_PLAN)
+    await p.click('#first .pl-back')
+    await p.wait_for_timeout(400)
+    f.expect(await p.locator('#first .fc-rooms').count() == 0, 'the back control did not leave the plan')
+    f.expect(await p.locator('#first .fc').count() == 1, 'leaving the plan closed the card')
+    back = "() => document.activeElement === document.querySelector('#first .fc-mr-go')"
+    f.expect(await p.evaluate(back), 'focus did not return to the plan button')
+    await p.click('#first .fc-mr-go >> nth=1')
+    await p.wait_for_selector('#first .fc-rooms .pl-paper', state='visible')
+    await p.wait_for_timeout(800)
+    f.expect(await p.locator('#first .pl-room.is-mine.is-picked').count() == 1, 'the second room did not open at its own plan')
+    await p.keyboard.press('Escape')
+    await p.wait_for_timeout(400)
+    f.expect(await p.locator('#first .fc-rooms').count() == 0, 'Escape did not step back from the plan')
+    await f.stop('card-my-room-after-plan', CARD_MYROOM)
+    await close_card(f)
+    await envelope_closed(f, 1, 'Escape')
+    # The day before, the same household's envelope is sealed and opens only its info panel.
+    await p.goto(f.url(guest['token'], ROOM_OPEN - 86400000))
+    await see_home(p)
+    f.expect(await p.locator('#first .fh-env.fh-ready').count() == 0, 'a saved room showed before its day')
+    await open_envelope(f, 1)
+    await f.stop('envelope-room-day-before', CARD_ENVELOPE + ['.fe-what', '.fe-remind'])
+    await close_card(f)
 
 
 SLOW_FALSE = "() => { window.__writes = 0; sjFirst.store.%s = () => { window.__writes++; return new Promise(r => setTimeout(() => r(%s), 2500)); }; }"
@@ -1775,7 +1829,7 @@ PER_INVITE = [('first-visit', flow_first_visit), ('cards', flow_cards), ('travel
 # (name, flow, which guest): an index into INVITES, 'spare', 'eight', 'three', or None for the first invitation.
 PER_DEVICE = [('no-link', flow_no_link, None), ('full-minute', flow_full_minute, 2), ('wedding-day', flow_wedding_day, 1),
               ('sealed-envelope', flow_sealed_envelope, 1), ('reply-save', flow_reply_save, 'spare'),
-              ('stay-save', flow_stay_save, 'spare'), ('stay-rooms', flow_stay_rooms, 2), ('busy-guard', flow_busy_guard, 'spare'),
+              ('stay-save', flow_stay_save, 'spare'), ('stay-rooms', flow_stay_rooms, 2), ('my-room', flow_my_room, 2), ('busy-guard', flow_busy_guard, 'spare'),
               ('travel-ways', flow_travel_ways, 1), ('travel-failures', flow_travel_failures, 'spare'),
               ('travel-no-map', flow_travel_no_map, 'spare'),
               ('weekend-fullest', flow_weekend_fullest, 'spare'), ('weekend-no-pictures', flow_weekend_no_pictures, 'spare'),

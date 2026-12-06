@@ -212,6 +212,9 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fh-env-d { position: relative; margin-top: 3px; font: 500 11px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 #first .fh-env-i { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; line-height: 0; color: var(--gold); pointer-events: none; }
 #first .fh-env-i svg { width: 16px; height: 16px; }
+#first .fh-env.fh-ready { border-color: var(--gold-hi); box-shadow: 0 0 0 3px rgba(220, 183, 109, .28); }
+#first .fh-env.fh-ready .fh-env-d { color: var(--gold-hi); }
+#first .fh-env.fh-ready .fh-env-i { display: none; }
 #first .fh-dock { grid-row: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 #first .fh-dk { display: grid; justify-items: center; gap: 5px; min-width: 0; padding: 2px 0; font: 500 11px/1.2 var(--ui); letter-spacing: .04em; color: var(--ink-soft); text-align: center; touch-action: manipulation; }
 #first .fh-dk-t { max-width: 100%; overflow-wrap: anywhere; }
@@ -337,6 +340,14 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 
 /* ==== Task 9: Travel and Questions ==== */
 #first .fc-questions .fc-bg::before { background-image: url(../images/first/night-blur.webp); }
+#first .fc-myroom .fc-bg::before { background-image: url(../images/first/night-blur.webp); }
+#first .fc-myroom .fc-t { font-size: clamp(34px, 10vw, 44px); }
+#first .fc-mr-list { display: grid; gap: 12px; }
+#first .fc-mr { display: grid; gap: 6px; padding: 16px; border-radius: 14px; border: 1px solid var(--line-gold); background: var(--glass); }
+#first .fc-mr-k { font: 500 12px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+#first .fc-mr-t { font: 500 28px/1.1 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+#first .fc-mr-has { font: 400 16px/1.4 var(--ui); color: var(--ink-soft); }
+#first .fc-mr-go { width: 100%; margin-top: 8px; }
 /* The envelope info panel: a small glass panel over the dimmed home screen, not a full card. */
 #first .fc-card.fc-envelope { justify-content: center; align-items: center; background: rgba(10, 13, 22, .76); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #first .fc-envelope .fc-bg { display: none; }

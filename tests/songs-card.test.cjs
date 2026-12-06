@@ -144,7 +144,7 @@ test('words.songs has every key the card uses', () => {
   assert.equal(words.songs.promise, "No guarantees they'll get played on the weekend");
 });
 test('CARD_KEYS has songs before questions', () => {
-  assert.deepEqual(cards.CARD_KEYS, ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope']);
+  assert.deepEqual(cards.CARD_KEYS, ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope', 'myroom']);
   assert.match(read('js/first/cards.js'), /CARDS\.songs = \{ build: card => root\.sjFirst\.songsCard\.build\(card\) \};/);
 });
 test('index.html loads songs-core, apple and songs-card before cards', () => {

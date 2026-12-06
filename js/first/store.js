@@ -53,7 +53,7 @@
     return (root.sjFirst && root.sjFirst.food) || (typeof require === 'function' ? require('./food-core.js') : null);
   }
   // Keeps only the shared shape: { reply?: { answer, coming, at }, stay?: { choice, at }, food?: Food, songs?: Songs,
-  // pub?: code }, or null when none is valid.
+  // pub?: code, rooms?: { list } }, or null when none is valid. Rooms are the hosts' (the dashboard saves them).
   function clean(raw) {
     if (!isObject(raw)) return null;
     const out = {}, reply = cleanReply(raw.reply), stay = cleanStay(raw.stay);
@@ -65,7 +65,9 @@
     if (food) out.food = food;
     if (songs) out.songs = songs;
     if (pub) out.pub = pub;
-    return reply || stay || food || songs || pub ? out : null;
+    const rooms = core.roomsOf ? core.roomsOf(raw) : [];
+    if (rooms.length) out.rooms = { list: rooms };
+    return reply || stay || food || songs || pub || rooms.length ? out : null;
   }
 
   // fetch with a timeout. Resolves the Response, or undefined when there was no response in time or at all.

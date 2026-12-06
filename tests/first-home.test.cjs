@@ -110,7 +110,7 @@ test('every envelope has words for what it holds, and the panel words are in pla
   assert.equal(words.home.inside, undefined, 'the tap note words are gone');
 });
 
-test('every envelope stays sealed in phase 1, even after its date', () => {
+test('an envelope with nothing inside stays sealed, even after its date', () => {
   const late = Date.UTC(2027, 5, 30);
   assert.ok(home().envelopes(late, words).every(e => e.state === 'sealed'));
 });

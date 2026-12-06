@@ -20,12 +20,12 @@ const household = {
 test('householdRows: unreplied first, then by display, case-insensitive', () => {
   const rows = householdRows(welcome, seen, household);
   assert.deepEqual(rows.map(r => r.token), ['tokC', 'tokA', 'tokB']);
-  assert.deepEqual(rows[2], { token: 'tokB', display: 'the Aldens', people: ['Ana', 'Ben'], openedAt: 1000, answer: 'yes', coming: [true, false], stay: 'villa' });
+  assert.deepEqual(rows[2], { token: 'tokB', display: 'the Aldens', people: ['Ana', 'Ben'], openedAt: 1000, answer: 'yes', coming: [true, false], stay: 'villa', rooms: [] });
 });
 
 test('householdRows: a never-opened household has nulls, people falls back to []', () => {
   const row = householdRows(welcome, seen, household).find(r => r.token === 'tokC');
-  assert.deepEqual(row, { token: 'tokC', display: 'bea Hollis', people: [], openedAt: null, answer: null, coming: null, stay: null });
+  assert.deepEqual(row, { token: 'tokC', display: 'bea Hollis', people: [], openedAt: null, answer: null, coming: null, stay: null, rooms: [] });
 });
 
 test('householdRows: tokens missing from welcome are left out', () => {

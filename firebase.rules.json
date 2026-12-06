@@ -146,6 +146,21 @@
           },
           "$other": { ".validate": false }
         },
+        "rooms": {
+          ".validate": "newData.hasChildren(['list', 'at'])",
+          "at": { ".validate": "newData.val() == now" },
+          "list": {
+            ".validate": "newData.hasChild('0')",
+            "$i": {
+              ".validate": "$i.matches(/^[0-7]$/) && newData.hasChildren(['villa', 'unit', 'room'])",
+              "villa": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,16}$/)" },
+              "unit": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}$/)" },
+              "room": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,16}$/)" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        },
         "pub": {
           ".write": "!data.exists() && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{20}$/) && newData.parent().parent().parent().child('songOwner').child(newData.val()).val() === $token"
         },

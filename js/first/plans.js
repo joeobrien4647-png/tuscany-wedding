@@ -1,5 +1,5 @@
 // The floor plans: pick a villa and an apartment, then tap a room and a sheet rises with what is in it and, when a
-// photo is given, La Conca's photo of it. mount(host, { villa, unit, mine, photos, onClose }) draws it; every word
+// photo is given, La Conca's photo of it. mount(host, { villa, unit, mine, photos, onClose, direct }) draws it; every word
 // is set with textContent. Photos are passed in (js/first/plans-photos.js lists La Conca's, used with their OK); a
 // room marked as having a photo with none passed in shows a link to La Conca's own plan instead.
 (function (root) {
@@ -58,7 +58,10 @@
   }
   const points = shape => shape.map(p => p.join(',')).join(' ');
   const photoFor = (photos, villa, unit, id) => (photos && photos[villa + '/' + unit + '/' + id]) || null;
-  const isMine = (mine, villa, unit, id) => !!mine && mine.villa === villa && mine.unit === unit && (id == null || mine.room === id);
+  // mine: one { villa, unit, room } or a list of them (a household with more than one room).
+  const mineList = mine => (Array.isArray(mine) ? mine : mine ? [mine] : []);
+  const isMine = (mine, villa, unit, id) => mineList(mine).some(m => m.villa === villa && m.unit === unit && (id == null || m.room === id));
+  const mineIn = (mine, villa, unit) => mineList(mine).filter(m => m.villa === villa && m.unit === unit).map(m => m.room);
 
   // ---------- drawing ----------
   const NS = 'http://www.w3.org/2000/svg';
@@ -134,14 +137,14 @@
   const drawItems = (doc, g, items) => (items || []).forEach(([kind, ...at]) => DRAW[kind](doc, g, ...at));
 
   // One floor as a drawing. Small (the picker's thumbnail) draws the same plan with nothing to tap or read.
-  function drawFloor(doc, floor, { label, mineId, onPick, small }) {
+  function drawFloor(doc, floor, { label, mineId, mineIds, onPick, small }) {
     const [w, h] = floor.size, pad = 10;
     const plan = svg(doc, 'svg', { class: 'pl-svg', viewBox: [-pad, -pad, w + pad * 2, h + pad * 2].join(' ') });
     if (small) plan.setAttribute('aria-hidden', 'true');
     else { plan.setAttribute('role', 'group'); plan.setAttribute('aria-label', label); }
     const rooms = {};
     floor.rooms.forEach(room => {
-      const mine = room.id === mineId;
+      const mine = room.id === mineId || (mineIds || []).indexOf(room.id) >= 0;
       const g = svg(doc, 'g', { class: 'pl-room' + (mine ? ' is-mine' : '') }, plan);
       svg(doc, 'polygon', { class: 'pl-floor', points: points(room.shape) }, g);
       drawItems(doc, svg(doc, 'g', { class: 'pl-items' }, g), room.items);
@@ -176,11 +179,13 @@
   }
 
   // ---------- the screens ----------
-  // mine is { villa, unit, room } or nothing. onClose, when given, adds a close control to the picker.
-  function mount(host, { villa, unit, mine, photos, onClose }) {
+  // mine is { villa, unit, room }, a list of them, or nothing. onClose, when given, adds a close control to the picker.
+  // direct (with onClose): the plan was opened at one apartment, so its back control closes the plan.
+  function mount(host, { villa, unit, mine, photos, onClose, direct }) {
     const doc = host.ownerDocument;
     const villas = Object.keys(data.PLANS);
-    const state = { villa: data.PLANS[villa] ? villa : (mine && data.PLANS[mine.villa] ? mine.villa : villas[0]), unit: null, floor: 0, picked: null };
+    const firstMine = mineList(mine)[0];
+    const state = { villa: data.PLANS[villa] ? villa : (firstMine && data.PLANS[firstMine.villa] ? firstMine.villa : villas[0]), unit: null, floor: 0, picked: null };
     const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
     const button = (cls, text, label, fn) => {
       const b = el('button', cls, text);
@@ -247,9 +252,10 @@
         wrap.className = 'pl pl-unit';
         wrap.textContent = '';
         const floor = u.floors[state.floor], sleeps = unitSleeps(u);
-        const mineId = isMine(mine, state.villa, key) ? mine.room : null;
+        const mineIds = mineIn(mine, state.villa, key);
         const head = el('header', 'pl-head');
-        head.appendChild(button('pl-back', '‹', WORDS.back, () => showList(key)));
+        const leave = direct && onClose;
+        head.appendChild(button('pl-back', '‹', leave ? WORDS.close : WORDS.back, () => (leave ? onClose() : showList(key))));
         const names = el('div', 'pl-names');
         names.appendChild(el('p', 'pl-k', place.name));
         names.appendChild(el('h1', 'pl-t', u.title));
@@ -272,7 +278,7 @@
         wrap.appendChild(head);
 
         const paper = el('div', 'pl-paper');
-        const drawn = drawFloor(doc, floor, { label: u.title + (floor.name ? ', ' + floor.name : ''), mineId, onPick: id => pick(state.picked === id ? null : id) });
+        const drawn = drawFloor(doc, floor, { label: u.title + (floor.name ? ', ' + floor.name : ''), mineIds, onPick: id => pick(state.picked === id ? null : id) });
         paper.appendChild(drawn.plan);
         paper.appendChild(button('pl-step pl-prev', '‹', WORDS.prev, () => go(-1)));
         paper.appendChild(button('pl-step pl-next', '›', WORDS.next, () => go(1)));
@@ -298,7 +304,7 @@
           inner.textContent = '';
           const top = el('div', 'pl-sheet-head');
           const title = el('div', 'pl-names');
-          if (room.id === mineId) title.appendChild(el('p', 'pl-k', WORDS.mine));
+          if (mineIds.indexOf(room.id) >= 0) title.appendChild(el('p', 'pl-k', WORDS.mine));
           title.appendChild(el('h2', 'pl-room-t', room.name));
           top.appendChild(title);
           top.appendChild(button('pl-x', '×', WORDS.close, () => pick(null)));
@@ -337,12 +343,12 @@
       }
     }
 
-    if (unit && unitOf(state.villa, unit)) showUnit(unit, isMine(mine, state.villa, unit) ? mine.room : null);
+    if (unit && unitOf(state.villa, unit)) showUnit(unit, mineIn(mine, state.villa, unit)[0] || null);
     else showList();
     return { showList, showUnit, state: () => Object.assign({}, state) };
   }
 
-  const api = { WORDS, unitOf, roomsOf, roomById, floorOf, roomSleeps, unitSleeps, villaSleeps, bedLine, roomLine, bounds, stepRoom, doorPath, photoFor, isMine, drawFloor, mount };
+  const api = { WORDS, unitOf, roomsOf, roomById, floorOf, roomSleeps, unitSleeps, villaSleeps, bedLine, roomLine, bounds, stepRoom, doorPath, photoFor, isMine, mineIn, drawFloor, mount };
   root.sjFirst = Object.assign(root.sjFirst || {}, { plans: api });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -312,6 +312,10 @@
     wait: {
       line: 'One moment'
     },
+    // plan is a plain placeholder until Joe writes his own; the card's title is the room envelope's name.
+    room: {
+      plan: 'See it on the plan'
+    },
     errors: {
       save: 'Could not save, please try again',
       load: 'Could not load, please try again',

@@ -5,7 +5,7 @@
 // name is set with textContent. open(key, ctx, { root, from }) opens a built card, anything else does nothing; close().
 (function (root) {
   'use strict';
-  const CARD_KEYS = ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope'];
+  const CARD_KEYS = ['reply', 'stay', 'travel', 'weekend', 'songs', 'questions', 'envelope', 'myroom'];
   // An older saved choice of 'later' still reads as undecided everywhere; the card no longer offers it.
   const STAY_KEYS = ['villa', 'own'];
 
@@ -533,6 +533,70 @@
   // Built by home.js, beside the seal art it reuses; card.data is the envelope's key.
   CARDS.envelope = { build: card => root.sjFirst.envelopeCard.build(card) };
 
+  // ---------- the Your room card: what the room envelope holds once it opens ----------
+  // Each saved room that is on the plans: where it is, its name and what is in it. Nobody else's room or name.
+  function roomView(household, plans, data) {
+    return core.roomsOf(household).map(mine => {
+      const place = data.PLANS[mine.villa], unit = plans.unitOf(mine.villa, mine.unit), room = unit ? plans.roomById(unit, mine.room) : null;
+      return room ? { mine, where: place.name + ', ' + unit.title, name: room.name, has: plans.roomLine(room) } : null;
+    }).filter(Boolean);
+  }
+  CARDS.myroom = {
+    build(card) {
+      const w = card.w, S = card.first.sound;
+      let shut = null;
+      card.heading(w.home.envelopes.room.name);
+      const list = card.el('div', 'fc-mr-list');
+      const note = card.el('p', 'fc-note');
+      note.setAttribute('role', 'status');
+      note.hidden = true;
+      card.body.appendChild(list);
+      card.body.appendChild(note);
+      const say = text => { note.textContent = text; note.hidden = false; };
+
+      loadPlans().then(plans => {
+        if (!card.live()) return;
+        const rooms = roomView(card.ctx.household, plans, root.sjFirst.plansData);
+        if (!rooms.length) return say(w.home.soon);
+        const all = rooms.map(v => v.mine);
+        rooms.forEach(v => {
+          const box = card.el('div', 'fc-mr');
+          box.appendChild(card.el('p', 'fc-mr-k', v.where));
+          box.appendChild(card.el('h3', 'fc-mr-t', v.name));
+          box.appendChild(card.el('p', 'fc-mr-has', v.has));
+          const go = card.button('fr-btn fr-gold fc-mr-go', w.room.plan, () => showPlan(plans, v.mine, all, go));
+          box.appendChild(go);
+          list.appendChild(box);
+        });
+      }, () => { if (card.live()) say(w.errors.load); });
+
+      // The plan lies over the card, open at the guest's apartment with their room picked; its back control returns here.
+      function showPlan(plans, mine, all, from) {
+        if (shut) return;
+        const frame = card.body.closest('.fc-card'), behind = Array.from(frame.children), top = frame.scrollTop;
+        const layer = card.el('div', 'fc-rooms');
+        shut = () => {
+          shut = null;
+          frame.removeChild(layer);
+          behind.forEach(e => { e.inert = false; });
+          frame.classList.remove('fc-rooms-open');
+          frame.scrollTop = top;
+          focus(from);
+        };
+        behind.forEach(e => { e.inert = true; });
+        frame.scrollTop = 0;
+        frame.classList.add('fc-rooms-open');
+        frame.appendChild(layer);
+        // The room asked for goes first, so the plan opens at it even when two of theirs share an apartment.
+        const lit = [mine].concat(all.filter(m => m !== mine));
+        plans.mount(layer, { villa: mine.villa, unit: mine.unit, mine: lit, photos: root.sjFirst.plansPhotos, onClose: shut, direct: true });
+        focus(layer.querySelector('button'));
+        if (S) S.pop(0.4);
+      }
+      card.beforeClose(() => { if (!shut) return false; shut(); return true; });
+    }
+  };
+
   // ---------- the Questions card ----------
   // A short list of questions; one answer open at a time, opening one closes the others.
   CARDS.questions = {
@@ -575,7 +639,7 @@
     }
   };
 
-  const api = { CARD_KEYS, userClose, stayView, confirmLabel, saveStayChoice, replyView, notYou,
+  const api = { CARD_KEYS, userClose, stayView, roomView, confirmLabel, saveStayChoice, replyView, notYou,
     questionsView,
     cards: { open, close, openKey: () => (current ? current.key : null), built: () => Object.keys(CARDS) } };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
