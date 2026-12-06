@@ -1,5 +1,5 @@
 // The villas' floor plans, redrawn for this site from the plans La Conca publishes (the link in `source`).
-// Layout only: none of La Conca's drawings or photos are copied here. Sizes are plan units, not metres.
+// Layout only: none of La Conca's drawings are copied here; their room photos are listed in plans-photos.js. Sizes are plan units, not metres.
 // A room's id is La Conca's own label where it has one (11A, 12D), so a guest's room can be named the same way.
 // Words here are plain placeholders until Joe writes his own.
 //
@@ -296,7 +296,7 @@
             { id: '5B', name: 'Bedroom 5B', tag: '5B', kind: 'bedroom', photo: true, beds: [['single', 3]],
               shape: [[8, 10], [255, 10], [255, 350], [8, 350]], label: [110, 190],
               items: [['bed', 151, 30, 95, 40, 'right', false], ['bed', 151, 88, 95, 40, 'right', false], ['bed', 152, 250, 96, 42, 'right', false], ['box', 10, 58, 38, 72], ['box', 10, 232, 40, 80]] },
-            { id: '5-bath', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: false, has: BATH,
+            { id: '5-bath', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: true, has: BATH,
               shape: [[255, 10], [350, 10], [350, 138], [255, 138]], label: [322, 100],
               items: [['bath', 262, 12, 30, 63], ['wc', 315, 33, 23, 19, 'r'], ['bidet', 315, 60, 25, 18]] },
             { id: '5A', name: 'Bedroom 5A', tag: '5A', kind: 'bedroom', photo: false, beds: [['single', 2]],
@@ -326,7 +326,7 @@
             { id: '6-bath', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: true, has: BATH,
               shape: [[258, 10], [331, 10], [331, 162], [258, 162]], label: [282, 112],
               items: [['bath', 261, 10, 25, 57], ['wc', 300, 30, 23, 17, 'r'], ['bidet', 296, 60, 27, 17], ['basin', 300, 92, 28, 38]] },
-            { id: '6B', name: 'Bedroom 6B', tag: '6B', kind: 'bedroom', photo: false, beds: [['double', 1]],
+            { id: '6B', name: 'Bedroom 6B', tag: '6B', kind: 'bedroom', photo: true, beds: [['double', 1]],
               shape: [[331, 10], [500, 10], [500, 228], [331, 228]], label: [425, 175],
               items: [['bed', 338, 32, 87, 78, 'left', true], ['box', 476, 70, 24, 67]] },
             { id: '6A', name: 'Bedroom 6A', tag: '6A', kind: 'bedroom', photo: true, beds: [['single', 3]],
@@ -353,7 +353,7 @@
             { id: '7A', name: 'Bedroom 7A', tag: '7A', kind: 'bedroom', photo: true, beds: [['single', 4]],
               shape: [[10, 83], [282, 83], [282, 545], [10, 545]], label: [100, 160],
               items: [['bed', 170, 115, 107, 50, 'right', false], ['bed', 170, 185, 107, 55, 'right', false], ['bed', 172, 325, 107, 52, 'right', false], ['bed', 167, 410, 110, 55, 'right', false], ['box', 17, 233, 65, 104]] },
-            { id: '7-bath-2', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: true, has: BATH,
+            { id: '7-bath-2', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: false, has: BATH,
               shape: [[242, 10], [392, 10], [392, 188], [282, 188], [282, 75], [242, 75]], label: [322, 62],
               items: [['bath', 247, 13, 35, 60], ['wc', 360, 37, 24, 18, 'r'], ['bidet', 354, 73, 30, 20], ['basin', 357, 118, 30, 37]] },
             { id: '7B', name: 'Bedroom 7B', tag: '7B', kind: 'bedroom', photo: true, beds: [['double', 1]],
@@ -377,7 +377,7 @@
             { hinge: [40, 490], open: [40, 462], end: [68, 490] }, { hinge: [96, 490], open: [96, 462], end: [68, 490] }],
           extras: [['stairs', 212, 171, 53, 55, 'x']],
           rooms: [
-            { id: '8A', name: 'Bedroom 8A', tag: '8A', kind: 'bedroom', photo: true, beds: [['single', 3]],
+            { id: '8A', name: 'Bedroom 8A', tag: '8A', kind: 'bedroom', photo: false, beds: [['single', 3]],
               shape: [[10, 10], [265, 10], [265, 163], [10, 163]], label: [38, 100],
               items: [['bed', 68, 66, 45, 97, 'bottom', false], ['bed', 126, 66, 45, 97, 'bottom', false], ['bed', 183, 66, 45, 97, 'bottom', false], ['box', 10, 13, 73, 27], ['box', 136, 13, 67, 20]] },
             { id: '8-bath-1', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: false, has: 'Shower, basin and loo',
@@ -397,7 +397,7 @@
           doors: [{ hinge: [77, 166], open: [77, 129], end: [40, 166] }, { hinge: [111, 166], open: [111, 126], end: [151, 166] }, { hinge: [20, 232], open: [20, 269], end: [57, 232] }],
           extras: [['stairs', 157, 170, 117, 56, 'x']],
           rooms: [
-            { id: '8-bath-2', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: false, has: BATH,
+            { id: '8-bath-2', name: 'Bathroom', tag: 'Bath', kind: 'bathroom', photo: true, has: BATH,
               shape: [[10, 10], [93, 10], [93, 166], [10, 166]], label: [64, 100],
               items: [['bath', 12, 13, 77, 37], ['wc', 12, 56, 25, 22, 'l'], ['bidet', 12, 88, 28, 20], ['basin', 12, 116, 24, 34]] },
             { id: '8B', name: 'Bedroom 8B', tag: '8B', kind: 'bedroom', photo: true, beds: [['double', 1]],
@@ -421,10 +421,10 @@
             { hinge: [93, 639], open: [93, 594], end: [138, 639] }, { hinge: [183, 639], open: [183, 594], end: [138, 639] }],
           extras: [['stairs', 10, 343, 46, 92, 'y']],
           rooms: [
-            { id: '30A', name: 'Bedroom 30A', tag: '30A', kind: 'bedroom', photo: true, beds: [['single', 2]],
+            { id: '30A', name: 'Bedroom 30A', tag: '30A', kind: 'bedroom', photo: false, beds: [['single', 2]],
               shape: [[10, 10], [260, 10], [260, 183], [10, 183]], label: [62, 55],
               items: [['bed', 100, 83, 53, 100, 'bottom', false], ['bed', 163, 83, 50, 100, 'bottom', false], ['box', 10, 70, 32, 55]] },
-            { id: '30-bath-1', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: false, has: SHOWER,
+            { id: '30-bath-1', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: true, has: SHOWER,
               shape: [[113, 193], [260, 193], [260, 287], [113, 287]], label: [185, 242],
               items: [['basin', 193, 198, 40, 20], ['shower', 118, 240, 45, 45], ['bidet', 190, 258, 20, 27], ['wc', 222, 260, 22, 25]] },
             { id: '30-kitchen', name: 'Kitchen and living room', tag: 'Kitchen', kind: 'living', photo: true, has: FIRE,
@@ -448,7 +448,7 @@
             { id: '30-bath-2', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: false, has: SHOWER,
               shape: [[112, 187], [263, 187], [263, 283], [112, 283]], label: [172, 228],
               items: [['basin', 193, 190, 37, 22], ['shower', 117, 238, 43, 41], ['bidet', 185, 248, 22, 30], ['wc', 215, 255, 22, 24]] },
-            { id: '30-bath-3', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: false, has: SHOWER,
+            { id: '30-bath-3', name: 'Shower room', tag: 'Bath', kind: 'bathroom', photo: true, has: SHOWER,
               shape: [[112, 283], [263, 283], [263, 423], [112, 423]], label: [188, 362],
               items: [['shower', 117, 287, 43, 42], ['bidet', 185, 288, 25, 29], ['wc', 215, 288, 22, 27, 't'], ['basin', 195, 396, 38, 24]] },
             { id: '30C', name: 'Bedroom 30C', tag: '30C', kind: 'bedroom', photo: true, beds: [['single', 2]],

@@ -106,12 +106,34 @@ test('a door is a leaf and a quarter turn that swings the right way', () => {
   }));
 });
 
-test('photos are passed in, never held in the repo', () => {
+test('photos are passed in; the plans themselves name no picture file', () => {
   assert.equal(plans.photoFor({ 'vallorsaia/11/11A': 'x.jpg' }, 'vallorsaia', '11', '11A'), 'x.jpg');
   assert.equal(plans.photoFor(null, 'vallorsaia', '11', '11A'), null);
   ['js/first/plans-data.js', 'js/first/plans.js', 'css/first-plans.css'].forEach(file => {
     assert.doesNotMatch(read(file), /genially|\.jpe?g|\.webp|\.png/i, file);
   });
+});
+
+test("La Conca's room photos: one small file for every room marked as having a photo, and no others", () => {
+  const { plansPhotos } = require('../js/first/plans-photos.js');
+  const marked = Object.entries(PLANS).flatMap(([villa, v]) => v.order.flatMap(key =>
+    plans.roomsOf(v.units[key]).filter(r => r.room.photo).map(r => villa + '/' + key + '/' + r.room.id)));
+  assert.deepEqual(Object.keys(plansPhotos).sort(), marked.sort());
+  assert.equal(marked.length, 37);
+  let total = 0;
+  for (const [key, file] of Object.entries(plansPhotos)) {
+    assert.match(file, /^images\/first\/rooms\/[a-z0-9-]+\.jpg$/, key);
+    const size = fs.statSync(path.join(__dirname, '..', file)).size;
+    assert.ok(size > 5000 && size < 140000, file + ' is ' + size + ' bytes');
+    total += size;
+  }
+  assert.ok(total < 3500000, 'the photos weigh ' + total + ' bytes in all');
+  assert.equal(fs.readdirSync(path.join(__dirname, '..', 'images/first/rooms')).length, 37, 'no stray file in the folder');
+  assert.doesNotMatch(read('js/first/plans-photos.js'), /https?:|genially/i, 'the photos are served from the site, never hot-linked');
+  const cards = read('js/first/cards.js');
+  assert.match(cards, /add\('script', \{ src: 'js\/first\/plans-photos\.js' \}\)/, 'loaded with the rooms, not on first load');
+  assert.match(cards, /plans\.mount\(layer, \{ villa: 'vallorsaia', photos: root\.sjFirst\.plansPhotos, onClose: shutRooms \}\)/);
+  assert.doesNotMatch(read('index.html'), /plans-photos/);
 });
 
 test('no guest is named in the plans: rooms carry La Conca\'s labels and nothing else', () => {

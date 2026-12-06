@@ -305,7 +305,7 @@
   };
 
   // ---------- the rooms ----------
-  // The floor plans (css/first-plans.css, js/first/plans-data.js, js/first/plans.js) are not part of the first load:
+  // The floor plans (css/first-plans.css, js/first/plans-data.js, plans-photos.js, plans.js) are not part of the first load:
   // they are fetched on the first tap of the Stay card's rooms button. A fetch that fails can be tried again.
   let plansLoading = null;
   function loadPlans() {
@@ -318,7 +318,8 @@
     });
     plansLoading = Promise.all([
       add('link', { rel: 'stylesheet', href: 'css/first-plans.css' }),
-      add('script', { src: 'js/first/plans-data.js' }).then(() => add('script', { src: 'js/first/plans.js' }))
+      add('script', { src: 'js/first/plans-data.js' }).then(() => add('script', { src: 'js/first/plans.js' })),
+      add('script', { src: 'js/first/plans-photos.js' })
     ]).then(() => root.sjFirst.plans, err => { plansLoading = null; throw err; });
     return plansLoading;
   }
@@ -431,7 +432,7 @@
           frame.scrollTop = 0;
           frame.classList.add('fc-rooms-open');
           frame.appendChild(layer);
-          plans.mount(layer, { villa: 'vallorsaia', onClose: shutRooms });
+          plans.mount(layer, { villa: 'vallorsaia', photos: root.sjFirst.plansPhotos, onClose: shutRooms });
           focus(layer.querySelector('button'));
           if (S) S.pop(0.4);
         }, () => {

@@ -1,7 +1,7 @@
 // The floor plans: pick a villa and an apartment, then tap a room and a sheet rises with what is in it and, when a
 // photo is given, La Conca's photo of it. mount(host, { villa, unit, mine, photos, onClose }) draws it; every word
-// is set with textContent. Photos are passed in, never held here: copying La Conca's photos into the site waits on
-// their OK, so until then a room with a photo shows a link to La Conca's own plan.
+// is set with textContent. Photos are passed in (js/first/plans-photos.js lists La Conca's, used with their OK); a
+// room marked as having a photo with none passed in shows a link to La Conca's own plan instead.
 (function (root) {
   'use strict';
   const data = root.sjFirst && root.sjFirst.plansData ? root.sjFirst.plansData
