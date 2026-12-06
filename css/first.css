@@ -327,7 +327,8 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-rooms-t { font: 500 13px/1 var(--ui); color: var(--gold-hi); text-decoration: underline; text-decoration-color: var(--line-gold); text-underline-offset: 4px; }
 #first .fc-rooms-go:disabled { opacity: .6; }
 #first .fc-card.fc-rooms-open { overflow-y: hidden; }
-#first .fc-card.fc-rooms-open > .fc-inner, #first .fc-card.fc-rooms-open > .fc-close { visibility: hidden; }
+/* The covered card is taken out altogether, so Tab walks the rooms and nothing else. */
+#first .fc-card.fc-rooms-open > .fc-inner, #first .fc-card.fc-rooms-open > .fc-close { display: none; }
 #first .fc-rooms #pl { height: 100%; }
 #first .fc-rooms { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 40; background: var(--night); animation: fm-fade .35s ease both; }
 #first .fc-note { font: 500 14px/1.35 var(--ui); color: var(--gold-hi); text-align: center; }
