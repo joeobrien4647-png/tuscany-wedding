@@ -17,6 +17,7 @@
 
   // ---------- Stay: what the card shows ----------
   const confirmLabel = (key, w) => w.stay.confirm[key];
+  const PERKS = ['bed', 'meal', 'glass', 'pool'];   // the picture for each line of what the villa gives, in order
 
   // The two options, the pick (the saved choice, or villa) and whether the choice is fixed now.
   // The share line, the day it is due by and the quiet word live only inside the villa option.
@@ -31,7 +32,8 @@
         key, title: s.title, sub: s.sub, get: s.get.slice(), need: villa ? s.need.map(line => core.shareLine(line, count)) : s.need.slice(),
         tag: villa ? w.stay.recommended : null,
         share: villa ? core.shareLine(w.stay.share, count) : null,
-        word: villa ? w.stay.word : null
+        word: villa ? w.stay.word : null,
+        perks: villa   // what the villa gives is shown off as tiles with a picture each, not a tick list
       };
     });
     return { options, picked, locked, note: locked ? w.stay.fixed : null, confirm: confirmLabel(picked, w) };
@@ -93,6 +95,10 @@
   const svg = (inner, size) => '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + inner + '</svg>';
   const ICON = {
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    bed: svg('<path d="M3 19v-9M3 15h18M21 19v-5a3 3 0 0 0-3-3h-7v4"/><circle cx="7" cy="11.5" r="1.6"/>', 22),
+    meal: svg('<path d="M6 3v6a2 2 0 0 0 4 0V3M8 3v18M16 21v-8c-2.2-1-2.6-6.5 0-10v10"/>', 22),
+    glass: svg('<path d="M7 3h10l-.8 5.5a4.2 4.2 0 0 1-8.4 0zM12 13v8M8.5 21h7"/>', 22),
+    pool: svg('<circle cx="12" cy="7" r="3"/><path d="M3 15.5c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 20c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0"/>', 22),
     tick: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg>'
   };
   const haptic = p => { try { if (root.navigator.vibrate) root.navigator.vibrate(p); } catch (e) { /* no haptics */ } };
@@ -331,10 +337,10 @@
         const optBody = card.el('div', 'fc-opt-body');
         const get = card.el('div', 'fc-grp');
         get.appendChild(card.el('span', 'fc-grp-k', w.stay.get));
-        const getList = card.el('ul', 'fc-get');
-        o.get.forEach(line => {
+        const getList = card.el('ul', o.perks ? 'fc-get fc-perks' : 'fc-get');
+        o.get.forEach((line, n) => {
           const li = card.el('li');
-          li.innerHTML = ICON.tick;
+          li.innerHTML = o.perks && PERKS[n] ? ICON[PERKS[n]] : ICON.tick;
           li.appendChild(card.el('span', null, line));
           getList.appendChild(li);
         });

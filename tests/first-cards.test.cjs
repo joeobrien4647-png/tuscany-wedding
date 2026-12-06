@@ -311,3 +311,16 @@ test('stay: the villa is the main choice; any other option is a quiet link until
   assert.match(css, /#first \.fc-opt-quiet:not\(\.fc-on\) \.fc-radio, #first \.fc-opt-quiet:not\(\.fc-on\) \.fc-opt-sub \{ display: none; \}/);
   assert.doesNotMatch(css, /\.fc-opt-quiet\.fc-on/, 'once picked it is a card like the villa');
 });
+
+test('stay: what the villa gives is shown as four tiles with a picture each; the own place keeps a tick list', () => {
+  const v = cards().stayView(yes([true]), NOV, words);
+  const [villa, own] = v.options;
+  assert.equal(villa.perks, true);
+  assert.ok(!own.perks);
+  assert.equal(villa.get.length, 4, 'four tiles, two rows of two');
+  villa.get.forEach(line => assert.ok(line.length <= 34, line + ' is too long for a tile'));
+  const js = read('js/first/cards.js'), css = read('css/first.css');
+  assert.match(js, /const PERKS = \['bed', 'meal', 'glass', 'pool'\]/);
+  for (const k of ['bed', 'meal', 'glass', 'pool']) assert.ok(js.includes('    ' + k + ": svg('"), k + ' has a picture');
+  assert.match(css, /#first \.fc-perks \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});

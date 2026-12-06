@@ -106,7 +106,7 @@
       villa: {
         title: 'With us at La Conca',
         sub: 'All three nights, everything included',
-        get: ['A bed at La Conca for all three nights', 'Every meal, and the drinks keep flowing'],
+        get: ['Your bed for all three nights', 'Breakfast, lunch and dinner', 'The drinks keep flowing', 'The pool on your doorstep'],
         need: [DUE]
       },
       own: {

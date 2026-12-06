@@ -311,6 +311,11 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-get li, #first .fc-todo li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font: 400 14px/1.35 var(--ui); color: var(--ink); }
 #first .fc-get svg { margin-top: 3px; color: var(--gold); }
 #first .fc-share { margin: 2px 0 0; padding-left: 26px; font: 400 13px/1.35 var(--ui); color: var(--ink-soft); }
+/* What the villa gives you, shown off: gold tiles with a picture each, two to a row. */
+#first .fc-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#first .fc-perks li { grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: center; padding: 9px 10px; border-radius: 13px; border: 1px solid var(--line-gold); background: rgba(220, 183, 109, .1); font: 500 13px/1.25 var(--ui); }
+#first .fc-perks svg { margin-top: 0; color: var(--gold-hi); }
+#first .fc-perks + .fc-share { margin-top: 5px; padding-left: 0; }
 #first .fc-todo { counter-reset: fc-n; }
 #first .fc-todo li::before { counter-increment: fc-n; content: counter(fc-n); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-gold); color: var(--gold-hi); font: 600 10px/1 var(--ui); }
 #first .fc-word { font: italic 400 15px/1.3 var(--display); color: var(--ink-faint); }
