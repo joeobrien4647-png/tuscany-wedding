@@ -312,6 +312,7 @@
       opts.setAttribute('aria-labelledby', 'fc-h');
       const items = view.options.map(o => {
         const box = card.rise(card.el('div', 'fc-opt'));
+        if (o.key !== 'villa') box.classList.add('fc-opt-quiet');   // the villa is the main choice
         const head = card.button('fc-opt-head', null, () => pick(o.key));
         head.setAttribute('aria-pressed', 'false');
         head.setAttribute('aria-expanded', 'false');

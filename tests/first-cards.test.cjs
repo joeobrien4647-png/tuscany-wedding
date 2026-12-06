@@ -302,3 +302,12 @@ test('closeLabel: a card names its close control for a step back; with nothing i
     first.weekendCard = before.weekendCard;
   }
 });
+
+test('stay: the villa is the main choice; any other option is a quiet link until it is picked', () => {
+  const js = read('js/first/cards.js'), css = read('css/first.css');
+  assert.match(js, /if \(o\.key !== 'villa'\) box\.classList\.add\('fc-opt-quiet'\)/);
+  assert.match(css, /#first \.fc-opt-quiet:not\(\.fc-on\) \{[^}]*background: none/);
+  assert.match(css, /#first \.fc-opt-quiet:not\(\.fc-on\) \.fc-opt-head \{[^}]*min-height: 44px/, 'still a full-size tap target');
+  assert.match(css, /#first \.fc-opt-quiet:not\(\.fc-on\) \.fc-radio, #first \.fc-opt-quiet:not\(\.fc-on\) \.fc-opt-sub \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.fc-opt-quiet\.fc-on/, 'once picked it is a card like the villa');
+});

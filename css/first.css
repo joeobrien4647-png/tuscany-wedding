@@ -302,6 +302,11 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-opt-more-in { overflow: hidden; min-height: 0; visibility: hidden; transition: visibility 0s .45s; }
 #first .fc-opt.fc-on .fc-opt-more-in { visibility: visible; transition: none; }
 #first .fc-opt-body { display: grid; gap: 11px; margin: 0 16px; padding: 12px 0 15px; border-top: 1px solid var(--line); }
+/* The villa is the main choice: any other option is a quiet link until it is picked, then a card like the villa's. */
+#first .fc-opt-quiet:not(.fc-on) { border-color: transparent; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#first .fc-opt-quiet:not(.fc-on) .fc-opt-head { grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 44px; padding: 8px 14px; text-align: center; }
+#first .fc-opt-quiet:not(.fc-on) .fc-radio, #first .fc-opt-quiet:not(.fc-on) .fc-opt-sub { display: none; }
+#first .fc-opt-quiet:not(.fc-on) .fc-opt-title { font: 500 13px/1.2 var(--ui); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 4px; }
 #first .fc-get, #first .fc-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 #first .fc-get li, #first .fc-todo li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font: 400 14px/1.35 var(--ui); color: var(--ink); }
 #first .fc-get svg { margin-top: 3px; color: var(--gold); }
