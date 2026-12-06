@@ -43,11 +43,15 @@ test('questions: the cost answer shows the share through shareLine and never a b
   assert.ok(one.lines.some(l => l.includes('\u00a3150') && !l.includes('per person')));
 });
 
-test('questions: every answer keeps to three lines of 44 characters', () => {
+test('questions: every answer keeps to three lines of 44 characters (four for the cost, which says when it is due)', () => {
   for (const e of cards().questionsView(ONE, YES_ONE, words)) {
-    assert.ok(e.lines.length >= 1 && e.lines.length <= 3, e.key);
+    assert.ok(e.lines.length >= 1 && e.lines.length <= (e.key === 'cost' ? 4 : 3), e.key);
     for (const l of e.lines) assert.ok(l.length <= 44, e.key + ': ' + l);
   }
+  const two = { reply: { answer: 'yes', coming: [true, true], at: 1 } };
+  const cost = cards().questionsView(ONE, two, words).find(e => e.key === 'cost').lines;
+  cost.forEach(l => assert.ok(l.length <= 44, 'for two: ' + l));
+  assert.ok(cost.includes('Due by ' + require('../js/first/core.js').longDate(require('../js/first/core.js').SHARE_DUE_MS) + ' to secure your room'), 'the cost answer names the day the share is due by');
 });
 
 test('questions: nothing invents a gift policy, a channel or a time', () => {

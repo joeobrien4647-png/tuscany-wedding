@@ -105,15 +105,16 @@ test('the food step has a label for every pick, in the order of PICKS, each shor
   assert.ok(words.food.line.includes('{n}') && words.food.line.includes('{total}'));
 });
 
-test('the Questions card has six questions, each with at most three short lines', () => {
+test('the Questions card has six questions, each with at most three short lines (four for the cost)', () => {
   const q = words.questions;
   const keys = Object.keys(q).filter(k => k !== 'title');
   assert.deepEqual(keys, ['gifts', 'reach', 'food', 'cost', 'weather', 'bring']);
   for (const k of keys) {
     const lines = [].concat(q[k].a);
-    assert.ok(q[k].q && lines.length >= 1 && lines.length <= 3, k);
+    assert.ok(q[k].q && lines.length >= 1 && lines.length <= (k === 'cost' ? 4 : 3), k);
     for (const l of lines) assert.ok(l.length <= 44, k + ': ' + l);
   }
   assert.equal([].concat(q.cost.a).filter(l => l.includes('{share}')).length, 1);
+  assert.equal([].concat(q.cost.a).filter(l => l.includes('{due}')).length, 1, 'the cost answer says when the share is due');
   assert.doesNotMatch(JSON.stringify(q), /\d/);
 });

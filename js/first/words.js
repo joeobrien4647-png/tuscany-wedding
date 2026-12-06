@@ -280,7 +280,7 @@
       food: { q: 'Food needs?', a: ['Allergies or a diet we should know about?', 'Add them in your reply, person by person'] },
       cost: {
         q: 'What does it cost?',
-        a: ['At La Conca your share is {share}', 'That covers your bed, meals and drinks', 'Your own place: nothing to pay us']
+        a: ['At La Conca your share is {share}', 'That covers your bed, meals and drinks', 'Due by {due} to secure your room', 'Your own place: nothing to pay us']
       },
       weather: { q: 'Weather and packing?', a: ['Pack for sun by day, a layer by night', 'Forecast to follow nearer the time'] },
       bring: { q: 'Can I bring someone?', a: ['Plus-ones are very limited', 'Please ask Joe or Sophie directly'] }
