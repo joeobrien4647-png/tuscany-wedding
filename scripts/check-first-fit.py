@@ -84,6 +84,9 @@ CARD_REPLY = CARD + ['.fc-change', '.fc-notyou', '.fc-food', '.fc-food-go']
 CARD_REPLY_CLOSED = CARD + ['.fc-notyou']
 CARD_STAY = CARD + ['.fc-opt-head', '.fc-opt.fc-on .fc-opt-body', '.fc-go']
 CARD_STAY_FIXED = CARD + ['.fc-opt-head']   # the confirm button is dimmed on purpose once the choice is fixed
+# The rooms, laid over the Stay card: the list of apartments, then one apartment's plan.
+ROOMS_LIST = ['.pl-k', '.pl-t', '.pl-x', '.pl-tab', '.pl-tile']
+ROOMS_UNIT = ['.pl-back', '.pl-k', '.pl-t', '.pl-sub', '.pl-tab', '.pl-paper', '.pl-svg']
 # The Getting there card: the ticket and its four boxes, the tray's heading, and the map once it has stopped moving.
 CARD_TRAVEL = CARD + ['.tc-ticket', '.tc-f', '.tc-h', '.tm-svg.tm-still']
 CARD_WEEKEND = CARD + ['.fc-day']
@@ -111,6 +114,7 @@ DRIFT_OK = [
 SCROLL_OK = [
     '.tc-opts',      # the Getting there tray's list scrolls inside itself (the approved design's one exception); never sideways
     '.sg-scroll',    # the Songs card's lists scroll inside it: a busy board is taller than any phone; never sideways
+    '.pl-grid',      # the rooms' list of apartments scrolls inside itself: seven plans are taller than any phone; never sideways
 ]
 DAY_CLIPS_OK = [
     '.wk-day',       # clips on purpose: its pictures are bigger than the screen and its four pages sit side by side; each page and picture is measured on its own
@@ -787,6 +791,44 @@ async def flow_reply_save(f, guest):
     record = await p.evaluate("() => sjFirst.store.load(%s)" % json.dumps(guest['token']))
     f.expect(bool(record) and record['reply']['answer'] == 'yes', 'retry did not save the reply: %s' % record)
     await f.stop('reply-save-retried', YES)
+
+
+async def flow_stay_rooms(f, guest):
+    """The rooms open over the Stay card: both villas' lists, a two-floor apartment, a room on each floor, and back."""
+    p = f.page
+    await with_seen_home(f, guest, replied(guest))
+    await open_dock(f, 1)
+    await f.stop('card-stay-rooms-link', CARD_STAY + ['.fc-rooms-go'])
+    await p.click('#first .fc-rooms-go')
+    await p.wait_for_selector('#first .fc-rooms .pl-tile', state='visible')
+    await p.wait_for_timeout(600)
+    f.expect(await p.locator('#first .pl-tile').count() == 7, 'Villa Vallorsaia does not list seven plans')
+    await f.stop('rooms-list', ROOMS_LIST)
+    await p.click('#first .pl-tabs .pl-tab >> nth=1')
+    await p.wait_for_timeout(300)
+    f.expect(await p.locator('#first .pl-tile').count() == 7, 'Villa Santarsa does not list seven plans')
+    await f.stop('rooms-list-second-villa', ROOMS_LIST)
+    await p.click('#first .pl-tabs .pl-tab >> nth=0')
+    await p.wait_for_timeout(200)
+    await p.click('#first .pl-tile >> nth=3')
+    await p.wait_for_selector('#first .pl-paper', state='visible')
+    await p.wait_for_timeout(400)
+    f.expect(await p.locator('#first .pl-floors .pl-tab').count() == 2, 'the fourth apartment does not have two floors')
+    await f.stop('rooms-apartment', ROOMS_UNIT + ['.pl-hint'])
+    await p.click('#first .pl-room >> nth=0')
+    await p.wait_for_timeout(800)
+    await f.stop('rooms-room', ROOMS_UNIT + ['.pl-step', '.pl-room-t', '.pl-has'])
+    await p.click('#first .pl-prev')
+    await p.wait_for_timeout(800)
+    f.expect(await p.get_attribute('#first .pl-floors .pl-tab >> nth=1', 'aria-pressed') == 'true', 'stepping back from the first room did not reach the other floor')
+    await f.stop('rooms-room-upstairs', ROOMS_UNIT + ['.pl-step', '.pl-room-t', '.pl-has', '.pl-link'])
+    await p.keyboard.press('Escape')
+    await p.wait_for_timeout(400)
+    f.expect(await p.locator('#first .fc-rooms').count() == 0, 'Escape did not step back from the rooms')
+    f.expect(await p.locator('#first .fc').count() == 1, 'Escape closed the Stay card with the rooms')
+    f.expect(await p.evaluate("() => document.activeElement && document.activeElement.className") == 'fc-rooms-go', 'focus did not return to the rooms button')
+    await f.stop('card-stay-after-rooms', CARD_STAY + ['.fc-rooms-go'])
+    await close_card(f)
 
 
 async def flow_stay_save(f, guest):
@@ -1732,7 +1774,7 @@ PER_INVITE = [('first-visit', flow_first_visit), ('cards', flow_cards), ('travel
 # (name, flow, which guest): an index into INVITES, 'spare', 'eight', 'three', or None for the first invitation.
 PER_DEVICE = [('no-link', flow_no_link, None), ('full-minute', flow_full_minute, 2), ('wedding-day', flow_wedding_day, 1),
               ('sealed-envelope', flow_sealed_envelope, 1), ('reply-save', flow_reply_save, 'spare'),
-              ('stay-save', flow_stay_save, 'spare'), ('busy-guard', flow_busy_guard, 'spare'),
+              ('stay-save', flow_stay_save, 'spare'), ('stay-rooms', flow_stay_rooms, 2), ('busy-guard', flow_busy_guard, 'spare'),
               ('travel-ways', flow_travel_ways, 1), ('travel-failures', flow_travel_failures, 'spare'),
               ('travel-no-map', flow_travel_no_map, 'spare'),
               ('weekend-fullest', flow_weekend_fullest, 'spare'), ('weekend-no-pictures', flow_weekend_no_pictures, 'spare'),

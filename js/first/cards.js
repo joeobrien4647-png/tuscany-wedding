@@ -304,6 +304,25 @@
     }
   };
 
+  // ---------- the rooms ----------
+  // The floor plans (css/first-plans.css, js/first/plans-data.js, js/first/plans.js) are not part of the first load:
+  // they are fetched on the first tap of the Stay card's rooms button. A fetch that fails can be tried again.
+  let plansLoading = null;
+  function loadPlans() {
+    if (plansLoading) return plansLoading;
+    const add = (tag, attrs) => new Promise((ok, fail) => {
+      const e = Object.assign(document.createElement(tag), attrs);
+      e.onload = ok;
+      e.onerror = fail;
+      document.head.appendChild(e);
+    });
+    plansLoading = Promise.all([
+      add('link', { rel: 'stylesheet', href: 'css/first-plans.css' }),
+      add('script', { src: 'js/first/plans-data.js' }).then(() => add('script', { src: 'js/first/plans.js' }))
+    ]).then(() => root.sjFirst.plans, err => { plansLoading = null; throw err; });
+    return plansLoading;
+  }
+
   // ---------- the Stay card ----------
   // Ported from the prototype's stay screen: options that open to show "You get" and "You need to", one confirm
   // button whose label follows the pick. A choice, not a request: confirming ticks the dock straight away.
@@ -312,6 +331,7 @@
       const { ctx, w, first } = card, S = first.sound;
       let view = stayView(ctx.household, ctx.now(), w);
       let picked = view.picked, busy = false, failed = false;
+      let roomsBtn = null, shutRooms = null;
       card.heading(w.stay.title);
 
       const opts = card.el('div', 'fc-opts');
@@ -337,7 +357,16 @@
         const moreIn = card.el('div', 'fc-opt-more-in');
         const optBody = card.el('div', 'fc-opt-body');
         const get = card.el('div', 'fc-grp');
-        get.appendChild(card.el('span', 'fc-grp-k', w.stay.get));
+        const getKey = card.el('span', 'fc-grp-k', w.stay.get);
+        // The rooms button shares the "You get" line, so the card is no taller for it.
+        if (o.key === 'villa') {
+          const top = card.el('div', 'fc-grp-top');
+          roomsBtn = card.button('fc-rooms-go', null, showRooms);
+          roomsBtn.appendChild(card.el('span', 'fc-rooms-t', w.stay.rooms));
+          top.appendChild(getKey);
+          top.appendChild(roomsBtn);
+          get.appendChild(top);
+        } else get.appendChild(getKey);
         const getList = card.el('ul', o.perks ? 'fc-get fc-perks' : 'fc-get');
         o.get.forEach((line, n) => {
           const li = card.el('li');
@@ -379,6 +408,40 @@
       go.disabled = view.locked;
       goWrap.appendChild(go);
       [fixed, saving, note, goWrap].forEach(e => card.body.appendChild(e));
+
+      // The rooms open over the card; its own close control and Escape step back to the card.
+      function showRooms() {
+        if (shutRooms || roomsBtn.disabled) return;
+        if (!failed) note.hidden = true;
+        roomsBtn.disabled = true;
+        loadPlans().then(plans => {
+          roomsBtn.disabled = false;
+          if (!card.live() || shutRooms) return;
+          const frame = card.body.closest('.fc-card'), behind = Array.from(frame.children), top = frame.scrollTop;
+          const layer = card.el('div', 'fc-rooms');
+          shutRooms = () => {
+            shutRooms = null;
+            frame.removeChild(layer);
+            behind.forEach(e => { e.inert = false; });
+            frame.classList.remove('fc-rooms-open');
+            frame.scrollTop = top;
+            focus(roomsBtn);
+          };
+          behind.forEach(e => { e.inert = true; });
+          frame.scrollTop = 0;
+          frame.classList.add('fc-rooms-open');
+          frame.appendChild(layer);
+          plans.mount(layer, { villa: 'vallorsaia', onClose: shutRooms });
+          focus(layer.querySelector('button'));
+          if (S) S.pop(0.4);
+        }, () => {
+          roomsBtn.disabled = false;
+          if (!card.live()) return;
+          note.textContent = w.errors.load;
+          note.hidden = false;
+        });
+      }
+      card.beforeClose(() => { if (!shutRooms) return false; shutRooms(); return true; });
 
       function paint(key) {
         items.forEach(i => {

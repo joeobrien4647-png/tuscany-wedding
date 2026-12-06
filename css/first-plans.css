@@ -1,67 +1,103 @@
-/* The floor plan: an ink drawing on the invitation's cream paper, on the night background. Colours and type repeat
-   css/first.css so the plan also stands on a page of its own. */
-.pl {
+/* The floor plans: ink drawings on the invitation's cream paper, on the night background. Colours and type repeat
+   css/first.css so the plans also stand on a page of their own. Every rule sits under #pl, so the invitation's own rules for
+   buttons and paragraphs (#first button, #first p) never win over these. The plans fill whatever holds them, and keep
+   css/first.css's rules for older iPhones: no gap in a flex row, no dvh, no aspect-ratio without a height. */
+#pl {
   --night: #0a0d16; --ink: #f5ecdc; --ink-soft: rgba(245, 236, 220, .78); --ink-faint: rgba(245, 236, 220, .52);
-  --gold: #dcb76d; --gold-hi: #f3da9c; --gold-deep: #9d7b3b; --line: rgba(245, 236, 220, .14);
+  --gold: #dcb76d; --gold-hi: #f3da9c; --gold-deep: #9d7b3b; --line: rgba(245, 236, 220, .14); --line-gold: rgba(220, 183, 109, .5);
   --paper: #f1e6cf; --paper-ink: #1c160a; --paper-soft: rgba(28, 22, 10, .5);
   --display: "Bodoni Moda", "Bodoni 72", Didot, "Times New Roman", serif;
   --ui: "Jost", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px;
-  height: 100dvh; box-sizing: border-box; overflow: hidden;
+  display: grid; gap: 10px; height: 100%; box-sizing: border-box; overflow: hidden;
   padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: var(--night); color: var(--ink); font-family: var(--ui);
+  background: var(--night); color: var(--ink); font-family: var(--ui); line-height: 1.35; text-align: left;
 }
-.pl * { box-sizing: border-box; }
-.pl p, .pl h1, .pl h2, .pl figure { margin: 0; }
-.pl-k { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
-.pl-t { font-family: var(--display); font-weight: 500; font-size: clamp(26px, 7.6vw, 36px); line-height: 1.1; }
-.pl-sub { margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
+#pl.pl-list { grid-template-rows: auto auto minmax(0, 1fr); }
+#pl.pl-unit { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+#pl * { box-sizing: border-box; }
+#pl p, #pl h1, #pl h2, #pl figure { margin: 0; }
+#pl h1, #pl h2 { color: inherit; }
+#pl button { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-family: var(--ui); color: var(--ink); text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#pl button:focus-visible, #pl .pl-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.pl-paper { min-height: 0; padding: 10px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
-.pl-svg { display: block; width: 100%; height: 100%; }
-.pl-room { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
-.pl-floor { fill: transparent; stroke: none; transition: fill .25s ease; }
-.pl-room:hover .pl-floor { fill: rgba(220, 183, 109, .18); }
-.pl-room.is-picked .pl-floor { fill: rgba(220, 183, 109, .55); }
-.pl-room:focus-visible .pl-floor { stroke: var(--gold-deep); stroke-width: 3; stroke-dasharray: 5 4; }
-.pl-room.is-mine .pl-floor { stroke: var(--gold-deep); stroke-width: 3; }
-.pl-items { fill: none; stroke: var(--paper-soft); stroke-width: 1.2; pointer-events: none; }
-.pl-items .pl-solid { fill: var(--paper-soft); }
-.pl-tag { font-family: var(--ui); font-size: 12px; font-weight: 500; letter-spacing: .08em; fill: var(--paper-ink); pointer-events: none; }
-.pl-dot { fill: var(--gold-deep); pointer-events: none; }
-.pl-mine { font-family: var(--ui); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; fill: var(--gold-deep); pointer-events: none; }
-.pl-fixed { pointer-events: none; }
-.pl-shell { fill: var(--paper-ink); }
-.pl-wall { stroke: var(--paper-ink); stroke-width: 3; stroke-linecap: square; }
-.pl-gap { fill: var(--paper); }
-.pl-pane { stroke: var(--paper-ink); stroke-width: .8; }
-.pl-door { fill: none; stroke: var(--paper-ink); stroke-width: 1; }
+#pl .pl-head { display: flex; flex-wrap: wrap; align-items: flex-start; }
+#pl .pl-names { flex: 1; min-width: 0; }
+#pl .pl-k { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+#pl .pl-t { font-family: var(--display); font-weight: 500; font-size: clamp(24px, 7.2vw, 34px); line-height: 1.1; }
+#pl .pl-sub { margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
+#pl .pl-back, #pl .pl-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 30px; font-weight: 300; line-height: 1; }
+#pl .pl-back, #pl .pl-x, #pl .pl-step { text-align: center; }
+#pl .pl-back { margin: 2px 6px 0 -12px; }
+#pl .pl-x { margin: -6px -10px 0 6px; }
+#pl .pl-sheet-head .pl-x { margin: 0 0 0 12px; }
 
-.pl-hint { text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--ink-faint); }
-.pl.has-pick .pl-hint { display: none; }
-.pl-sheet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease); }
-.pl.has-pick .pl-sheet { grid-template-rows: 1fr; }
-.pl-sheet-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
-.pl.has-pick .pl-sheet-in { padding-top: 4px; }
-.pl-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.pl-k-mine { margin-bottom: 2px; }
-.pl-room-t { font-family: var(--display); font-weight: 500; font-size: 24px; line-height: 1.15; }
-.pl-x { flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 300 28px/1 var(--ui); cursor: pointer; }
-.pl-x:focus-visible, .pl-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.pl-has { font-size: 16px; color: var(--ink-soft); }
-.pl-note { font-size: 13px; color: var(--ink-faint); }
-.pl-photo { position: relative; border-radius: 14px; overflow: hidden; background: rgba(245, 236, 220, .06); }
-.pl-photo img { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 32dvh; object-fit: cover; }
-.pl-credit { position: absolute; right: 8px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(10, 13, 22, .6); font-size: 11px; color: var(--ink-soft); }
-.pl-link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid rgba(220, 183, 109, .5); border-radius: 999px; color: var(--gold-hi); font-size: 14px; text-decoration: none; }
+/* A two-floor apartment: how many it sleeps and the floor switch share one row under the title. */
+#pl .pl-meta { flex: 0 0 100%; display: flex; align-items: center; justify-content: space-between; padding-left: 38px; }
+#pl .pl-meta .pl-sub { margin-top: 0; }
+#pl .pl-tabs, #pl .pl-floors { display: grid; grid-auto-flow: column; gap: 8px; }
+#pl .pl-tabs { grid-auto-columns: minmax(0, 1fr); }
+#pl .pl-floors { margin-left: 8px; }
+#pl .pl-tab { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 14px; color: var(--ink-soft); }
+#pl .pl-tab[aria-pressed="true"] { border-color: var(--line-gold); background: rgba(220, 183, 109, .14); color: var(--gold-hi); }
+
+#pl .pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 12px; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+#pl .pl-tile { display: grid; align-content: start; justify-items: start; gap: 2px; padding: 8px 8px 10px; border: 1px solid var(--line); border-radius: 16px; background: rgba(245, 236, 220, .04); text-align: left; }
+#pl .pl-tile.is-mine { border-color: var(--line-gold); }
+#pl .pl-thumb { display: block; justify-self: stretch; height: 112px; margin-bottom: 6px; padding: 6px; border-radius: 10px; background: var(--paper); }
+#pl .pl-thumb .pl-room { pointer-events: none; }
+#pl .pl-tile-t { font-family: var(--display); font-size: 18px; line-height: 1.15; }
+#pl .pl-tile-s { font-size: 13px; color: var(--ink-soft); }
+#pl .pl-tile-m { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+
+#pl .pl-paper { position: relative; min-height: 0; padding: 10px; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+/* The drawing is laid over the paper, so the paper's height comes from the screen and never from the drawing. */
+#pl .pl-paper .pl-svg { position: absolute; top: 10px; left: 10px; width: calc(100% - 20px); height: calc(100% - 20px); }
+#pl .pl-svg { display: block; width: 100%; height: 100%; }
+#pl .pl-room { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+#pl .pl-floor { fill: transparent; stroke: none; transition: fill .25s ease; }
+#pl .pl-room:hover .pl-floor { fill: rgba(220, 183, 109, .18); }
+#pl .pl-room.is-picked .pl-floor { fill: rgba(220, 183, 109, .55); }
+#pl .pl-room:focus-visible .pl-floor { stroke: var(--gold-deep); stroke-width: 3; stroke-dasharray: 5 4; }
+#pl .pl-room.is-mine .pl-floor { stroke: var(--gold-deep); stroke-width: 3; }
+#pl .pl-items { fill: none; stroke: var(--paper-soft); stroke-width: 1.2; pointer-events: none; }
+#pl .pl-items .pl-solid { fill: var(--paper-soft); }
+#pl .pl-tag { font-family: var(--ui); font-size: 12px; font-weight: 500; letter-spacing: .08em; fill: var(--paper-ink); pointer-events: none; }
+#pl .pl-dot { fill: var(--gold-deep); pointer-events: none; }
+#pl .pl-mine { font-family: var(--ui); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; fill: var(--gold-deep); pointer-events: none; }
+#pl .pl-fixed { pointer-events: none; }
+#pl .pl-shell { fill: var(--paper-ink); }
+#pl .pl-wall { stroke: var(--paper-ink); stroke-width: 3; stroke-linecap: square; }
+#pl .pl-gap { fill: var(--paper); }
+#pl .pl-pane { stroke: var(--paper-ink); stroke-width: .8; }
+#pl .pl-door { fill: none; stroke: var(--paper-ink); stroke-width: 1; }
+#pl .pl-step { position: absolute; bottom: 6px; display: none; width: 44px; height: 44px; border: 1px solid rgba(28, 22, 10, .25); border-radius: 50%; background: rgba(241, 230, 207, .9); font-size: 26px; font-weight: 300; line-height: 1; color: var(--paper-ink); }
+#pl .pl-prev { left: 6px; }
+#pl .pl-next { right: 6px; }
+#pl.has-pick .pl-step { display: block; }
+
+#pl .pl-hint { text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--ink-faint); }
+#pl.has-pick .pl-hint { display: none; }
+#pl .pl-sheet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease); }
+#pl.has-pick .pl-sheet { grid-template-rows: 1fr; }
+#pl .pl-sheet-in { min-height: 0; overflow: hidden; display: grid; align-content: start; gap: 8px; }
+#pl.has-pick .pl-sheet-in { padding: 4px 0 3px; }
+#pl .pl-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+#pl .pl-room-t { font-family: var(--display); font-weight: 500; font-size: 24px; line-height: 1.15; }
+#pl .pl-has { font-size: 16px; color: var(--ink-soft); }
+#pl .pl-note { font-size: 13px; color: var(--ink-faint); }
+#pl .pl-photo { position: relative; border-radius: 14px; overflow: hidden; background: rgba(245, 236, 220, .06); }
+#pl .pl-photo img { display: block; width: 100%; height: 30vh; max-height: 240px; object-fit: cover; }
+#pl .pl-credit { position: absolute; right: 8px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(10, 13, 22, .6); font-size: 11px; color: var(--ink-soft); }
+#pl .pl-link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--line-gold); border-radius: 999px; color: var(--gold-hi); font-size: 14px; text-decoration: none; }
 
 @media (max-height: 640px) {
-  .pl { gap: 6px; }
-  .pl-t { font-size: 24px; }
-  .pl-room-t { font-size: 20px; }
-  .pl-photo img { max-height: 26dvh; }
+  #pl { gap: 6px; }
+  #pl .pl-t { font-size: 24px; }
+  #pl .pl-room-t { font-size: 20px; }
+  #pl .pl-photo img { height: 24vh; }
+  #pl .pl-thumb { height: 92px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pl-sheet, .pl-floor { transition: none; }
+  #pl .pl-sheet, #pl .pl-floor { transition: none; }
 }

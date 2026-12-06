@@ -103,6 +103,7 @@
       get: 'You get',
       need: 'You need to',
       recommended: 'Recommended',
+      rooms: 'See the rooms',
       villa: {
         title: 'With us at La Conca',
         sub: 'All three nights, everything included',
