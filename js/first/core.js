@@ -32,6 +32,7 @@
   const REPLIES_CLOSE_MS = Date.UTC(2027, 2, 1); // end of Sun 28 Feb 2027
   const SONGS_CLOSE_MS = Date.UTC(2027, 4, 15, 23); // end of Sat 15 May 2027 UK
   const SHARE_GBP = 150;
+  const SHARE_DUE_MS = Date.UTC(2027, 2, 31, 12); // the share is due by Wed 31 Mar 2027
   const LOCKS = Object.freeze([
     Object.freeze({ key: 'estate', opensMs: Date.UTC(2027, 1, 1, 8) }),
     Object.freeze({ key: 'room', opensMs: Date.UTC(2027, 3, 1, 7) }),
@@ -82,8 +83,18 @@
     return part('weekday') + ' ' + part('day') + ' ' + part('month');
   }
 
+  // The UK calendar date in full: longDate(Date.UTC(2027, 2, 31, 12)) is '31st March 2027'.
+  const UK_LONG = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric' });
+  function longDate(ms) {
+    const parts = UK_LONG.formatToParts(new Date(ms));
+    const part = type => (parts.find(p => p.type === type) || {}).value;
+    const day = Number(part('day')), teen = day % 100 >= 11 && day % 100 <= 13;
+    return day + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][day % 10] || 'th') + ' ' + part('month') + ' ' + part('year');
+  }
+
+  // {share} is the amount (per person for two or more coming); {due} is the day it is due by.
   function shareLine(template, count) {
-    return fill(template, { share: '\u00a3' + SHARE_GBP + (count >= 2 ? ' per person' : '') });
+    return fill(template, { due: longDate(SHARE_DUE_MS), share: '\u00a3' + SHARE_GBP + (count >= 2 ? ' per person' : '') });
   }
 
   const canChangeStay = (household, nowMs) =>
@@ -293,8 +304,8 @@
       + ' Not done: ' + left.join(', ') + '. Check this row.' + why;
   }
 
-  const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, comingCount, fill, ukDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
+  const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
+    lockState, nextLock, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

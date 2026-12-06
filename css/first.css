@@ -166,6 +166,9 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fr-person { font: italic 400 20px/1.15 var(--display); letter-spacing: 0; }
 #first .fr-link { justify-self: center; min-height: 44px; padding: 8px; font: 500 14px/1.2 var(--ui); color: var(--gold-hi); text-decoration: underline; text-underline-offset: 4px; text-align: center; }
 #first .fr-watch { font-size: 13px; color: var(--ink-soft); }
+/* "Not all of us can make it": a quiet link under the two answers, gold once it is the answer given. */
+#first .fr-some { font-size: 13px; color: var(--ink-soft); }
+#first .fr-some.fr-on { color: var(--gold-hi); }
 #first .fr-saving { font: 500 14px/1.35 var(--ui); color: var(--ink-soft); text-align: center; }
 #first .fr-btn.fr-busy { animation: fr-pulse 1.2s ease-in-out infinite; }
 @keyframes fr-pulse { 50% { opacity: .78; } }

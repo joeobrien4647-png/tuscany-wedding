@@ -1,9 +1,10 @@
 // The guest-facing words, every line chosen by Joe on 23 and 24 Nov 2026 (go-live section 5 lists what changed).
 // Keep lines short and plain. Placeholders: {n}, {names}, {date}, {share}, {total} (the food step), and on the Getting
-// there card {from}, {to}, {drive}, {km}, {price}. No amounts or payment dates in this file.
+// there card {from}, {to}, {drive}, {km}, {price}. No amounts or payment dates in this file: {share} and {due} (the day
+// the share is due by) are filled from js/first/core.js.
 (function (root) {
   'use strict';
-  const SPRING = 'Send your share in the spring';
+  const DUE = 'Send your share by {due} to secure your room';
 
   const words = {
     cover: {
@@ -106,7 +107,7 @@
         title: 'With us at La Conca',
         sub: 'All three nights, everything included',
         get: ['A bed at La Conca for all three nights', 'Every meal, and the drinks keep flowing'],
-        need: [SPRING]
+        need: [DUE]
       },
       own: {
         title: 'I’ll book my own place',
@@ -122,7 +123,7 @@
       },
       confirm: { villa: 'Stay at La Conca', own: 'Book my own place', later: 'Decide later' },
       share: 'We do ask for {share} to cover the cost of accommodation at the villa, but it also includes all food and drink costs for the entirety of your stay',
-      spring: SPRING,
+      due: DUE,
       word: 'Have a word with us if you need to',
       fixed: 'Locked in! Message Joe or Sophie to change it',
       saving: 'Saving your choice',

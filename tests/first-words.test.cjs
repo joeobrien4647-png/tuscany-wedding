@@ -23,7 +23,7 @@ test('every word passes the copy rules, with no amount or stray placeholder', ()
     assert.deepEqual(copyProblems(s), [], path);
     assert.ok(!s.includes('£') && !s.includes('150'), path + ' has an amount');
     assert.ok(s.trim() === s && s.length > 0, path + ' is empty or padded');
-    for (const m of s.match(/\{[^}]*\}/g) || []) assert.ok(['{n}', '{names}', '{date}', '{share}', '{from}', '{to}', '{drive}', '{km}', '{price}', '{total}', '{what}', '{when}', '{name}', '{title}'].includes(m), path + ' uses ' + m);
+    for (const m of s.match(/\{[^}]*\}/g) || []) assert.ok(['{n}', '{names}', '{date}', '{share}', '{due}', '{from}', '{to}', '{drive}', '{km}', '{price}', '{total}', '{what}', '{when}', '{name}', '{title}'].includes(m), path + ' uses ' + m);
   }
 });
 
@@ -46,7 +46,7 @@ test('weekend days, dock labels and stay dock states', () => {
 test('keys later screens read', () => {
   assert.ok(words.stay.share.includes('{share}'));
   assert.ok(words.home.opens.includes('{date}'));
-  for (const p of ['stay.spring', 'stay.word', 'stay.fixed', 'errors.save', 'questions.bring.a'])
+  for (const p of ['stay.due', 'stay.word', 'stay.fixed', 'errors.save', 'questions.bring.a'])
     assert.ok(p.split('.').reduce((o, k) => o && o[k], words), p);
 });
 

@@ -18,17 +18,18 @@
   const confirmLabel = (key, w) => w.stay.confirm[key];
 
   // The three options, the pick (the saved choice, or villa) and whether the choice is fixed now.
-  // The share line, spring and the quiet word live only inside the villa option.
+  // The share line, the day it is due by and the quiet word live only inside the villa option.
   function stayView(household, nowMs, w) {
     const choice = household && household.stay && household.stay.choice;
     const picked = STAY_KEYS.indexOf(choice) >= 0 ? choice : 'villa';
     const locked = !core.canChangeStay(household, nowMs);
+    const count = core.comingCount(household);
     const options = STAY_KEYS.map(key => {
       const s = w.stay[key], villa = key === 'villa';
       return {
-        key, title: s.title, sub: s.sub, get: s.get.slice(), need: s.need.slice(),
+        key, title: s.title, sub: s.sub, get: s.get.slice(), need: villa ? s.need.map(line => core.shareLine(line, count)) : s.need.slice(),
         tag: villa ? w.stay.recommended : null,
-        share: villa ? core.shareLine(w.stay.share, core.comingCount(household)) : null,
+        share: villa ? core.shareLine(w.stay.share, count) : null,
         word: villa ? w.stay.word : null
       };
     });

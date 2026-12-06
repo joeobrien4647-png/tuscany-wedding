@@ -48,12 +48,15 @@ test('stay: the saved choice is preselected, later included', () => {
     assert.equal(cards().stayView(withStay(yes([true]), choice), NOV, words).picked, choice);
 });
 
-test('stay: the share line, spring and the quiet word appear only inside the villa option, with no date', () => {
+test('stay: the share line, the day it is due by and the quiet word appear only inside the villa option', () => {
   const h = yes([true]);
   const v = cards().stayView(h, NOV, words);
   const [villa, own, later] = v.options;
   assert.equal(villa.share, core.shareLine(words.stay.share, core.comingCount(h)));
-  assert.ok(villa.need.includes(words.stay.spring), 'spring in villa need');
+  const due = core.longDate(core.SHARE_DUE_MS);
+  assert.equal(due, '31st March 2027');
+  assert.deepEqual(villa.need, [core.shareLine(words.stay.due, core.comingCount(h))], 'the due line in villa need');
+  assert.ok(villa.need[0].includes(due) && !villa.need[0].includes('{'), 'the due line names the day');
   assert.equal(villa.word, words.stay.word);
   for (const o of [own, later]) {
     assert.ok(!o.share && !o.word, o.key + ' has share or word');
@@ -61,7 +64,9 @@ test('stay: the share line, spring and the quiet word appear only inside the vil
   }
   assert.equal((allText(v).match(/£/g) || []).length, 1, 'the amount shows once');
   const dates = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\b(Jan|Feb|Mar|Apr|May|Jun|March|April)\b|\b20\d\d\b/;
-  assert.doesNotMatch(allText(villa), dates);
+  assert.doesNotMatch(allText(villa).replace(due, ''), dates, 'the villa option names one day, the day the share is due by');
+  for (const o of [own, later]) assert.doesNotMatch(allText(o), dates, o.key + ' names a day');
+  assert.doesNotMatch(read('js/first/words.js').replace(/^\s*\/\/.*$/gm, ''), /20\d\d|March/, 'the day lives in core.js, not in the words');
 });
 
 test('stay: the share says per person for a couple who both come, and not when one comes', () => {

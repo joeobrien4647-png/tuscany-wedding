@@ -185,15 +185,16 @@
       const choices = el('div', 'fr-choices');
       const yes = button('fr-btn fr-gold', w.ask.yes, () => send(replyFor(people, 'all'), [yes]));
       const row = el('div', 'fr-row');
-      let onlyOne = null;
-      if (people.length > 1) {
-        onlyOne = button('fr-btn fr-ghost', w.ask.onlyOne, pickWho);
-        row.appendChild(onlyOne);
-      }
       const no = button('fr-btn fr-ghost', w.ask.no, () => send(replyFor(people, 'none'), [no]));
       row.appendChild(no);
       choices.appendChild(yes);
       choices.appendChild(row);
+      // Two answers, yes and no. A household of more than one also gets a quiet link for when not all of them can come.
+      let onlyOne = null;
+      if (people.length > 1) {
+        onlyOne = button('fr-link fr-some', w.ask.onlyOne, pickWho);
+        choices.appendChild(onlyOne);
+      }
       panel.appendChild(choices);
 
       // The "only one of us" route: the household's people by name, each one a reply with just them coming.

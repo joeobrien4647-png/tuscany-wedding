@@ -160,3 +160,11 @@ test('G9: the change control is the quiet text control on can\'t-come and alread
   assert.match(js, /changeControl\(s, w\.no\.again, 'fr-link'\)/);
   assert.match(js, /changeControl\(s, w\.ask\.change, 'fr-link'\)/);
 });
+
+test('the ask has two answers, yes and no; the some-of-us route is a quiet link under them', () => {
+  const js = read('js/first/reply.js');
+  assert.match(js, /onlyOne = button\('fr-link fr-some', w\.ask\.onlyOne, pickWho\)/, 'the some-of-us control is a link');
+  assert.match(js, /choices\.appendChild\(onlyOne\)/, 'it sits under the answers');
+  assert.doesNotMatch(js, /row\.appendChild\(onlyOne\)/, 'it is not a third answer button');
+  assert.equal((js.match(/row\.appendChild\(/g) || []).length, 1, 'the row under yes holds the no button alone');
+});

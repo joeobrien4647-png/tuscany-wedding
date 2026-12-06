@@ -565,7 +565,7 @@ async def flow_first_visit(f, guest):
     await see_ask(p)
     await f.stop('ask', ASK)
     if len(guest['people']) > 1:
-        await p.click('#first .fr-row .fr-ghost >> nth=0')
+        await p.click('#first .fr-some')
         await p.wait_for_selector('#first .fr-person', state='visible')
         await f.stop('who-is-coming', WHO)
         await p.click('#first .fr-person >> nth=1')
