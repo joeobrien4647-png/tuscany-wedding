@@ -33,6 +33,7 @@
         tag: villa ? w.stay.recommended : null,
         share: villa ? core.shareLine(w.stay.share, count) : null,
         word: villa ? w.stay.word : null,
+        miss: s.miss || null,   // what staying off site costs you, on the own-place option only
         perks: villa   // what the villa gives is shown off as tiles with a picture each, not a tick list
       };
     });
@@ -354,6 +355,7 @@
         need.appendChild(needList);
         optBody.appendChild(need);
         if (o.word) optBody.appendChild(card.el('p', 'fc-word', o.word));
+        if (o.miss) optBody.appendChild(card.el('p', 'fc-word fc-miss', o.miss));
         moreIn.appendChild(optBody);
         more.appendChild(moreIn);
         box.appendChild(more);

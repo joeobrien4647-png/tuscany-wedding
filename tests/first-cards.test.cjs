@@ -324,3 +324,12 @@ test('stay: what the villa gives is shown as four tiles with a picture each; the
   for (const k of ['bed', 'meal', 'glass', 'pool']) assert.ok(js.includes('    ' + k + ": svg('"), k + ' has a picture');
   assert.match(css, /#first \.fc-perks \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
+
+test('stay: the own-place option, and only it, says what you would miss off site', () => {
+  const [villa, own] = cards().stayView(yes([true]), NOV, words).options;
+  assert.equal(own.miss, words.stay.own.miss);
+  assert.ok(own.miss.length > 20);
+  assert.equal(villa.miss, null);
+  assert.match(read('js/first/cards.js'), /if \(o\.miss\) optBody\.appendChild\(card\.el\('p', 'fc-word fc-miss', o\.miss\)\)/);
+  assert.match(read('css/first.css'), /#first \.fc-miss \{/);
+});

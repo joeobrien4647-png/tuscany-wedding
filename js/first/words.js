@@ -113,7 +113,8 @@
         title: 'I’ll book my own place',
         sub: 'Stay nearby, we’ll feed you at all three',
         get: ['Welcome night, the wedding and Pool day & BBQ', 'Food and drinks at all three'],
-        need: ['Sort your own breakfasts and other lunches', 'Nothing to pay us']
+        need: ['Sort your own breakfasts and other lunches', 'Nothing to pay us'],
+        miss: 'You’d miss breakfast at the villa, the pool between events and the late nights with no drive home'
       },
       confirm: { villa: 'Stay at La Conca', own: 'Book my own place' },
       share: 'We do ask for {share} to cover the cost of accommodation at the villa, but it also includes all food and drink costs for the entirety of your stay',
