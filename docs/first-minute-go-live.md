@@ -1,6 +1,6 @@
 # The invitation: going live
 
-The new invitation was built on the `first-minute` branch and shipped switched off. Sections 1 to 4 were done on 11 Nov 2026, and section 4a's rules and push on 14 Nov 2026. Joe and Sophie's two-phone test of sections 4 to 4f passed on 24 Nov 2026 with no problems, and sections 6 and 7 were built and pushed (section 8) the same day, so the invitation has been live for everyone since then. Do the sections in order. Sections marked **Joe only** change the live database or the live site and must not be done by anyone else.
+The new invitation was built on the `first-minute` branch and shipped switched off. Sections 1 to 4 were done on 11 Nov 2026, and section 4a's rules and push on 14 Nov 2026. Joe and Sophie's two-phone test of sections 4 to 4f passed on 24 Nov 2026 with no problems, and sections 6 and 7 were built and pushed (section 8) the same day, so the invitation has been live for everyone since then. The work of 6 and 7 Dec 2026 (the two-answer reply, the Stay card, the rooms, Your room and the home screen's next step) is recorded in section 10; its phone check, section 4h, has not been done yet. Do the sections in order. Sections marked **Joe only** change the live database or the live site and must not be done by anyone else.
 
 The order matters. The code goes live first with the switch off, so guests see no change, and only then is it tried for real on two phones. The switch is flipped last.
 
@@ -15,6 +15,8 @@ Before you start:
 The rules on `main` should match what is live. The song board branch adds only its own blocks to `firebase.rules.json`: `songs` and `pub` under `household`, and two top-level blocks, `songOwner` and `board` (section 4f). So in step 2 the live rules should match `main`, and the branch's file differs from both only by those blocks. Publish them before the song board code is pushed: until then every song save is refused. They are proven on the local emulator by `scripts/check-song-rules.cjs` (its header has the command).
 
 The later change that ties `songOwner` to the household's own `pub` (26 Nov 2026) is different, because the song board is already live: publish its rules and push its `js/first/store.js` back to back, ideally before the mid-December links go out. The new `claimPub` sends the code and the `pub` in one update, which the old rules refuse, and the old `claimPub` sends the code alone, which the new rules refuse. So in the gap between the two, a household adding its first song sees the save error (households that already have songs are not affected, and nothing is lost: it can try again once both are live). Publish the rules first, then push straight away; a phone that still has the old page open needs a reload. To undo it, put back both the rules and `store.js`, not one alone. Done on 4 Dec 2026 (section 9).
+
+The `rooms` block under `household` (Your room, section 10) was published on 6 Dec 2026. It has validation only, so a personal link can read its own household's rooms and only a signed-in admin can save them.
 
 1. Firebase console, Realtime Database, Rules tab. Copy what is live now into a file you keep (your way back).
 2. Compare the live rules with `firebase.rules.json` on `main`. If they differ, stop and work out why before going on: pasting the branch's file would overwrite the difference.
@@ -42,6 +44,8 @@ Check: open the site as a guest would. It should look and behave exactly as it d
 
 ## 4. Try it for real on two phones
 
+This list is the record of the first test, which passed on 24 Nov 2026. Since section 6 the switch is on, so a link needs no `&first=1`. The check still to do is section 4h.
+
 1. Pick the link to test with. Best is your own household's link if the list has one. If you use a guest's link, add `&test=1` so it is not counted as opened by them.
 2. Add `&first=1` and open it on Joe's phone and Sophie's phone. Sound on. Watch the whole minute once.
 3. Reply yes, pick who is coming, choose a place to stay, open each card.
@@ -51,7 +55,7 @@ Check: open the site as a guest would. It should look and behave exactly as it d
 
 This is the first time it will have been seen or heard on a real phone. Things to look for: nothing cut off, nothing that scrolls, the music starts after the first tap and the sound button works, the video plays, the countdown is right.
 
-Optional here, required after writing the words (section 5): on a computer with Python and Playwright installed and a network connection, `python scripts/check-first-fit.py` runs every screen on four phone setups and stops with an error if anything is cut off. It takes about fifteen minutes.
+Optional here, required after writing the words (section 5): on a computer with Python and Playwright installed and a network connection, `python scripts/check-first-fit.py` runs every screen on four phone setups and stops with an error if anything is cut off. It takes about sixteen minutes.
 
 ## 4a. The Getting there card
 
@@ -93,7 +97,7 @@ The Weekend screen (four day tiles, each day opening full screen), the four-butt
 1. Open Weekend and a day. Swipe between the days with a finger, both ways, on both phones.
 2. Tap the marks at the foot of a day: each one jumps to its day.
 3. Press the close control on an open day: it goes back to the four days. Press it again: the card closes.
-4. On the home screen, the four buttons sit evenly across the row.
+4. On the home screen, the buttons sit evenly across the row (four then, five since the song board in section 4f).
 5. Open Questions and open every question in turn.
 6. Switch on Reduce Motion (iPhone: Settings, Accessibility, Motion; Android: Settings, Accessibility, Remove animations) and do 1 to 5 again. The Weekend title, the line under it and "Tap a day for the details" must all show.
 7. Turn a phone sideways on an open day and back again.
@@ -152,7 +156,7 @@ The words Joe needs to write are under `food` in `js/first/words.js` (the title,
 
 At go-live (section 6): change the `og:image` address in `index.html` to `https://sophieandjoe2027.com/images/first/share-preview.jpg`. There is no separate Twitter image tag; the Twitter card uses `og:image`. Update the one test that pins the old address, `tests/share-preview.test.cjs`. To check it: WhatsApp keeps a preview per address, so send yourself a personal link you have never sent before and look at the picture. Done on 26 Nov 2026: the new picture shows. Facebook's Sharing Debugger shows it too. To make the picture again: `PYTHONIOENCODING=utf-8 python scripts/make-share-preview.py`.
 
-The phone-fit check now walks the food step on all four setups (one, two, three and eight people, the fullest screen, after the cut-off, a failed save, both phones in the step at once, leaving mid-step, and the cut-off passing while the step is open). The last full run took 15 minutes (881 seconds) and ended with PASS on 904 stops.
+The phone-fit check now walks the food step on all four setups (one, two, three and eight people, the fullest screen, after the cut-off, a failed save, both phones in the step at once, leaving mid-step, and the cut-off passing while the step is open). The number of stops a full run should end on is kept in section 5.
 
 ## 4d. The envelope seals and their panels
 
@@ -194,12 +198,35 @@ The search address must not carry `media=music`. With it, Apple answers every iP
 7. Phone A changes its reply to Can't come. Open Songs again on Phone B: Phone A's songs have left the board.
 8. Apple's terms. Apple's Search API page (performance-partners.apple.com/search-api, its Legal section, read on 23 Nov 2026; its footer says 2022) treats previews and covers as promotion of the music: shown beside a store badge that links to the song, with "provided courtesy of iTunes" when previews are used, and previews streamed, never saved. The card streams previews and never saves them, and says "Song previews provided courtesy of iTunes" under the board. Every song has an Apple Music link to that song. The board ends with Apple's Listen on Apple Music badge, which opens Apple Music (you chose it on 23 Nov 2026). Apple's identity guidelines allow only one badge in a piece of communication, so the songs keep their own links rather than a badge each. The badge is Apple's own picture, unchanged: `Apple_Music_Listen_on_Badge_RGB_USGB-EN_CI_122225.png` (82,695 bytes, 1200 by 463) from the Download link in section 1.1 of Apple's Apple Music identity guidelines (marketing.services.apple/apple-music-identity-guidelines), saved as `images/first/apple-music-badge.png`. It keeps to those guidelines: 36 px tall (they ask for at least 30), clear space of at least a tenth of its height, below the songs and smaller than them, its gray border kept, no effects, and alt text that says "Listen on Apple Music". The guidelines ask for the SVG version on screens; you chose the PNG (81 KB) over the SVG (899 KB) to keep the page light. On both phones, check that the badge looks sharp and opens Apple Music.
 
+## 4h. The rooms, Your room and the next step
+
+Went to `main` on 6 and 7 Dec 2026 (section 10), with the switch on. The fit check walks all of it, but none of it has been seen on a real phone yet. Use your own household's link with nothing added (on a guest's link, add `&test=1`).
+
+1. The Reply screen has two answers. For a household of more than one, "Not all of us can make it" is a quiet link under them, and still opens the who step.
+2. After a yes, the home screen has a gold line above the buttons, "Your move", naming the next thing still to do: the reply, then the stay, then food needs, then a song. Tap it: that card opens. Do each in turn and watch the line move on. With all four done the line is gone.
+3. The Stay card: La Conca is the one open card, with four gold tiles for what you get. The share and the day it is due are bold and gold inside their sentences. "I'll book my own place" is a small link until tapped, and its card ends with one gold line on what you'd miss.
+4. Tap "Tour the rooms": both villas, seven plans each. Open an apartment, switch floor where there are two, tap a room, look at La Conca's photo of it, step through the rooms with the arrows, and come back to the Stay card.
+5. Questions: the cost answer says when the share is due.
+6. Dashboard, Site tab, Invitations: each household that has not said no has a Room line (add a room, tap its pill to take it off), and the Villa Santarsa tally turns into a red warning past 31 people. Both were seen working with Joe's sign-in on 7 Dec 2026.
+7. Your room cannot be seen on a live link before Thu 1 Apr 2027. From that day a household with a saved room finds the room envelope open, its card names each room, and "Show me where" opens the plan at that room. Until then only the fit check walks it (the `my-room` flow, with the clock set to that day).
+
+Things to look for: nothing cut off, the tiles' words not cramped on a small phone ("A bed stumbling distance away" runs to three lines on the smallest), the plans sharp, the photos quick to show.
+
 ## 5. Write the words
 
-Every guest-facing line is in `js/first/words.js`. Joe chose every line on 23 and 24 Nov 2026, through multiple-choice questions: the changes are listed under Written, below, and every line not listed there was kept as it was. The home screen has five buttons: Reply, Stay, Travel, Weekend and Songs. There is no Wear card; what to wear is a line inside each day of the Weekend card. The Getting there card's lines are under `travel`; its airports, airlines, drive times and tolls are not words, they come from `data/getting-there.json`. Still open:
+Every guest-facing line is in `js/first/words.js`. Joe chose every line on 23 and 24 Nov 2026, through multiple-choice questions, and eleven more on 7 Dec 2026: the changes are listed under Written, below, and every line not listed there was kept as it was. The home screen has five buttons: Reply, Stay, Travel, Weekend and Songs. There is no Wear card; what to wear is a line inside each day of the Weekend card. The Getting there card's lines are under `travel`; its airports, airlines, drive times and tolls are not words, they come from `data/getting-there.json`. Still open:
 
 - The four day pictures (`images/first/fri.webp`, `sat.webp`, `sun.webp`, `mon.webp`) were made with an image tool from real photos of La Conca, so they are true to the place, and each shows the feel of its day. They are not a promise of the exact set-up on the day. Swap any picture that shows something La Conca will not have.
-- The amount is not in the words file. It is `SHARE_GBP` in `js/first/core.js`. No payment date is shown anywhere yet: the line says to send your share in the spring. Add a date only once you know when the balance is due to the villa.
+- The amount is not in the words file. It is `SHARE_GBP` in `js/first/core.js`, and the day it is due is `SHARE_DUE_MS` beside it: Wed 31 Mar 2027, Joe's date of 6 Dec 2026. The Stay card and the Questions cost answer both show the day.
+- The rooms' labels are placeholders, yours to change: the rooms screen's own words are `WORDS` in `js/first/plans.js`, and the apartment names, the room names and what each room holds are in `js/first/plans-data.js`.
+
+Written (6 and 7 Dec 2026):
+
+- The Stay card, 6 Dec: "Send your share by {due} to secure your room" under La Conca (built from your words in chat), and the own-place card's last line, "Fair warning: breakfast, the pool and the late nights all happen at the villa". "Not sure yet" is gone from the card.
+- The Questions card, 6 Dec: the cost answer gains "Due by 31st March 2027 to secure your room".
+- The home screen's next step, 7 Dec (`home.step`): "Your move", then "Tell us if you're coming", "Bag your bed", "Any food needs?" and "Name your dance floor song".
+- La Conca's four "You get" tiles, 7 Dec (`stay.villa.get`): "A bed stumbling distance away", "Fed morning, noon and night", "Open bar, all weekend" and "Wake up next to the pool".
+- The two room links, 7 Dec: "Tour the rooms" on the Stay card (`stay.rooms`) and "Show me where" on the Your room card (`room.plan`).
 
 Written (23 and 24 Nov 2026):
 
@@ -211,7 +238,7 @@ Written (23 and 24 Nov 2026):
 - The Reply: "Coming to Tuscany?", "Wouldn't miss it", "Not all of us can make it" (right for any household size), "Who can make it?" and "Let us know by {date}"; "Tuscany, here you come" and "You're on the list" after a yes; "We'll raise a glass to you" after a no; "On the list" and "Change it any time until {date}" on the Reply card. Every other reply line is kept as it was.
 - The Weekend card: Friday is "Welcome night", with a dress theme ("Italian summer: linen, stripes and shades"); Saturday has "Dinner and dancing" in the evening; Sunday is "Recovery mode" by the pool; Monday ends with "A proper breakfast". The part-of-day tags are confirmed, the clothes row is labelled "Dress code", and the hint is "Tap a day for the details". The title, the other three day names, "Swipe for the next day", the see-the-picture control and the spoken labels are kept as they were. `tests/weekend-view.test.cjs` now pins your Dress code and Bring lines.
 - The Questions card: Gifts says no gifts are expected and that contributions to your honeymoon would be incredibly appreciated; Weather and packing is "Pack for sun by day, a layer by night" with the forecast to follow. The title, the six questions and the other four answers are kept as they were.
-- The Stay card: "Stay nearby, we'll feed you at all three" under your own place, La Conca's "You get" lines ("A bed at La Conca for all three nights", "Every meal, and the drinks keep flowing"), Welcome night in the own-place list, and "Locked in! Message Joe or Sophie to change it" once choices are fixed. Everything else on the card is kept as it was.
+- The Stay card: "Stay nearby, we'll feed you at all three" under your own place, La Conca's "You get" lines (replaced by the four tiles on 7 Dec 2026, above), Welcome night in the own-place list, and "Locked in! Message Joe or Sophie to change it" once choices are fixed. Everything else on the card is kept as it was.
 - The food step: "Locked in! Message Joe or Sophie to change them" after the cut-off. The heading, the hint, the ten picks, the note, the count line, the buttons and the rest are kept as they were.
 - The Songs card: the title is "Song requests", an empty board says "Be the first to request a song", and a household with three songs sees "That's your three, remove one to swap". The rest are kept, including the credit line (`credit`) and the badge's alt text (`badge`), which stay as Apple's terms ask (4f step 8).
 - The dock: the five buttons are kept, and the Stay button reads "Stay?" when it needs a pick, which fits on one line where "Choose stay" took two. The labels only screen readers hear and the error lines are kept as they were.
@@ -223,11 +250,11 @@ Notes for later changes:
 - A line may have no tag at all: leave out `when` and only the words show.
 - At most three parts a day. A fourth is not shown.
 - Monday has no Wear line, by choice.
-- Five lines are not shown anywhere at the moment, so they were not part of the choosing: `home.allOpen`, `home.open`, `home.back`, `cover.forBack` and `stay.sorted`.
+- Four lines are not shown anywhere at the moment, so they were not part of the choosing: `home.allOpen`, `home.back`, `cover.forBack` and `stay.sorted`. `home.open` ("Open") is now the stamp on an envelope that has opened.
 
 Then run `node --test tests/*.test.cjs`. One test checks the words for the house rules (no long dashes, no dot separators, no full stop on a short line) and will name any line that breaks them.
 
-Then run the fit check, `python scripts/check-first-fit.py`. This step is required, not optional: nothing in the node tests limits how long a Weekend line is, and only the fit check shows a day that no longer fits a phone. It takes about fifteen minutes and should end with PASS on 984 stops (the last full run, 24 Nov 2026, did).
+Then run the fit check, `python scripts/check-first-fit.py`. This step is required, not optional: nothing in the node tests limits how long a Weekend line is, and only the fit check shows a day that no longer fits a phone. It takes about sixteen minutes and should end with PASS on 1036 stops (the last three full runs, 7 Dec 2026, did). It needs a network connection: it fetches the real fonts from Google once at the start and answers every page from that copy (section 10).
 
 Some tests pin your lines on purpose, so changing one fails a test that names it. When you change a pinned line, update its expected value there too:
 
@@ -239,7 +266,9 @@ Some tests pin your lines on purpose, so changing one fails a test that names it
 - `tests/first-cards.test.cjs`: "Joe or Sophie" in the Reply card's closed line.
 - `tests/songs-card.test.cjs`: the no-promises line (`songs.promise`).
 - `tests/weekend-view.test.cjs`: the Dress code and Bring lines.
-- `scripts/check-first-fit.py`: "Still in the post" on an envelope past its date.
+- `tests/first-room.test.cjs`: `room.plan` ("Show me where").
+- `tests/first-next-step.test.cjs`: each next-step line is at most 26 characters, so it stays on one line.
+- `scripts/check-first-fit.py`: "Still in the post" on an envelope past its date, and the three next-step lines it taps (`STEP`).
 
 ## 6. Flip the switch
 
@@ -289,6 +318,24 @@ Proven before the push: the node tests (826), the rules on the local emulator (`
 
 That last test found a fault older than the audit: the song search failed for every iPhone browser (section 4f). The fix dropped `media=music` from the search address.
 
+## 10. The Stay card, the rooms and Your room (live 6 and 7 Dec 2026)
+
+Each push below was made on Joe's yes for that push, after the node tests and a full fit check passed, with the switch on.
+
+What went live:
+
+- 6 Dec (commit 302d52f). The Reply screen has two answers, with "Not all of us can make it" as a quiet link. The Stay card has two options, not three: La Conca as the one open card with four gold tiles, and "I'll book my own place" as a small link. The share is due by 31st March 2027, on the Stay card and in the Questions cost answer. "Tour the rooms" opens the site's own floor plans of both villas, redrawn from La Conca's plan pages, with La Conca's photo of each room (37 photos, copied into `images/first/rooms` with their OK; nothing is loaded from their site).
+- 6 Dec (commit 634dde1). Your room: a household's rooms are saved at `household/<key>/rooms`, by a signed-in admin only, from a Room line on the dashboard. From Thu 1 Apr 2027 a household with a saved room finds the room envelope open. The `rooms` rule was published the same evening from the signed-in CLI, after the live rules were saved; read back, they match `firebase.rules.json`, and a save with no sign-in is refused.
+- 7 Dec (commit fa661a1). The dashboard shows a Villa Santarsa tally and warns in red past 31 people. It warns only; it does not stop a save.
+- 7 Dec (commits b8cd626 and 8be8ef7). The home screen names the next step, the share and its day are set apart in bold gold, and Joe's eleven lines are in (section 5).
+- 7 Dec (commit 4c8a6f1). The fit check only, nothing a guest sees: it fetches each font file once a run and answers every page from memory. Before, every page load waited on Google's font host, a run asked it thousands of times, and one answer that never came failed the run. A load that gets stuck now says what it was waiting for.
+
+Proven: the node tests (876), three full fit checks in a row on the last commit (1036 stops on four phone setups), a real save of a room from the dashboard with Joe's sign-in, and the Santarsa tally seen with real households (both 7 Dec 2026).
+
+Not proven: a real phone (section 4h). One fit check failure is unexplained: a single failed connection to the check's own local server, seen once in 13 runs on 7 Dec 2026 and not since.
+
+Still Joe's: the phone check, the rooms' placeholder labels (section 5), and entering each household's rooms on the dashboard once the room plan is final. The plans show 59 beds; plan on 57, with Villa Santarsa at 31, the figure in the booking.
+
 ## If something goes wrong
 
 - The invitation misbehaves after the switch is on: set `data-first-enabled="false"`, change the six tests from section 6 back to match, and push. The old front page is back for everyone. Replies already saved stay in the database. Pages retired in section 7 stay retired until that change is undone too.
@@ -297,4 +344,4 @@ That last test found a fault older than the audit: the song search failed for ev
 
 ## What this does not include
 
-The paid mark (phase 2; travel days are now part of the Getting there card), prices on the Getting there routes (January), and what is inside each sealed envelope (phase 3). The envelopes show their opening dates and stay sealed until those are built.
+The paid mark (phase 2; travel days are now part of the Getting there card), prices on the Getting there routes (January), and what is inside four of the six envelopes: The feast, Your seat, The premiere and The snaps (phase 3). Those show their opening dates and stay sealed until they are built. Your room is built (section 10). The estate's letter is built on the `estate-reveal` branch and not pushed (section 9), so the estate stays sealed too.
