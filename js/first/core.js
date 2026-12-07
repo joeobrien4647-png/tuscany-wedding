@@ -97,6 +97,34 @@
       .forEach(r => { counts[roomKey(r)] = (counts[roomKey(r)] || 0) + 1; }));
     return counts;
   }
+  // How many people each villa is booked for; a villa with no entry has no limit to warn about.
+  const VILLA_LIMITS = { santarsa: 31 };
+  // The people a dashboard row brings: those coming on a yes, everyone invited before a reply, nobody on a no.
+  function rowPeople(row) {
+    if (!isObj(row) || row.answer === 'no') return 0;
+    if (Array.isArray(row.coming) && row.coming.length) return row.coming.filter(c => c === true).length;
+    return Math.max(1, Array.isArray(row.people) ? row.people.length : 0);
+  }
+  // People placed in each villa, by villa key: a household counts once in every villa it has a room in.
+  function villaPeople(rows) {
+    const counts = {};
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+      const villas = {};
+      (isObj(row) && Array.isArray(row.rooms) ? row.rooms : []).forEach(r => { if (isObj(r) && typeof r.villa === 'string') villas[r.villa] = true; });
+      const people = rowPeople(row);
+      if (people > 0) Object.keys(villas).forEach(villa => { counts[villa] = (counts[villa] || 0) + people; });
+    });
+    return counts;
+  }
+  // The dashboard's tally for each villa that has a limit and somebody placed: [{ villa, name, people, limit, over }].
+  function villaTallies(rows, plans) {
+    const counts = villaPeople(rows);
+    return Object.keys(VILLA_LIMITS).filter(villa => counts[villa] > 0).map(villa => {
+      const place = isObj(plans) && isObj(plans[villa]) ? plans[villa] : null, limit = VILLA_LIMITS[villa];
+      return { villa, name: place && typeof place.name === 'string' ? place.name : villa, people: counts[villa], limit,
+        over: Math.max(0, counts[villa] - limit) };
+    });
+  }
 
   // Household helpers: a household may be null, undefined or {}.
   const replyOf = household => (household && household.reply) || null;
@@ -357,7 +385,7 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

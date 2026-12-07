@@ -166,3 +166,40 @@ test('no guest is named anywhere in the room code or its fixtures', () => {
     assert.doesNotMatch(read(file), /Floor plan for wedding|\.pptx/i, file);
   });
 });
+
+const S = { villa: 'santarsa', unit: '5', room: '5B' }, S2 = { villa: 'santarsa', unit: '5', room: '5A' }, V = { villa: 'vallorsaia', unit: '10', room: '10' };
+const yesRow = (n, rooms) => ({ answer: 'yes', coming: Array.from({ length: n }, () => true), people: [], rooms });
+
+test('villaPeople counts the people coming in each household that has a room in the villa', () => {
+  const rows = [
+    yesRow(2, [S, S2]),
+    { answer: 'yes', coming: [true, false, true], people: ['P', 'Q', 'R'], rooms: [S] },
+    { answer: null, coming: null, people: ['P', 'Q'], rooms: [S] },
+    { answer: null, coming: null, people: [], rooms: [S] },
+    { answer: 'no', coming: [false, false], people: ['P', 'Q'], rooms: [S] },
+    yesRow(2, [V]),
+    yesRow(4, []),
+  ];
+  assert.deepEqual(core.villaPeople(rows), { santarsa: 7, vallorsaia: 2 });
+  assert.deepEqual(core.villaPeople([yesRow(3, [S, V])]), { santarsa: 3, vallorsaia: 3 });
+  assert.deepEqual(core.villaPeople(undefined), {});
+  assert.deepEqual(core.villaPeople([null, {}, { rooms: 'x' }]), {});
+});
+
+test('villaTallies: Villa Santarsa is fine at 31 and over at 32; a villa with no limit is not listed', () => {
+  assert.deepEqual(core.VILLA_LIMITS, { santarsa: 31 });
+  const full = Array.from({ length: 15 }, () => yesRow(2, [S])).concat([yesRow(1, [S2]), yesRow(8, [V])]);
+  assert.deepEqual(core.villaTallies(full, data.PLANS), [{ villa: 'santarsa', name: 'Villa Santarsa', people: 31, limit: 31, over: 0 }]);
+  assert.deepEqual(core.villaTallies(full.concat([yesRow(1, [S])]), data.PLANS),
+    [{ villa: 'santarsa', name: 'Villa Santarsa', people: 32, limit: 31, over: 1 }]);
+  assert.deepEqual(core.villaTallies([yesRow(8, [V])], data.PLANS), []);
+  assert.deepEqual(core.villaTallies([], data.PLANS), []);
+  assert.deepEqual(core.villaTallies([yesRow(2, [S])], undefined), [{ villa: 'santarsa', name: 'santarsa', people: 2, limit: 31, over: 0 }]);
+});
+
+test('the dashboard shows the villa tally above the households and warns when a villa is over', () => {
+  const html = read('dashboard.html');
+  assert.match(html, /const villaTallies = sjFirst\.villaTallies\(rows, \(sjFirst\.plansData \|\| \{\}\)\.PLANS\);/);
+  assert.match(html, /<div key=\{v\.villa\} data-villa-tally data-villa-over=\{v\.over > 0 \? "yes" : "no"\}/);
+  assert.match(html, /v\.over \+ " over the limit of " \+ v\.limit/);
+});

@@ -2810,6 +2810,7 @@
       const roomByKey = {};
       roomGroups.forEach(g => g.rooms.forEach(c => { roomByKey[c.key] = c; }));
       const roomTaken = sjFirst.roomCounts(rows);
+      const villaTallies = sjFirst.villaTallies(rows, (sjFirst.plansData || {}).PLANS);
       const roomName = rm => (roomByKey[sjFirst.roomKey(rm)] || { short: sjFirst.roomKey(rm) }).short;
       const clearReply = r => {
         if (!window.confirm("Clear the reply, the stay choice, the food needs and the songs for " + r.display + "? They can answer again.")) return;
@@ -2833,6 +2834,14 @@
             ))}
           </div>
           )}
+          {ready && villaTallies.map(v => (
+            <div key={v.villa} data-villa-tally data-villa-over={v.over > 0 ? "yes" : "no"} role={v.over > 0 ? "alert" : undefined}
+                 style={v.over > 0 ? { fontSize: 12, fontWeight: 700, color: "#fff", background: P.red, borderRadius: 8, padding: "8px 10px", marginBottom: 10 }
+                                   : { fontSize: 11, color: P.txtM, marginBottom: 10 }}>
+              {v.name + ": " + v.people + " people placed" + (v.over > 0 ? ", " + v.over + " over the limit of " + v.limit + ". Take a room off a household to bring it back"
+                                                                         : ", limit " + v.limit)}
+            </div>
+          ))}
           {status === "loading" && <div data-invitations-loading style={{ fontSize: 12, color: P.txtL }}>Loading invitations</div>}
           {status === "failed" && <div data-invitations-failed style={{ fontSize: 12, color: P.red, marginBottom: 6 }}>Could not load the invitations. Check you are signed in as an admin and refresh. Nothing is shown until it loads.</div>}
           {ready && rows.length === 0 && <div style={{ fontSize: 12, color: P.txtL }}>No invitations yet</div>}
