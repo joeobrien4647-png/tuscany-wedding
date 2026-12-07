@@ -1,6 +1,6 @@
 # The invitation: going live
 
-The new invitation was built on the `first-minute` branch and shipped switched off. Sections 1 to 4 were done on 11 Nov 2026, and section 4a's rules and push on 14 Nov 2026. Joe and Sophie's two-phone test of sections 4 to 4f passed on 24 Nov 2026 with no problems, and sections 6 and 7 were built and pushed (section 8) the same day, so the invitation has been live for everyone since then. The work of 6 and 7 Dec 2026 (the two-answer reply, the Stay card, the rooms, Your room and the home screen's next step) is recorded in section 10; its phone check, section 4h, has not been done yet. Do the sections in order. Sections marked **Joe only** change the live database or the live site and must not be done by anyone else.
+The new invitation was built on the `first-minute` branch and shipped switched off. Sections 1 to 4 were done on 11 Nov 2026, and section 4a's rules and push on 14 Nov 2026. Joe and Sophie's two-phone test of sections 4 to 4f passed on 24 Nov 2026 with no problems, and sections 6 and 7 were built and pushed (section 8) the same day, so the invitation has been live for everyone since then. The work of 6 and 7 Dec 2026 (the two-answer reply, the Stay card, the rooms, Your room and the home screen's next step) is recorded in section 10; Joe did its phone check, section 4h, on 7 Dec 2026 and reported it all good. Do the sections in order. Sections marked **Joe only** change the live database or the live site and must not be done by anyone else.
 
 The order matters. The code goes live first with the switch off, so guests see no change, and only then is it tried for real on two phones. The switch is flipped last.
 
@@ -44,7 +44,7 @@ Check: open the site as a guest would. It should look and behave exactly as it d
 
 ## 4. Try it for real on two phones
 
-This list is the record of the first test, which passed on 24 Nov 2026. Since section 6 the switch is on, so a link needs no `&first=1`. The check still to do is section 4h.
+This list is the record of the first test, which passed on 24 Nov 2026. Since section 6 the switch is on, so a link needs no `&first=1`. The latest check is section 4h, done on 7 Dec 2026.
 
 1. Pick the link to test with. Best is your own household's link if the list has one. If you use a guest's link, add `&test=1` so it is not counted as opened by them.
 2. Add `&first=1` and open it on Joe's phone and Sophie's phone. Sound on. Watch the whole minute once.
@@ -200,7 +200,7 @@ The search address must not carry `media=music`. With it, Apple answers every iP
 
 ## 4h. The rooms, Your room and the next step
 
-Went to `main` on 6 and 7 Dec 2026 (section 10), with the switch on. The fit check walks all of it, but none of it has been seen on a real phone yet. Use your own household's link with nothing added (on a guest's link, add `&test=1`).
+Went to `main` on 6 and 7 Dec 2026 (section 10), with the switch on. Joe did this check on 7 Dec 2026 and reported it all good; step 7 cannot be seen on a phone until its day. The list is kept for the next time something here changes. Use your own household's link with nothing added (on a guest's link, add `&test=1`).
 
 1. The Reply screen has two answers. For a household of more than one, "Not all of us can make it" is a quiet link under them, and still opens the who step.
 2. After a yes, the home screen has a gold line above the buttons, "Your move", naming the next thing still to do: the reply, then the stay, then food needs, then a song. Tap it: that card opens. Do each in turn and watch the line move on. With all four done the line is gone.
@@ -332,9 +332,9 @@ What went live:
 
 Proven: the node tests (876), three full fit checks in a row on the last commit (1036 stops on four phone setups), a real save of a room from the dashboard with Joe's sign-in, and the Santarsa tally seen with real households (both 7 Dec 2026).
 
-Not proven: a real phone (section 4h). One fit check failure is unexplained: a single failed connection to the check's own local server, seen once in 13 runs on 7 Dec 2026 and not since.
+Seen on a real phone: Joe's check of section 4h on 7 Dec 2026, all good. Not proven on a phone: Your room, which cannot be seen before Thu 1 Apr 2027. One fit check failure is unexplained: a single failed connection to the check's own local server, seen once in 13 runs on 7 Dec 2026 and not since.
 
-Still Joe's: the phone check, the rooms' placeholder labels (section 5), and entering each household's rooms on the dashboard once the room plan is final. The plans show 59 beds; plan on 57, with Villa Santarsa at 31, the figure in the booking.
+Still Joe's: the rooms' placeholder labels (section 5), and entering each household's rooms on the dashboard once the room plan is final. The plans show 59 beds; plan on 57, with Villa Santarsa at 31, the figure in the booking.
 
 ## If something goes wrong
 
