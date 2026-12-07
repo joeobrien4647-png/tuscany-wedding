@@ -133,7 +133,7 @@ test('the Your room card is a built card that loads the plans only when opened a
   assert.match(js, /plans\.mount\(layer, \{ villa: mine\.villa, unit: mine\.unit, mine: lit, photos: root\.sjFirst\.plansPhotos, onClose: shut, direct: true \}\)/);
   assert.match(js, /if \(!rooms\.length\) return say\(w\.home\.soon\);/);
   assert.doesNotMatch(read('index.html'), /plans-data|plans\.js/, 'the plans are still not part of first load');
-  assert.equal(words.room.plan, 'See it on the plan');
+  assert.equal(words.room.plan, 'Show me where');
 });
 
 test('the plan lights every room of a household, in one apartment or two', () => {

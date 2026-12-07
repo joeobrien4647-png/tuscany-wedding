@@ -80,8 +80,8 @@
       questions: 'Questions',
       watch: 'Watch the invitation again',
       notYou: 'Not you?',
-      // The next step line above the dock: plain placeholders until Joe writes his own.
-      step: { kicker: 'Next up', reply: 'Send your reply', stay: 'Pick where you\'ll stay', food: 'Add your food needs', songs: 'Request a song' },
+      // The next step line above the dock: Joe chose all five on 7 Dec 2026.
+      step: { kicker: 'Your move', reply: 'Tell us if you\'re coming', stay: 'Bag your bed', food: 'Any food needs?', songs: 'Name your dance floor song' },
       // name and what (what an envelope holds, shown in its info panel): all Joe's, as are seeInside and photosOpens
       // above (kept as they were, 23 Nov 2026). The photos stay in June until their date is known.
       envelopes: {
@@ -105,11 +105,11 @@
       get: 'You get',
       need: 'You need to',
       recommended: 'Recommended',
-      rooms: 'See the rooms',
+      rooms: 'Tour the rooms',
       villa: {
         title: 'With us at La Conca',
         sub: 'All three nights, everything included',
-        get: ['Your bed for all three nights', 'Breakfast, lunch and dinner', 'The drinks keep flowing', 'The pool on your doorstep'],
+        get: ['A bed stumbling distance away', 'Fed morning, noon and night', 'Open bar, all weekend', 'Wake up next to the pool'],
         need: [DUE]
       },
       own: {
@@ -314,9 +314,9 @@
     wait: {
       line: 'One moment'
     },
-    // plan is a plain placeholder until Joe writes his own; the card's title is the room envelope's name.
+    // plan is Joe's (7 Dec 2026); the card's title is the room envelope's name.
     room: {
-      plan: 'See it on the plan'
+      plan: 'Show me where'
     },
     errors: {
       save: 'Could not save, please try again',

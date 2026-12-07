@@ -37,7 +37,7 @@ ROOM_OPEN = 1806562800000 + 3600000 # Thu 1 Apr 2027, 09:00 UK: an hour after th
 
 # Words the checks look for (they live in js/first/words.js and are placeholders there).
 TRY_AGAIN = 'Try again'
-STEP = {'stay': "Pick where you'll stay", 'food': 'Add your food needs', 'songs': 'Request a song'}
+STEP = {'stay': 'Bag your bed', 'food': 'Any food needs?', 'songs': 'Name your dance floor song'}
 STEP_JS = "() => { const s = document.querySelector('#first .fh-step'); return s && !s.hidden ? s.querySelector('.fh-step-t').textContent : null; }"
 FOCUS_DOCK_JS = "() => Array.from(document.querySelectorAll('#first .fh-dk')).indexOf(document.activeElement)"
 
