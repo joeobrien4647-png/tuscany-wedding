@@ -14,7 +14,7 @@ A run restricted with --device, --flow, --inject-css or --block-fonts prints PAR
 Needs Python Playwright with Chromium and WebKit installed (imported only when a run starts).
 Fixtures it creates are removed when it ends; their tokens carry a random run id so two runs never share them.
 """
-import argparse, asyncio, atexit, base64, functools, http.server, json, os, re, secrets, socket, sys, threading, urllib.parse
+import argparse, asyncio, atexit, base64, functools, http.server, json, os, re, secrets, socket, sys, threading, time, urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 FIXTURES = os.path.join(ROOT, '.local-test')
@@ -368,6 +368,56 @@ def replied(guest, stay=None, food=None, songs=None, pub=None):
         record['pub'] = pub
     return record
 
+# ---------- the font host, asked once a run ----------
+class Fonts:
+    # A page is not loaded until its fonts have answered, and every flow starts with an empty cache: a run used to ask
+    # the font host thousands of times, and one answer that never came stopped a page for 30 seconds and failed the run.
+    # Each file is now fetched once (three tries, each with its own time limit) and answered from memory after that.
+    # A stylesheet is handed over only once the font files it names are in memory too, so the host can slow the first
+    # load of a run and nothing else: no later screen is ever measured while a font is still on its way.
+    TRIES = 3
+    FILES = re.compile(r'url\((https://fonts\.gstatic\.com/[^)\s]+)\)')
+
+    def __init__(self, fetch, wait=8.0):
+        self.fetch, self.wait, self.kept = fetch, wait, {}
+
+    @staticmethod
+    def key(url, agent):
+        return (url, agent if 'fonts.googleapis.com' in url else '')   # the stylesheet differs by browser, a font file does not
+
+    async def get(self, url, agent):
+        "(status, headers, body), or None when the host gave no good answer; a failure is not kept, so the next page asks again."
+        key = self.key(url, agent)
+        if key not in self.kept:
+            self.kept[key] = asyncio.ensure_future(self.ask(url, agent))
+        asked = self.kept[key]
+        answer = await asyncio.shield(asked)   # shielded: one page going away must not cancel the fetch the others wait for
+        if answer is None and self.kept.get(key) is asked:
+            del self.kept[key]
+        return answer
+
+    async def ask(self, url, agent):
+        for _ in range(self.TRIES):
+            try:
+                answer = await asyncio.wait_for(self.fetch(url, agent, self.wait), self.wait + 1)
+                if answer[0] == 200:
+                    if self.key(url, agent)[1]:
+                        await asyncio.gather(*[self.get(file, agent) for file in self.FILES.findall(answer[2].decode('utf-8', 'replace'))])
+                    return answer
+            except Exception:
+                pass
+        return None
+
+
+def font_fetcher(api):
+    "Fetches from the real font host, outside any page, so a page closing cannot interrupt it."
+    async def fetch(url, agent, wait):
+        answer = await api.get(url, headers={'user-agent': agent}, timeout=wait * 1000)
+        headers = {k: v for k, v in answer.headers.items() if k.lower() not in ('content-encoding', 'content-length', 'transfer-encoding')}
+        return answer.status, headers, await answer.body()
+    return fetch
+
+
 # ---------- the invented catalogue the Songs card sees (Apple itself is never contacted) ----------
 # Ids from 9100000001. Song 3 has a title of about 120 characters, song 4 no preview and song 5 no artwork.
 # A search for 'nothing' finds nothing; any other term finds songs 1 to 8.
@@ -417,6 +467,7 @@ class Flow:
         self.block_fonts = block_fonts
         self.errors, self.seen_errors, self.fails, self.context = [], 0, [], None
         self.apple_down = False   # a flow that refuses Apple on purpose: the browser's own reports of it are expected
+        self.fonts, self.waiting = None, {}   # waiting: every request still unanswered, and when it was sent
 
     async def open(self, options):
         self.context = await self.browser.new_context(**options)
@@ -425,7 +476,9 @@ class Flow:
             await self.context.route_web_socket(REAL_DATABASE, self.refuse_socket)
         await self.context.route(APPLE, self.answer_apple)
         await self.context.route(ART, self.answer_art)
-        if self.block_fonts:
+        if self.fonts:
+            await self.context.route(FONT_HOSTS, self.answer_font)
+        if self.block_fonts:   # added after the kept fonts' route, so it wins
             await self.context.route(FONT_HOSTS, lambda route: route.abort())
         self.page = await self.context.new_page()
         if self.css:
@@ -433,7 +486,28 @@ class Flow:
         self.page.on('console', self.on_console)
         self.page.on('pageerror', lambda e: self.errors.append('pageerror: ' + str(e).splitlines()[0]))
         self.page.on('response', self.on_response)
+        self.page.on('request', lambda r: self.waiting.__setitem__(r, time.time()))
+        self.page.on('requestfinished', lambda r: self.waiting.pop(r, None))
+        self.page.on('requestfailed', lambda r: self.waiting.pop(r, None))
         return self.page
+
+    def still_waiting(self):
+        "What a page that did not finish loading was still waiting for: the longest waits first."
+        now = time.time()
+        longest = sorted(self.waiting.items(), key=lambda item: item[1])[:4]
+        return '; still waiting for ' + ', '.join('%s (%d s)' % (r.url, now - sent) for r, sent in longest) if longest else ''
+
+    async def answer_font(self, route):
+        request = route.request
+        answer = await self.fonts.get(request.url, request.headers.get('user-agent', ''))
+        try:
+            if answer is None:
+                self.fails.append('the font host gave no answer in %d tries: %s' % (Fonts.TRIES, request.url))
+                await route.abort()
+            else:
+                await route.fulfill(status=answer[0], headers=answer[1], body=answer[2])
+        except Exception:
+            pass   # the page went away while its font was being fetched
 
     async def refuse_database(self, route):
         self.fails.append('asked the real database: ' + route.request.url)
@@ -1897,7 +1971,7 @@ def guests_for(index, run_id):
     return [own(g) for g in INVITES], own(SPARE), own(EIGHT), own(THREE)
 
 
-async def run_device(pw, index, base, fixtures, args, run_id):
+async def run_device(pw, index, base, fixtures, fonts, args, run_id):
     device, results, failures = DEVICES[index], [], []
     invites, spare, eight, three = guests_for(index, run_id)
     for guest in invites + [spare, eight, three]:
@@ -1908,12 +1982,12 @@ async def run_device(pw, index, base, fixtures, args, run_id):
         options.pop('default_browser_type', None)
         for label, fn, guest in plan(invites, spare, eight, three, args.flow or ''):
             f = Flow(browser, device, label, base, args.shots, results, args.inject_css or '', args.block_fonts)
-            f.fixtures = fixtures
+            f.fixtures, f.fonts = fixtures, fonts
             try:
                 await f.open(options)
                 await fn(f, guest)
             except Exception as e:
-                f.fails.append('exception in %s: %s' % (fn.__name__, str(e).splitlines()[0] if str(e) else repr(e)))
+                f.fails.append('exception in %s: %s' % (fn.__name__, str(e).splitlines()[0] if str(e) else repr(e)) + f.still_waiting())
                 try:
                     await f.stop('after-exception', [])
                 except Exception:
@@ -1975,7 +2049,8 @@ async def main():
     results, failures = [], []
     try:
         async with async_playwright() as pw:
-            runs = await asyncio.gather(*[run_device(pw, i, 'http://127.0.0.1:%d/' % port, fixtures, args, run_id) for i in wanted])
+            fonts = Fonts(font_fetcher(await pw.request.new_context()))
+            runs = await asyncio.gather(*[run_device(pw, i, 'http://127.0.0.1:%d/' % port, fixtures, fonts, args, run_id) for i in wanted])
         for got, bad in runs:
             results += got
             failures += bad

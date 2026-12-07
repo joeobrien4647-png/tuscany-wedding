@@ -195,3 +195,128 @@ test('the phone-fit script checks a three-person household, both phones at once,
   assert.doesNotMatch(py, /PICK_AT = \{/, 'the picks are hard-coded instead of read from sjFirst.food.PICKS');
   assert.match(py, /sjFirst\.food\.PICKS/);
 });
+
+// The font host is asked once a run. These run the script's own Fonts class in Python with an invented host: no browser, no network.
+const fontsRun = body => spawnSync(python, ['-B', '-I', '-c', [
+  'import asyncio, importlib.util, json, sys, time',
+  'spec = importlib.util.spec_from_file_location("fit", sys.argv[1])',
+  'fit = importlib.util.module_from_spec(spec); spec.loader.exec_module(fit)',
+  'CSS = "https://fonts.googleapis.com/css2?family=Lato"',
+  'FILE = "https://fonts.gstatic.com/s/lato/v1/a.woff2"',
+  'calls = []',
+  'async def main():',
+  ...body.map(line => '    ' + line),
+  'asyncio.run(main())'
+].join('\n'), file], { encoding: 'utf8', timeout: 30000 });
+const fontsSaid = body => {
+  const ran = fontsRun(body);
+  assert.equal(ran.status, 0, ran.stderr);
+  return JSON.parse(ran.stdout);
+};
+
+test('the font host is asked once for each file, however many pages want it', { skip: skipReason }, () => {
+  const said = fontsSaid([
+    'async def fetch(url, agent, wait):',
+    '    calls.append([url, agent])',
+    '    await asyncio.sleep(0.02)',
+    '    return 200, {"content-type": "text/css"}, b"x"',
+    'fonts = fit.Fonts(fetch)',
+    'got = await asyncio.gather(*[fonts.get(CSS, "safari") for _ in range(10)])',
+    'await fonts.get(CSS, "safari")',
+    'await fonts.get(CSS, "chrome")',
+    'await fonts.get(FILE, "safari")',
+    'await fonts.get(FILE, "chrome")',
+    'print(json.dumps({"calls": calls, "status": [g[0] for g in got]}))'
+  ]);
+  assert.deepEqual(said.status, Array(10).fill(200));
+  assert.deepEqual(said.calls, [
+    ['https://fonts.googleapis.com/css2?family=Lato', 'safari'],
+    ['https://fonts.googleapis.com/css2?family=Lato', 'chrome'],
+    ['https://fonts.gstatic.com/s/lato/v1/a.woff2', 'safari']
+  ], 'the stylesheet once for each browser, the font file once for all');
+});
+
+test('a stylesheet is handed over with its font files already fetched', { skip: skipReason }, () => {
+  const said = fontsSaid([
+    'async def fetch(url, agent, wait):',
+    '    calls.append(url)',
+    '    await asyncio.sleep(0.02)',
+    '    if url == CSS:',
+    '        return 200, {}, b"@font-face { src: url(https://fonts.gstatic.com/s/lato/v1/a.woff2) format(\'woff2\'); } @font-face { src: url(https://fonts.gstatic.com/s/lato/v1/b.woff2) format(\'woff2\'); }"',
+    '    return 200, {}, b"font"',
+    'fonts = fit.Fonts(fetch)',
+    'await fonts.get(CSS, "safari")',
+    'with_sheet = sorted(calls)',
+    'await fonts.get(FILE, "chrome")',
+    'print(json.dumps({"with_sheet": with_sheet, "calls": len(calls)}))'
+  ]);
+  assert.deepEqual(said.with_sheet, ['https://fonts.googleapis.com/css2?family=Lato', 'https://fonts.gstatic.com/s/lato/v1/a.woff2', 'https://fonts.gstatic.com/s/lato/v1/b.woff2']);
+  assert.equal(said.calls, 3, 'a page asking for the file later does not reach the host');
+});
+
+test('a font answer that never comes is asked for again, not waited on', { skip: skipReason }, () => {
+  const said = fontsSaid([
+    'async def fetch(url, agent, wait):',
+    '    calls.append(url)',
+    '    if len(calls) == 1:',
+    '        await asyncio.sleep(3600)',
+    '    return 200, {}, b"ok"',
+    'began = time.time()',
+    'answer = await fit.Fonts(fetch, wait=0.05).get(FILE, "safari")',
+    'print(json.dumps({"tries": len(calls), "status": answer[0], "took": time.time() - began}))'
+  ]);
+  assert.equal(said.tries, 2);
+  assert.equal(said.status, 200);
+  assert.ok(said.took < 5, 'it waited ' + said.took + ' s');
+});
+
+test('a font host that is down gives no answer after three tries, and is asked again by the next page', { skip: skipReason }, () => {
+  const said = fontsSaid([
+    'state = {"up": False}',
+    'async def fetch(url, agent, wait):',
+    '    calls.append(url)',
+    '    if not state["up"]:',
+    '        if len(calls) % 2:',
+    '            raise OSError("no route")',
+    '        return 503, {}, b""',
+    '    return 200, {}, b"ok"',
+    'fonts = fit.Fonts(fetch, wait=0.05)',
+    'first = await fonts.get(FILE, "safari")',
+    'after_first = len(calls)',
+    'state["up"] = True',
+    'second = await fonts.get(FILE, "safari")',
+    'third = await fonts.get(FILE, "safari")',
+    'print(json.dumps({"first": first, "after_first": after_first, "second": second[0], "third": third[0], "calls": len(calls)}))'
+  ]);
+  assert.equal(said.first, null);
+  assert.equal(said.after_first, 3);
+  assert.equal(said.second, 200);
+  assert.equal(said.third, 200);
+  assert.equal(said.calls, 4, 'the good answer is kept');
+});
+
+test('a page that goes away does not cancel the font fetch the other pages are waiting for', { skip: skipReason }, () => {
+  const said = fontsSaid([
+    'async def fetch(url, agent, wait):',
+    '    calls.append(url)',
+    '    await asyncio.sleep(0.1)',
+    '    return 200, {}, b"ok"',
+    'fonts = fit.Fonts(fetch)',
+    'leaving = asyncio.ensure_future(fonts.get(FILE, "safari"))',
+    'staying = asyncio.ensure_future(fonts.get(FILE, "safari"))',
+    'await asyncio.sleep(0.02)',
+    'leaving.cancel()',
+    'answer = await staying',
+    'print(json.dumps({"status": answer[0], "calls": len(calls)}))'
+  ]);
+  assert.deepEqual(said, { status: 200, calls: 1 });
+});
+
+test('the phone-fit script answers every flow from the kept fonts, and says what a stuck load was waiting for', () => {
+  const py = source();
+  assert.match(py, /context\.route\(FONT_HOSTS, self\.answer_font\)\s+if self\.block_fonts:[^\n]*\n\s+await self\.context\.route\(FONT_HOSTS, lambda route: route\.abort\(\)\)/, 'the kept fonts are not wired in before the refusal that proves the font check');
+  assert.match(py, /f\.fixtures, f\.fonts = fixtures, fonts/);
+  assert.match(py, /Fonts\(font_fetcher\(await pw\.request\.new_context\(\)\)\)/, 'the fonts are not fetched outside the pages');
+  assert.match(py, /'exception in %s: %s' % \([^\n]*\) \+ f\.still_waiting\(\)/);
+  assert.match(py, /class Fonts:\s+#\s*\S/, 'the kept fonts give no reason');
+});
