@@ -3,11 +3,11 @@
 // onDone() fires once, and the night photo stays on the stage behind whatever comes next.
 (function (root) {
   'use strict';
-  const VIDEO_SRC = 'video/drive-hero-720.mp4';
+  const VIDEO_SRC = 'video/drive-hero-open-720.mp4';   // the first five seconds of drive-hero-720: the estate covers the drive 4.5 s in
   const POSTER_SRC = 'video/drive-hero-poster.jpg';
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const NAME_MAX = 60;
-  const END_MS = 9500;
+  const END_MS = 11000;   // the prototype ended at 9500, under a second after the last day had settled: too short to read four
 
   // The name for the cover, as plain text: '' when there is none.
   function coverLine(invite) {

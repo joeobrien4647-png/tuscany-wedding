@@ -66,14 +66,46 @@ test('each day has a larger 1024 x 1536 picture beside its phone one, for sharp 
   }
 });
 
-test('the minute uses the drive video with its poster, and the sound uses the music', () => {
+test('the minute uses its own short cut of the drive video with the poster, and the sound uses the music', () => {
   const js = read('js/first/minute.js');
-  assert.match(js, /video\/drive-hero-720\.mp4/);
+  assert.match(js, /video\/drive-hero-open-720\.mp4/);
   assert.match(js, /video\/drive-hero-poster\.jpg/);
   assert.match(js, /muted/); assert.match(js, /playsinline/);
   assert.match(read('js/first/sound.js'), /audio\/storybook-music\.mp3/);
-  for (const f of ['video/drive-hero-720.mp4', 'video/drive-hero-poster.jpg', 'audio/storybook-music.mp3'])
+  for (const f of ['video/drive-hero-open-720.mp4', 'video/drive-hero-poster.jpg', 'audio/storybook-music.mp3'])
     assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+});
+
+// How long an mp4 plays, in seconds, from its movie header.
+function mp4Seconds(buf) {
+  const at = buf.indexOf('mvhd', 0, 'latin1');
+  assert.ok(at > 0, 'has a movie header');
+  return buf[at + 4] === 1
+    ? Number(buf.readBigUInt64BE(at + 28)) / buf.readUInt32BE(at + 24)
+    : buf.readUInt32BE(at + 20) / buf.readUInt32BE(at + 16);
+}
+
+test('the cut of the drive lasts until the estate covers it, and carries little more', () => {
+  const js = read('js/first/minute.js');
+  const starts = js.match(/at\((\d+), \(\) => \{\s*if \(drive\.src\)/);
+  const covers = js.match(/at\((\d+), \(\) => \{ fadeIn\(estate, (\d+)\)/);
+  assert.ok(starts && covers, 'the drive starts and the estate fades in over it');
+  const onScreen = (Number(covers[1]) + Number(covers[2]) - Number(starts[1])) / 1000;
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'video', 'drive-hero-open-720.mp4'));
+  const plays = mp4Seconds(buf);
+  assert.ok(plays >= onScreen + 0.25, 'plays ' + plays + ' s, on screen ' + onScreen + ' s');
+  assert.ok(plays <= onScreen + 1, 'plays ' + plays + ' s, on screen ' + onScreen + ' s');
+  assert.ok(buf.length <= 1500 * 1024, 'the cut is ' + buf.length);
+});
+
+test('the four days stay up for at least two seconds once the last has settled', () => {
+  const js = read('js/first/minute.js');
+  const days = require('../js/first/words.js').words.weekend.days.length;
+  const list = js.match(/at\((\d+), \(\) => \{ rise\(s3\.querySelector\('\.fm-kicker'\)[^\n]*rise\(li, (\d+) \+ i \* (\d+), (\d+)\)/);
+  const end = js.match(/const END_MS = (\d+);/);
+  assert.ok(list && end, 'the days rise one after another and the minute has an end');
+  const settled = Number(list[1]) + Number(list[2]) + (days - 1) * Number(list[3]) + Number(list[4]);
+  assert.ok(Number(end[1]) - settled >= 2000, 'the last day settles at ' + settled + ', the minute ends at ' + end[1]);
 });
 
 test('the layer has a reduced-motion path, scoped to #first', () => {
