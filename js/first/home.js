@@ -15,6 +15,9 @@
   const core = root.sjFirst && root.sjFirst.LOCKS ? root.sjFirst
     : typeof require === 'function' ? require('./core.js') : {};
 
+  // food-core.js loads before this file on the page; under Node tests it is required here.
+  const foodRules = () => (root.sjFirst && root.sjFirst.food) || (typeof require === 'function' ? require('./food-core.js') : null);
+
   const pad = n => String(n).padStart(2, '0');
   const clockText = (c, u) => c.hours + ' ' + u.h + ' ' + pad(c.minutes) + ' ' + u.m + ' ' + pad(c.seconds) + ' ' + u.s;
 
@@ -49,6 +52,18 @@
       const state = states[key];
       return { key, label, state, aria: label + ', ' + w.dock.states[state] };
     });
+  }
+
+  // The one thing this household has left to do, or null: reply, then where to stay, then food needs, then a song.
+  // It reads the dock's own states, so the line and the glowing button never disagree. card is the card it opens
+  // (food needs live in the Reply card). Travel and Weekend are for reading, so they are never a step.
+  function nextStep(household, people, nowMs, w) {
+    const states = core.dockStates(household, false, nowMs), food = foodRules();
+    const key = states.reply === 'glow' ? (core.repliesOpen(nowMs) ? 'reply' : null)
+      : states.stay === 'glow' ? 'stay'
+      : food && food.shouldOfferFood(household, people, nowMs) ? 'food'
+      : states.songs === 'glow' ? 'songs' : null;
+    return key ? { key, card: key === 'food' ? 'reply' : key, label: w.home.step[key] } : null;
   }
 
   // Whether this phone holds a stamped Getting there ticket for this invitation.
@@ -127,6 +142,7 @@
     weekend: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16),
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.7v.1"/>', 16),
+    go: svg('<path d="M9 6l6 6-6 6"/>', 16),
     soundOn: svg('<path d="M4 9.5h3.6L12.5 5.5v13l-4.9-4H4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a7.8 7.8 0 0 1 0 11.2"/>'),
     soundOff: svg('<path d="M4 9.5h3.6L12.5 5.5v13l-4.9-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>')
   };
@@ -283,6 +299,18 @@
     // The dock.
     const dock = el('nav', 'fh-dock');
     dock.setAttribute('aria-label', w.dock.label);
+    // The next step: one line across the top of the dock naming the one thing left to do; hidden when nothing is.
+    // It opens the same card as that dock button, and focus goes back to the dock button, which is always there.
+    const step = button('fh-step', null, () => { if (r.step) openCard(r.step.card, dockButtons[DOCK_KEYS.indexOf(r.step.card)]); });
+    step.appendChild(el('span', 'fh-step-k', w.home.step.kicker));
+    const stepText = el('span', 'fh-step-t');
+    step.appendChild(stepText);
+    const stepGo = el('span', 'fh-step-go');
+    stepGo.setAttribute('aria-hidden', 'true');
+    stepGo.innerHTML = ICON.go;
+    step.appendChild(stepGo);
+    step.hidden = true;
+    dock.appendChild(step);
     const dockButtons = DOCK_KEYS.map((key, i) => {
       const b = button('fh-dk', null, () => openCard(key, b));
       const ico = el('span', 'fh-ico');
@@ -362,6 +390,15 @@
         b.setAttribute('aria-label', item.aria);
         b.lastChild.textContent = item.label;
       });
+      paintStep();
+    }
+    // Painted with the dock, every time: the step comes from the same household and the same moment.
+    function paintStep() {
+      const people = ctx.invite && Array.isArray(ctx.invite.people) ? ctx.invite.people : [];
+      r.step = nextStep(ctx.household, people, ctx.now(), w);
+      step.hidden = !r.step;
+      inner.className = r.step ? 'fh-inner fh-has-step' : 'fh-inner';   // the envelopes are shorter with a step showing (see first.css)
+      stepText.textContent = r.step ? r.step.label : '';
     }
     // The tiles' words and state, again: run when the next envelope changes (one has passed its opening time).
     function paintTiles(now) {
@@ -516,7 +553,7 @@
     }
   };
 
-  const api = { envelopes, envelopeInfo, envelopeCard, dockItems, bigCount, nextLine, remindHref, afterRefresh, stayChanged, readFresh, home: { show, refresh, repaint, toast: toastHome, clear } };
+  const api = { envelopes, envelopeInfo, envelopeCard, dockItems, nextStep, bigCount, nextLine, remindHref, afterRefresh, stayChanged, readFresh, home: { show, refresh, repaint, toast: toastHome, clear } };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

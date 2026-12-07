@@ -37,6 +37,9 @@ ROOM_OPEN = 1806562800000 + 3600000 # Thu 1 Apr 2027, 09:00 UK: an hour after th
 
 # Words the checks look for (they live in js/first/words.js and are placeholders there).
 TRY_AGAIN = 'Try again'
+STEP = {'stay': "Pick where you'll stay", 'food': 'Add your food needs', 'songs': 'Request a song'}
+STEP_JS = "() => { const s = document.querySelector('#first .fh-step'); return s && !s.hidden ? s.querySelector('.fh-step-t').textContent : null; }"
+FOCUS_DOCK_JS = "() => Array.from(document.querySelectorAll('#first .fh-dk')).indexOf(document.activeElement)"
 
 # Invented guests with obviously fake tokens; guests_for() adds a random run id and the device number.
 INVITES = [
@@ -912,6 +915,42 @@ async def flow_stay_save(f, guest):
     dock = await p.evaluate(DOCK_JS)
     f.expect(dock[1][0] == 'fh-done', 'retry did not mark Stay done: %s' % dock[1])
     await f.stop('stay-save-retried', HOME)
+
+
+async def tap_step(f, shows):
+    await f.page.click('#first .fh-step')
+    await f.page.wait_for_selector('#first .fc-card', state='visible')
+    await f.page.wait_for_selector('#first ' + shows, state='visible')
+    await f.page.wait_for_timeout(300)
+    f.expect(await f.page.locator('#first .fc').count() == 1, 'not exactly one card')
+
+
+async def flow_next_step(f, guest):
+    """The home screen's next step: where to stay, then food needs, then a song, then nothing. Each opens its card."""
+    p = f.page
+    await with_seen_home(f, guest, replied(guest))
+    f.expect(await p.evaluate(STEP_JS) == STEP['stay'], 'the step after a yes is not where to stay: %s' % await p.evaluate(STEP_JS))
+    await f.stop('home-step-stay', HOME + ['.fh-step', '.fh-step-k', '.fh-step-t'])
+    await tap_step(f, '.fc-opt-head')
+    await pick_stay(f, 0)
+    await p.click('#first .fc-go')
+    await p.wait_for_selector('#first .fc', state='detached')
+    await p.wait_for_timeout(500)
+    f.expect(await p.evaluate(FOCUS_DOCK_JS) == 1, 'focus did not go back to the Stay dock button after the step\'s card closed')
+    f.expect(await p.evaluate(STEP_JS) == STEP['food'], 'the step after choosing a stay is not food needs: %s' % await p.evaluate(STEP_JS))
+    await f.stop('home-step-food', HOME + ['.fh-step', '.fh-step-k', '.fh-step-t'])
+    await tap_step(f, '.fc-food-go')
+    await close_card(f)
+    f.expect(await p.evaluate(FOCUS_DOCK_JS) == 0, 'focus did not go back to the Reply dock button after the step\'s card closed')
+    fed = food_given(guest, [(i, ['none'], None) for i in range(len(guest['people']))])
+    await with_seen_home(f, guest, replied(guest, stay='villa', food=fed))
+    f.expect(await p.evaluate(STEP_JS) == STEP['songs'], 'the step with food needs given is not a song: %s' % await p.evaluate(STEP_JS))
+    await f.stop('home-step-songs', HOME + ['.fh-step', '.fh-step-k', '.fh-step-t'])
+    await tap_step(f, '.sg-search')
+    await close_card(f)
+    await with_seen_home(f, guest, replied(guest, stay='villa', food=fed, songs=[song_entry(4)]))
+    f.expect(await p.evaluate(STEP_JS) is None, 'a step still shows with nothing left to do: %s' % await p.evaluate(STEP_JS))
+    await f.stop('home-step-none', HOME)
 
 
 async def flow_busy_guard(f, guest):
@@ -1829,7 +1868,7 @@ PER_INVITE = [('first-visit', flow_first_visit), ('cards', flow_cards), ('travel
 # (name, flow, which guest): an index into INVITES, 'spare', 'eight', 'three', or None for the first invitation.
 PER_DEVICE = [('no-link', flow_no_link, None), ('full-minute', flow_full_minute, 2), ('wedding-day', flow_wedding_day, 1),
               ('sealed-envelope', flow_sealed_envelope, 1), ('reply-save', flow_reply_save, 'spare'),
-              ('stay-save', flow_stay_save, 'spare'), ('stay-rooms', flow_stay_rooms, 2), ('my-room', flow_my_room, 2), ('busy-guard', flow_busy_guard, 'spare'),
+              ('stay-save', flow_stay_save, 'spare'), ('stay-rooms', flow_stay_rooms, 2), ('my-room', flow_my_room, 2), ('next-step', flow_next_step, 'spare'), ('busy-guard', flow_busy_guard, 'spare'),
               ('travel-ways', flow_travel_ways, 1), ('travel-failures', flow_travel_failures, 'spare'),
               ('travel-no-map', flow_travel_no_map, 'spare'),
               ('weekend-fullest', flow_weekend_fullest, 'spare'), ('weekend-no-pictures', flow_weekend_no_pictures, 'spare'),

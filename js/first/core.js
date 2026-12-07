@@ -163,8 +163,17 @@
   }
 
   // {share} is the amount (per person for two or more coming); {due} is the day it is due by.
+  const shareVars = count => ({ due: longDate(SHARE_DUE_MS), share: '\u00a3' + SHARE_GBP + (count >= 2 ? ' per person' : '') });
   function shareLine(template, count) {
-    return fill(template, { due: longDate(SHARE_DUE_MS), share: '\u00a3' + SHARE_GBP + (count >= 2 ? ' per person' : '') });
+    return fill(template, shareVars(count));
+  }
+  // The same line in pieces, so a card can set the amount and the day apart: [{ text, fig }], fig true for those two.
+  function shareParts(template, count) {
+    const vars = shareVars(count);
+    return String(template == null ? '' : template).split(/(\{share\}|\{due\})/).filter(Boolean).map(piece => {
+      const key = piece === '{share}' ? 'share' : piece === '{due}' ? 'due' : null;
+      return { text: key ? vars[key] : piece, fig: !!key };
+    });
   }
 
   const canChangeStay = (household, nowMs) =>
@@ -385,7 +394,7 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

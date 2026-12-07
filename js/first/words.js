@@ -80,6 +80,8 @@
       questions: 'Questions',
       watch: 'Watch the invitation again',
       notYou: 'Not you?',
+      // The next step line above the dock: plain placeholders until Joe writes his own.
+      step: { kicker: 'Next up', reply: 'Send your reply', stay: 'Pick where you\'ll stay', food: 'Add your food needs', songs: 'Request a song' },
       // name and what (what an envelope holds, shown in its info panel): all Joe's, as are seeInside and photosOpens
       // above (kept as they were, 23 Nov 2026). The photos stay in June until their date is known.
       envelopes: {

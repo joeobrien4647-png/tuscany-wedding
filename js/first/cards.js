@@ -376,12 +376,24 @@
           getList.appendChild(li);
         });
         get.appendChild(getList);
-        if (o.share) get.appendChild(card.el('p', 'fc-share', o.share));
+        // The villa's share and due lines in pieces: the amount and the day in <strong>, so they stand out from
+        // the words around them, which stay as they are.
+        const count = core.comingCount(ctx.household);
+        const figured = (tag, cls, template) => {
+          const e = card.el(tag, cls);
+          core.shareParts(template, count).forEach(p => e.appendChild(p.fig ? card.el('strong', 'fc-fig', p.text) : document.createTextNode(p.text)));
+          return e;
+        };
+        if (o.share) get.appendChild(figured('p', 'fc-share', w.stay.share));
         optBody.appendChild(get);
         const need = card.el('div', 'fc-grp');
         need.appendChild(card.el('span', 'fc-grp-k', w.stay.need));
         const needList = card.el('ol', 'fc-todo');
-        o.need.forEach(line => needList.appendChild(card.el('li', null, line)));
+        o.need.forEach((line, n) => {
+          const li = card.el('li', null, o.share ? null : line);
+          if (o.share) li.appendChild(figured('span', null, w.stay[o.key].need[n]));
+          needList.appendChild(li);
+        });
         need.appendChild(needList);
         optBody.appendChild(need);
         if (o.word) optBody.appendChild(card.el('p', 'fc-word', o.word));
