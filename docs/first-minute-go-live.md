@@ -342,11 +342,11 @@ What changed:
 
 - 7 Dec (commit ee617be, live). The opening plays `video/drive-hero-open-720.mp4`, the first five seconds of the drive (1.36 MB in place of 2.36 MB), since the estate covers the drive 4.5 seconds in. The four days stay up about 2.4 seconds after the last has settled (`END_MS` is 11000, was 9500). The nine second `drive-hero-720.mp4` stays for Getting there.
 - 8 Dec (commit fe0883e). Food needs: after Done saves, a big gold tick shows for 1.6 seconds (`savedMs` in `js/first/food-card.js`), then the Reply card closes and the home screen comes back by itself. The close control during the tick goes home at once. A save that fails shows no tick.
-- 8 Dec. The opening has its own music, `audio/first-opening.mp3` (75 seconds, 128 kbps, 1.2 MB), in place of the film's soundtrack, on Joe's pick. It was made on Joe's ElevenLabs account (Music, Creator plan, 1,031 credits): solo nylon guitar and soft strings, no vocals asked for, fading out from 65 seconds. `audio/storybook-music.mp3` stays, for the old storybook pages only.
+- 8 Dec. The opening has its own music, `audio/first-opening.mp3` (75 seconds, 128 kbps, 1.2 MB), in place of the film's soundtrack, on Joe's pick. It was made on Joe's ElevenLabs account (Music, Creator plan). Take 1 (solo nylon guitar and soft strings) went live in 6aa963e. Joe heard it on his phone and asked for more upbeat and more Italian, so take 3 replaced it the same day: a fast tarantella with two mandolins, accordion, tambourine and hand claps, no vocals asked for, ending on a final chord at 72 seconds, turned down 4 dB to the loudness of take 1 (-16.6 LUFS). Three takes were made, 1,031 credits each. `audio/storybook-music.mp3` stays, for the old storybook pages only.
 
-Proven: the node tests (884), and a full fit check on each of the three changes (1036, 1040 and 1040 stops on four phone setups). The live opening was timed on the live site after ee617be went out.
+Proven: the node tests (884), and a full fit check on each of the three changes (1036, 1040 and 1040 stops on four phone setups). The live opening was timed on the live site after ee617be went out. For take 3: the same 884 tests, a full fit check (1031 stops, all passing but one Weekend flow on the Pixel 7 setup, which stopped when the local test server dropped a connection and passed all 35 of its stops when run again alone), and the sound code fetching the file in Chromium, with the file decoding at 75 seconds in Chromium and WebKit.
 
-Not proven: nobody but Joe has heard the music, and the fit check does not listen. Joe's look at the tick and the new opening on his phone is still to come.
+Not proven: nobody but Joe has heard the music, and the fit check does not listen. Joe heard take 3 as a file, not yet in the opening on his phone.
 
 Still Joe's: the word over the tick (`words.food.saved`, a placeholder: "Saved").
 
