@@ -290,6 +290,13 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-reply .ff-note input:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
 #first .fc-reply .ff-note-t { font: 400 15px/1.4 var(--ui); color: var(--ink); overflow-wrap: anywhere; }
 #first .fc-reply .ff-nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+/* A saved food step: a big tick under the heading, then the card closes by itself */
+#first .fc-reply .fc-inner.ff-is-saved .fc-t { text-align: center; padding-right: 0; }
+#first .fc-reply .ff-saved { display: grid; justify-items: center; padding: 22px 0 10px; }
+#first .fc-reply .ff-tick { position: relative; display: block; width: 124px; height: 124px; border-radius: 50%; border: 3px solid var(--gold); background: rgba(220, 183, 109, .12); box-shadow: 0 0 36px rgba(220, 183, 109, .35); animation: ff-tick-in .5s var(--ease) both; }
+#first .fc-reply .ff-tick::after { content: ""; position: absolute; left: 50%; top: 45%; width: 32px; height: 60px; border: solid var(--gold-hi); border-width: 0 7px 7px 0; border-radius: 3px; transform: translate(-50%, -50%) rotate(45deg); animation: ff-tick-mark .45s .3s var(--ease) both; }
+@keyframes ff-tick-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes ff-tick-mark { from { opacity: 0; transform: translate(-50%, -50%) rotate(45deg) scale(.35); } to { opacity: 1; transform: translate(-50%, -50%) rotate(45deg) scale(1); } }
 
 /* Stay: the prototype's stay screen (villa photo above, three options that open, one confirm) */
 #first .fc-stay .fc-bg { bottom: auto; height: 54%; background: none; -webkit-mask-image: linear-gradient(180deg, #000 22%, transparent 96%); mask-image: linear-gradient(180deg, #000 22%, transparent 96%); }
@@ -712,6 +719,7 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
   #first .fh-dk.fh-glow .fh-ico { animation: none; }
   #first .fh-dk:active .fh-ico { transform: none; }
   #first .fc-card, #first .fc-rise { animation: fm-fade .4s ease both; }
+  #first .fc-reply .ff-tick, #first .fc-reply .ff-tick::after { animation: none; }
   #first .fc-bg::before { animation: none; }
   #first .fc-opt-more, #first .fc-radio::after { transition: none; }
   #first .fc-q-more, #first .fc-q-sign::before, #first .fc-q-sign::after { transition: none; }

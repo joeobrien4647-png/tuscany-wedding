@@ -11,6 +11,7 @@ const TOKEN = 'tFoodStepTwo0001';
 const TWO = ['Kit', 'Sam'];
 const yes = coming => ({ reply: { answer: 'yes', coming, at: 1 } });
 const settle = () => new Promise(r => setImmediate(r));
+const later = ms => new Promise(r => setTimeout(r, ms));
 
 function fakeDom() {
   const doc = { activeElement: null };
@@ -61,11 +62,12 @@ function setup(opts) {
   const first = { food, store, fill: core.fill, home: { refresh() { log.refreshed++; return Promise.resolve(); } } };
   const card = {
     body, ctx, w: words, first, el: null,
-    heading() {}, rise: e => e, live: () => live,
+    heading(title) { log.heading = title; }, rise: e => e, live: () => live,
     beforeClose(fn) { guard = fn; }, closeLabel() {},
     close() { if (live) { live = false; log.closed++; } }
   };
-  foodCard.show(card, { mode: 'edit', onExit: saved => log.exits.push(saved) });
+  // The tick stays no time at all unless a test asks for longer.
+  foodCard.show(card, { mode: 'edit', savedMs: o.savedMs || 0, onExit: saved => log.exits.push(saved) });
   return {
     dom, inner, body, ctx, log,
     pressClose: () => (guard ? guard() : false),
@@ -87,6 +89,7 @@ test('Done reads the household again and keeps a partner entry saved meanwhile, 
     await settle(); await settle();
     assert.equal(s.log.loads, 2, 'one read on opening, one on Done');
     assert.deepEqual(s.log.saves, [[{ i: 0, name: 'Kit', picks: ['vegan'], note: '' }, { i: 1, name: 'Sam', picks: ['nuts'], note: 'Severe' }]]);
+    await later(15);
     assert.deepEqual(s.log.exits, [true]);
     assert.deepEqual(food.foodStatus(s.ctx.household, TWO).entries.map(e => e.i), [0, 1]);
   } finally { s.restore(); }
@@ -120,6 +123,7 @@ test('Done on a phone that changed nothing keeps a removal the partner saved mea
     s.done().click();
     await settle(); await settle();
     assert.deepEqual(s.log.saves, [[{ i: 0, name: 'Kit', picks: [], note: '' }, { i: 1, name: 'Sam', picks: [], note: '' }]]);
+    await later(15);
     assert.deepEqual(s.log.exits, [true]);
     assert.equal(food.foodStatus(s.ctx.household, TWO).given, 0, 'this phone now shows the removal');
     assert.deepEqual(food.startDraft(s.ctx.household.food, food.foodScreens(TWO, [true, true]))[0], { i: 0, name: 'Kit', picks: [], note: '' });
@@ -221,5 +225,52 @@ test('a fresh read with no record, or no longer a yes, leaves the step, closes t
     assert.equal(s.log.saves.length, 0);
     assert.equal(s.log.closed, 1);
     assert.equal(s.log.refreshed, 1);
+  } finally { s.restore(); }
+});
+
+test('a saved Done shows a big tick under the saved heading, then ends the step by itself', async () => {
+  const s = setup({ loads: [yes([true, true]), yes([true, true])], savedMs: 40 });
+  try {
+    await settle();
+    s.pick('vegan');
+    s.tap('ff-next');
+    s.done().click();
+    await settle(); await settle();
+    const tick = s.dom.find(s.body, 'ff-tick');
+    assert.ok(tick, 'the tick is on screen');
+    assert.equal(tick.getAttribute('aria-hidden'), 'true');
+    assert.equal(s.dom.all(s.body, 'ff-pick').length, 0, 'the picks are gone');
+    assert.equal(s.log.heading, words.food.saved);
+    assert.deepEqual(s.log.exits, [], 'the step has not ended yet');
+    await later(90);
+    assert.deepEqual(s.log.exits, [true]);
+  } finally { s.restore(); }
+});
+
+test('the close control during the tick ends the step at once, and only once', async () => {
+  const s = setup({ loads: [yes([true, true]), yes([true, true])], savedMs: 40 });
+  try {
+    await settle();
+    s.pick('vegan');
+    s.tap('ff-next');
+    s.done().click();
+    await settle(); await settle();
+    assert.equal(s.pressClose(), true, 'the frame leaves the closing to the step');
+    assert.deepEqual(s.log.exits, [true]);
+    await later(90);
+    assert.deepEqual(s.log.exits, [true], 'the tick running out does not end it again');
+  } finally { s.restore(); }
+});
+
+test('a failed save shows no tick', async () => {
+  const s = setup({ loads: [yes([true, true]), yes([true, true])], save: () => Promise.resolve(false) });
+  try {
+    await settle();
+    s.tap('ff-next');
+    s.done().click();
+    await settle(); await settle();
+    await later(15);
+    assert.equal(s.dom.find(s.body, 'ff-tick'), null);
+    assert.deepEqual(s.log.exits, []);
   } finally { s.restore(); }
 });

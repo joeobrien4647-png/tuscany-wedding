@@ -94,3 +94,20 @@ test('home opens the asked-for card only when no other card is open', () => {
   const block = home.slice(home.indexOf('if (o.open)'), home.indexOf('listen();', home.indexOf('if (o.open)')));
   assert.match(block, /openKey\(\)/);
 });
+
+test('a saved food step goes back to the home screen: the card closes and the dock is painted again', () => {
+  const src = read('js/first/cards.js');
+  const step = src.slice(src.indexOf('function foodStep'), src.indexOf('function change'));
+  assert.match(step, /if \(saved\) \{ card\.saved\(\); return; \}/);
+  assert.ok(step.indexOf('card.saved()') < step.indexOf('paint()'), 'a save never paints the Reply view again');
+});
+
+test('the tick: drawn in CSS under the Reply card, still for reduced motion, with a word of its own and a set time', () => {
+  const css = read('css/first.css');
+  assert.match(css, /#first \.fc-reply \.ff-tick \{/);
+  assert.match(css, /#first \.fc-reply \.ff-tick::after \{/);
+  const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduce, /#first \.fc-reply \.ff-tick, #first \.fc-reply \.ff-tick::after \{ animation: none; \}/);
+  assert.match(js, /savedMs: \d{4}/);
+  assert.ok(words.food.saved && core.copyProblems(words.food.saved).length === 0, 'the saved word passes the copy rules');
+});

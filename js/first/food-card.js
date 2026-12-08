@@ -2,7 +2,8 @@
 // Back, Next or Done. Edit mode reads the household again first and again on Done (a partner may have saved theirs
 // meanwhile: only what this phone changed is sent over what is saved now), then saves the whole entry at once. A read
 // that finds no yes any more leaves the step and the card, and home refreshes. Read mode (after the cut-off) shows
-// what was given, with nothing to change. While the step is open the card's close control and Escape step back to
+// what was given, with nothing to change. A save that worked shows a big tick, then the step ends by itself and the
+// card closes to the home screen. While the step is open the card's close control and Escape step back to
 // the Reply card, saving nothing. Every word is set with textContent; the note lives only in the input's value and the save. Loads after food-core.js, words.js and store.js;
 // cards.js hands its `card` to show(card, { mode: 'edit' | 'read', onExit: saved => ... }).
 (function (root) {
@@ -44,7 +45,7 @@
     function exit(saved) {
       if (exited) return;
       exited = true;
-      if (inner) inner.classList.remove('ff-open');
+      if (inner) { inner.classList.remove('ff-open'); inner.classList.remove('ff-is-saved'); }
       card.beforeClose(() => false);
       card.closeLabel();
       if (typeof o.onExit === 'function') o.onExit(saved);
@@ -56,6 +57,21 @@
       if (first.home && typeof first.home.refresh === 'function') first.home.refresh();
     }
     function empty() { while (card.body.firstChild) card.body.removeChild(card.body.firstChild); }
+    // Saved: a big tick in place of the screens, then the step ends by itself. The close control ends it at once.
+    function showSaved() {
+      empty();
+      if (inner) inner.classList.add('ff-is-saved');
+      card.heading(w.food.saved);
+      const box = card.rise(el('div', 'ff-saved'));
+      const tick = el('span', 'ff-tick');
+      tick.setAttribute('aria-hidden', 'true');
+      box.appendChild(tick);
+      card.body.appendChild(box);
+      card.beforeClose(() => { exit(true); return true; });
+      card.closeLabel();
+      focus(heading());
+      root.setTimeout(() => { if (live()) exit(true); }, typeof o.savedMs === 'number' ? o.savedMs : api.savedMs);
+    }
     const heading = () => root.document.getElementById('fc-h');
 
     // Edit mode: one screen per person coming, filled from the food as saved. Read mode: one per entry given.
@@ -243,11 +259,12 @@
       if (!here) return;
       if (S) S.pop();
       haptic(14);
-      exit(true);
+      showSaved();
     }
   }
 
-  const api = { show };
+  // savedMs: how long the tick stays before the step ends itself (the fit check sets it longer to look at the tick).
+  const api = { show, savedMs: 1600 };
   root.sjFirst = Object.assign(root.sjFirst || {}, { foodCard: api });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

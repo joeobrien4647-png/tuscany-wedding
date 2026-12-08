@@ -103,6 +103,7 @@ CARD_SONGS = CARD + ['.sg-promise', '.sg-board', '.sg-badge']
 # The food step: ten picks and the note on every screen; Next until the last screen, then Done. Read only has no note box.
 FOOD = CARD + ['.ff-pick', '.ff-note', '.ff-done']
 FOOD_NEXT = CARD + ['.ff-pick', '.ff-note', '.ff-next']
+FOOD_SAVED = CARD + ['.ff-tick']   # a saved food step: the saved heading over the big tick, before the card closes by itself
 FOOD_READ = CARD + ['.ff-pick.ff-on']   # the picks not given are dimmed on purpose (disabled); the pressed ones stay bright
 CARD_ENVELOPE = CARD + ['.fe-seal', '.fe-when']
 # An open envelope has no "i" on it, so the home screen is asked for everything else.
@@ -1560,6 +1561,24 @@ async def food_line(f, expected):
     f.expect(await f.page.inner_text('#first .fc-food') == expected, 'the count line reads %r, not %r' % (await f.page.inner_text('#first .fc-food'), expected))
 
 
+async def food_saved(f, name, line, stop=None, look=False):
+    """After Done: the tick, then the card closes by itself to the home screen; the Reply card then carries the count line.
+    look=True is for a tick the flow has told to stay (foodCard.savedMs): it is checked, then ended with the close control."""
+    p = f.page
+    await p.wait_for_selector('#first .ff-tick', state='visible')
+    if look:
+        await p.wait_for_timeout(900)
+        f.expect(await p.inner_text('#first .fc-t') == await p.evaluate('() => sjFirst.words.food.saved'), 'the tick has the wrong heading')
+        await f.stop(name + '-tick', FOOD_SAVED)
+        await p.click('#first .fc-close')
+    await p.wait_for_selector('#first .fc', state='detached', timeout=5000)
+    await p.wait_for_timeout(300)
+    f.expect(await p.locator('#first .fh-dk').count() > 0, 'no home screen after the food tick')
+    await open_dock(f, 0)
+    await food_line(f, line)
+    await f.stop(name, stop or CARD_REPLY)
+
+
 async def flow_food_one(f, guest):
     """A household of one: the heading is the food title, no step line; two picks and a note save; the count line follows."""
     p = f.page
@@ -1569,11 +1588,9 @@ async def flow_food_one(f, guest):
     await tap_picks(f, 'vegan', 'nuts')
     f.expect(await pressed_now(f) == ['vegan', 'nuts'], 'Vegan and Nut allergy are not both pressed: %s' % await pressed_now(f))
     await p.fill('#first .ff-note input', 'No peanuts please')
+    await p.evaluate('() => { sjFirst.foodCard.savedMs = 60000; }')   # this tick stays, to be looked at
     await p.click('#first .ff-done')
-    await p.wait_for_selector('#first .ff', state='detached')
-    await p.wait_for_timeout(300)
-    await food_line(f, 'Food needs given for 1 of 1')
-    await f.stop('food-one-saved', CARD_REPLY)
+    await food_saved(f, 'food-one-saved', 'Food needs given for 1 of 1', look=True)
     record = await p.evaluate("() => sjFirst.store.load(%s)" % json.dumps(guest['token']))
     entry = (((record or {}).get('food') or {}).get('people') or [{}])[0]
     f.expect(entry.get('picks') == ['vegan', 'nuts'] and entry.get('note') == 'No peanuts please', 'the food was not kept: %s' % record)
@@ -1593,10 +1610,7 @@ async def flow_food_couple(f, guest):
     await tap_picks(f, 'none')
     f.expect(await pressed_now(f) == ['none'], 'Nothing for me did not switch off the pick tapped first: %s' % await pressed_now(f))
     await p.click('#first .ff-done')
-    await p.wait_for_selector('#first .ff', state='detached')
-    await p.wait_for_timeout(300)
-    await food_line(f, 'Food needs given for 2 of 2')
-    await f.stop('food-couple-saved', CARD_REPLY)
+    await food_saved(f, 'food-couple-saved', 'Food needs given for 2 of 2')
     # The partner's phone: this page is loaded again with both entries, then Sam's entry is changed behind its back.
     f.fixtures.household(guest['token'], replied(guest, food=food_given(guest, [(0, ['nuts'], ''), (1, ['none'], '')])))
     await p.goto(f.url(guest['token']))
@@ -1649,10 +1663,7 @@ async def flow_food_eight(f, guest):
         if n < 8:
             await next_screen(f)
     await p.click('#first .ff-done')
-    await p.wait_for_selector('#first .ff', state='detached')
-    await p.wait_for_timeout(300)
-    await food_line(f, 'Food needs given for 8 of 8')
-    await f.stop('card-reply-eight-saved', CARD_REPLY + ['.fc-names li'])
+    await food_saved(f, 'card-reply-eight-saved', 'Food needs given for 8 of 8', CARD_REPLY + ['.fc-names li'])
 
 
 async def read_only(f, n):
@@ -1714,10 +1725,7 @@ async def flow_food_save(f, guest):
     f.expect(await pressed_now(f) == ['vegan'], "screen 1's pick was lost after the failed save: %s" % await pressed_now(f))
     await next_screen(f)
     await p.click('#first .ff-done')
-    await p.wait_for_selector('#first .ff', state='detached')
-    await p.wait_for_timeout(300)
-    await food_line(f, 'Food needs given for 2 of 2')
-    await f.stop('food-save-retried', CARD_REPLY)
+    await food_saved(f, 'food-save-retried', 'Food needs given for 2 of 2')
     kept = await load_food(f, guest)
     f.expect(sorted(kept) == [0, 1] and kept[0]['picks'] == ['vegan'] and kept[1]['picks'] == ['nuts'], 'the retry did not keep both entries: %s' % kept)
 
@@ -1752,10 +1760,7 @@ async def flow_food_both_phones(f, guest):
     await next_screen(f)
     await f.stop('food-both-phones', FOOD)
     await p.click('#first .ff-done')
-    await p.wait_for_selector('#first .ff', state='detached')
-    await p.wait_for_timeout(300)
-    await food_line(f, 'Food needs given for 2 of 2')
-    await f.stop('food-both-phones-saved', CARD_REPLY)
+    await food_saved(f, 'food-both-phones-saved', 'Food needs given for 2 of 2')
     kept = await load_food(f, guest)
     f.expect(sorted(kept) == [0, 1] and kept[0]['picks'] == ['vegan'] and kept[1]['picks'] == ['nuts'] and kept[1]['note'] == 'From the other phone',
              "Done on this phone did not keep the partner's entry: %s" % kept)

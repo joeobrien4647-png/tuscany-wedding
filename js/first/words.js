@@ -146,6 +146,7 @@
       back: 'Back',
       done: 'Done',
       saving: 'Saving your food needs',
+      saved: 'Saved',
       line: 'Food needs given for {n} of {total}',
       lineNone: 'No food needs given yet',
       add: 'Add food needs',

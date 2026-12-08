@@ -282,14 +282,14 @@
       paint();
 
       // The food step takes the card's body (js/first/food-card.js); stepping back paints the main view again.
+      // A save has already shown its tick: the card closes to the home screen, with the dock painted again.
       function foodStep(mode) {
         first.foodCard.show(card, {
           mode,
           onExit(saved) {
             if (!card.live()) return;
-            const go = paint();
-            if (saved && first.home && typeof first.home.repaint === 'function') first.home.repaint();
-            focus(go || document.getElementById('fc-h'));
+            if (saved) { card.saved(); return; }
+            focus(paint() || document.getElementById('fc-h'));
           }
         });
       }
