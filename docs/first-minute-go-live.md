@@ -336,6 +336,20 @@ Seen on a real phone: Joe's check of section 4h on 7 Dec 2026, all good. Not pro
 
 Still Joe's: the rooms' placeholder labels (section 5), and entering each household's rooms on the dashboard once the room plan is final. The plans show 59 beds; plan on 57, with Villa Santarsa at 31, the figure in the booking.
 
+## 11. The opening, the food tick and the opening music (7 and 8 Dec 2026)
+
+What changed:
+
+- 7 Dec (commit ee617be, live). The opening plays `video/drive-hero-open-720.mp4`, the first five seconds of the drive (1.36 MB in place of 2.36 MB), since the estate covers the drive 4.5 seconds in. The four days stay up about 2.4 seconds after the last has settled (`END_MS` is 11000, was 9500). The nine second `drive-hero-720.mp4` stays for Getting there.
+- 8 Dec (commit fe0883e). Food needs: after Done saves, a big gold tick shows for 1.6 seconds (`savedMs` in `js/first/food-card.js`), then the Reply card closes and the home screen comes back by itself. The close control during the tick goes home at once. A save that fails shows no tick.
+- 8 Dec. The opening has its own music, `audio/first-opening.mp3` (75 seconds, 128 kbps, 1.2 MB), in place of the film's soundtrack, on Joe's pick. It was made on Joe's ElevenLabs account (Music, Creator plan, 1,031 credits): solo nylon guitar and soft strings, no vocals asked for, fading out from 65 seconds. `audio/storybook-music.mp3` stays, for the old storybook pages only.
+
+Proven: the node tests (884), and a full fit check on each of the three changes (1036, 1040 and 1040 stops on four phone setups). The live opening was timed on the live site after ee617be went out.
+
+Not proven: nobody but Joe has heard the music, and the fit check does not listen. Joe's look at the tick and the new opening on his phone is still to come.
+
+Still Joe's: the word over the tick (`words.food.saved`, a placeholder: "Saved").
+
 ## If something goes wrong
 
 - The invitation misbehaves after the switch is on: set `data-first-enabled="false"`, change the six tests from section 6 back to match, and push. The old front page is back for everyone. Replies already saved stay in the database. Pages retired in section 7 stay retired until that change is undone too.

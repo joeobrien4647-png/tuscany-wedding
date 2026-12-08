@@ -71,9 +71,19 @@ test('the minute uses its own short cut of the drive video with the poster, and 
   assert.match(js, /video\/drive-hero-open-720\.mp4/);
   assert.match(js, /video\/drive-hero-poster\.jpg/);
   assert.match(js, /muted/); assert.match(js, /playsinline/);
-  assert.match(read('js/first/sound.js'), /audio\/storybook-music\.mp3/);
-  for (const f of ['video/drive-hero-open-720.mp4', 'video/drive-hero-poster.jpg', 'audio/storybook-music.mp3'])
+  assert.match(read('js/first/sound.js'), /audio\/first-opening\.mp3/);
+  for (const f of ['video/drive-hero-open-720.mp4', 'video/drive-hero-poster.jpg', 'audio/first-opening.mp3'])
     assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+});
+
+test('the opening has its own music, small enough for a phone, and the old film music stays where it was', () => {
+  const sound = read('js/first/sound.js');
+  assert.match(sound, /const MUSIC_SRC = 'audio\/first-opening\.mp3';/);
+  assert.doesNotMatch(sound, /storybook-music/);
+  const size = fs.statSync(path.join(__dirname, '..', 'audio/first-opening.mp3')).size;
+  assert.ok(size > 400 * 1024 && size <= 1500 * 1024, 'the opening music is ' + Math.round(size / 1024) + ' KB');
+  assert.match(read('js/storybook-sound.js'), /audio\/storybook-music\.mp3/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'audio/storybook-music.mp3')));
 });
 
 // How long an mp4 plays, in seconds, from its movie header.
@@ -160,7 +170,7 @@ test('G7: the music is not made or fetched when the script loads, only when need
   a.sound.prepare();
   assert.equal(a.made.length, 1);
   assert.equal(a.made[0].preload, 'auto');
-  assert.match(a.made[0].src, /storybook-music\.mp3/);
+  assert.match(a.made[0].src, /first-opening\.mp3/);
   a.sound.prepare();
   assert.equal(a.made.length, 1, 'made once');
   const b = load(true);

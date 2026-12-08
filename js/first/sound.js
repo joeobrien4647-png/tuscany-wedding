@@ -1,8 +1,8 @@
-// The invitation's sound: the film's music through Web Audio so it can fade, plus a few synthesised touches.
+// The invitation's sound: its own opening music through Web Audio so it can fade, plus a few synthesised touches.
 // Ported from the first-minute prototype. Safe before any tap: until the browser allows audio, every call is silent.
 (function (root) {
   'use strict';
-  const MUSIC_SRC = 'audio/storybook-music.mp3';
+  const MUSIC_SRC = 'audio/first-opening.mp3';   // made for the opening; the old storybook keeps the film's track
   const KEY = 'sj-first-sound';
   const hasDom = typeof document !== 'undefined';
   const read = k => { try { return root.localStorage.getItem(k); } catch (e) { return null; } };
