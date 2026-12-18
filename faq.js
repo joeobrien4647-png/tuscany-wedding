@@ -1,0 +1,411 @@
+// Private household dashboard. No invitation fields or guest details are copied into this view.
+(function (root) {
+  'use strict';
+
+  const topics = [
+    ['weekend', 'Weekend'], ['stay', 'Your stay'], ['travel', 'Travel'], ['reply', 'Your reply']
+  ];
+
+  function questions({ resident, now=Date.now, journey, multiple, roomReady }) {
+    const site = root.sjFirst;
+    const { weekend, travel, questions: advice } = site.words;
+    const { guide, days } = weekend;
+    const villa = root.sjCalendar.villaCost(now());
+    const assigned = resident && !!roomReady?.();
+    const away = guide.alternative + '.';
+    const deadline = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' })
+      .format(site.REPLIES_CLOSE_MS - 1);
+    const calendar=root.sjCalendar;
+    const plan=key=>calendar.label(key);
+    const filmDate=calendar.dates.film;
+    const filmPlanned = Number.isFinite(filmDate) && now() < filmDate;
+    const ask = 'Please message Sophie or Joe directly, the way you normally would.';
+    const edit = site.repliesOpen(now()) ? ['onEdit', 'Edit my RSVP'] : null;
+    const canPlan = now() < calendar.dates.today;
+    const during = calendar.today(now());
+    const over = now() >= calendar.end;
+    const beforePayment = now() < calendar.afterPayment;
+    const menu = now() < calendar.dates.menu ?
+      'We’re aiming to share the food and drinks on '+plan('menu')+'.' :
+      'We’ll share the menu here as soon as it’s confirmed.';
+    const journeyAction = canPlan ? ['onConfirm', journey?.button || 'Open my travel plan'] : ['onTravel','See arrival details'];
+    const journeyTip = journey?.state==='changing' ? 'We’ve got your earlier plan. The changes on this device are still a draft.' :
+      journey?.sent ? journey.help : journey?.state==='draft' ? 'Your plan is on this device. We’ll get it once you share it.' :
+      'Once you know your route and dates, tap Confirm your travel. Check the ticket and choose Share my travel plan. Knowing how everyone will get here gives us peace of mind.';
+    const packing = days.slice(0, 3).map(({ date, wear, bring }) => [
+      date, wear + '.' + (bring?.length ? ' Bring ' + bring.join(' and ').toLowerCase() + '.' : '')
+    ]);
+    return [
+      {
+        id: 'dates', topic: 'weekend', title: 'When should I arrive and leave?',
+        body: [
+          'Join us at ' + guide.place + ', from ' + site.words.minute.dates + '.',
+          resident ? travel.arrival.when + '. ' + travel.arrival.leave + '.' :
+            'Settle into your accommodation on Friday. Join us for pizza and drinks that evening. Please plan your return journey each night.',
+          canPlan?'We’ll share exact times before you travel.':'Please check any changes with Sophie or Joe.'
+        ],
+        action: ['onWeekend', 'See all four days'], keywords: 'dates time check-in check-out checkin checkout departure pizza schedule when starts'
+      },
+      {
+        id: 'ceremony', topic: 'weekend', title: 'When is the wedding?',
+        body: ['We’re getting married outdoors on Saturday 29 May in the afternoon. Stay for dinner and dancing that evening. Sunday is for the pool and a BBQ.'],
+        action: ['onWeekend', 'See the weekend'], keywords: 'ceremony reception schedule itinerary barbecue'
+      },
+      {
+        id: 'wear', topic: 'weekend', title: 'What should I wear each day?',
+        body: [], packing, action: ['onWear', 'Open the packing guide'],
+        keywords: 'dress code dresscode clothes outfits themes attire shoes weather grass heels tie sunshine pack bring pool party Friday Saturday Sunday'
+      },
+      {
+        id: 'reveals', topic: 'weekend', title: 'When will we hear more?',
+        body: [
+          ...calendar.rows(resident).map(([key,title])=>[plan(key),title])
+        ],
+        action: ['onReveals', 'See all reveals'], keywords: 'unlock dates release calendar album itinerary'
+      },
+      {
+        id: 'trailer', topic: 'weekend', title: 'When can we watch the weekend trailer?',
+        body: [
+          filmPlanned ? 'We’re planning to premiere the trailer here on ' + plan('film') + '. It’s a little taste of our four days in Tuscany.'
+            : 'We’ll share the weekend trailer here as soon as it’s ready.',
+          'The film you saw on your first visit is your invitation. To see it again, choose “' + site.words.home.watch + '”.'
+        ],
+        action: ['onReveals', 'Find the trailer date', 'film'], keywords: 'cinema premiere video movie film ticket popcorn'
+      },
+      {
+        id: 'photos', topic: 'weekend', title: 'When can we see the photos?',
+        body: ['We’ll share the album here after the weekend, once the photographs are ready.'],
+        action: ['onReveals','See the photo update','photos'], keywords: 'pictures photos gallery photographer photographs album'
+      },
+      {
+        id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
+        body: site.songsOpen(now())?['Each household can suggest one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
+          'Choose Songs to make your picks. You can change them until the end of 15 May, UK time.',
+          'We’ll put the playlists together, so we can’t promise every request will be played.']:
+          ['Requests closed on 15 May. Open Songs to see any requests you sent and save a picture of your list.'],
+        action:['onSongs',site.songsOpen(now())?'Choose songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
+      },
+      {
+        id: 'pass', topic: 'travel', title: 'Can I save my travel details offline?',
+        body:[canPlan?'From 21 May you can save your household’s travel pass from Arrival or the calendar. Download it before you set off and save it again if your plans change.':
+          'Open your travel pass to save a picture, a web page or a text copy on this phone.'],
+        action:now()>=calendar.dates.pass?['onPass','Open travel pass']:['onReveals','Find the travel pass','pass'],
+        keywords:'offline phone pass directions download internet signal wifi'
+      },
+      {
+        id: 'cost', topic: 'stay', title: resident ? (beforePayment?'How much is the villa and how do I pay?':'What does the villa contribution cover?') : 'Do I pay you anything if I stay nearby?',
+        body: resident ? [villa, 'That’s for Friday, Saturday and Sunday nights, with breakfast on Monday.']
+          : ['You don’t owe us anything. ' + away],
+        action:['onStay','View your stay'], keywords: 'bed share payment due accommodation money cost price bank transfer pay villa deposit per room each pounds 150'
+      },
+      {
+        id: 'meals', topic: 'stay', title: resident ? 'What if I book my own place?' : 'What does a stay at La Conca include?',
+        body: resident ? [away, 'There’s nothing to pay us if you stay nearby.'] : [villa, 'Breakfast at La Conca is for guests staying at the villa.'],
+        keywords: 'bedrooms breakfast included accommodation off-site offsite three nights villa cost price'
+      },
+      {
+        id: 'gifts', topic: 'stay', title: 'Is there a gift list?',
+        body: ['No gifts expected, honestly. If you’d like to contribute to our honeymoon, we’d really appreciate it.'],
+        keywords: 'presents registry gifts'
+      },
+      {
+        id: 'confirm', topic: 'travel', title: canPlan ? (journey?.sent?'Have you received our travel plan?':'How do I confirm my travel?'):'Where are the arrival details?',
+        body: canPlan ? [journeyTip, 'Look for Travel shared on the home screen. Choosing a travel preference alone doesn’t send your route or dates.'] :
+          ['Open Arrival for the latest details and your travel pass. If your plans change during the weekend, message Sophie or Joe directly.'],
+        action: journeyAction,
+        keywords: 'confirm send share journey planner trip travelling separately driving train flight flights dates arrival ticket booking booked phone receipt'
+      },
+      ...(canPlan ? [{
+        id: 'later', topic:'travel', title:'What if I haven’t booked yet?',
+        body:['Come back once you know how and when you’re getting here. You can still explore the rest of the weekend.',
+          'Please arrange your own journey. Sharing a plan here doesn’t book anything.'],
+        action:['onTravel','See arrival details'],keywords:'wait later not booked yet transport dates route unknown tickets'
+      }] : []),
+      ...(canPlan && multiple ? [{
+        id:'separate',topic:'travel',title:'Can we travel separately?',
+        body:journey?.state==='separate'?[journey.help]:['Yes. Share the first plan, then choose “Someone travelling separately?” on that ticket. Pick who’s taking a different route and share their plan too.',
+          'Use the device you shared the first ticket from. Everyone else stays on that first plan.'],
+        action:journeyAction,keywords:'two flights airports separately separate arrival different days partner another ticket'
+      }] : []),
+      {
+        id:'rooms',topic:'stay',title:resident?(assigned?'Where is our room?':'When will we know our room?'):'Can we join everyone at the villa?',
+        body:resident ? [calendar.roomNote(now(),assigned),'Choose Your invitation, then Your stay to check the details.'] :
+        ['Yes, please join us for pizza, the wedding and the BBQ. We’re covering food and drinks at all three. Please arrange your own accommodation, breakfasts, other lunches and travel back each evening.'],
+        action:assigned?['onRoom','See your room']:resident?['onStay','View your stay']:['onWeekend','See all four days'],keywords:'villa room find who allocation beds assigned stay onsite offsite hotel nearby'
+      },
+      {
+        id: 'travel', topic: 'travel', title: 'Is transport arranged?',
+        body: [travel.arrival.travel + '.', canPlan?'Please let us know once you’ve made your plans. Sharing a journey here doesn’t book transport.':ask],
+        action: ['onTravel', 'See travel details'], keywords: 'transfer minibus shuttle flights train lift taxi bus airport hire car'
+      },
+      {
+        id: 'entrance', topic: 'travel', title: 'Which entrance should I use?',
+        body: ['La Conca is near Sansepolcro in Tuscany. A postal address alone may take you to the wrong part of the estate.',
+          'If you’re unsure which entrance to use, message Sophie or Joe before making the last turn.'],
+        action: ['onTravel', 'See travel details'], keywords: 'map venue postcode pin directions address villa parking driving route gate am lost find location'
+      },
+      {
+        id: 'access', topic: 'travel', title: 'Can we talk about access?',
+        body: [travel.arrival.access + '.', 'We can talk through what you’ll need before you make plans.'],
+        action: edit ? ['onAccess', 'Ask us to get in touch'] : null, keywords: 'mobility wheelchair accessibility step free paths facilities stairs support'
+      },
+      {
+        id: 'reply', topic: 'reply', title: 'Can I change my reply?',
+        body: [edit ? 'Please reply for everyone on your invitation by ' + deadline + '. You can update your reply here until then. After that, message us directly.' :
+          'The reply deadline was ' + deadline + '. ' + ask],
+        action: edit, keywords: 'rsvp deadline attendance name edit change accommodation'
+      },
+      {
+        id: 'menu', topic: 'weekend', title: 'What will we be eating?',
+        body: ['Pizza and drinks on Friday evening, the wedding meal on Saturday and a BBQ by the pool on Sunday.',menu,
+          edit?'Please add any allergies to your RSVP now, even if you’re waiting for the menu.':
+            'Please message us directly if anyone’s dietary needs have changed.'],
+        action:['onReveals','Find the menu date','menu'], keywords:'menu food drinks meals wine out vegetarian vegan barbecue bbq pizza catering'
+      },
+      {
+        id: 'food', topic: 'reply', title: 'How do I tell you about an allergy?',
+        body: [edit ? 'Add allergies and dietary needs to the reply for each person coming. If someone has none, please say so for them too.' :
+          'If anyone’s dietary needs have changed, please message us directly so we can check the details with you.'],
+        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved dietary answers'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
+      },
+      {
+        id: 'plus-one', topic: 'reply', title: 'Can I bring someone else?',
+        body: [advice.bring.a[0] + '. Please ask us directly before making arrangements.'],
+        keywords: 'extra guest plus one partner plus-one'
+      },
+      {
+        id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
+        body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. Check your junk folder if you can’t see it.',
+          'Any login looks after everyone named on your invitation. To give someone else in your household their own, open Your invitation on the home screen and choose Add another email. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+        keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
+      },
+      {
+        id: 'saved', topic: 'reply', title: 'Where can I check what we’ve sent?',
+        body: ['Open Your invitation and choose View saved RSVP. You can check attendance, food and where you’re staying without changing anything.',
+          edit ? 'To make a change, choose Edit RSVP and save your answers on the last page.' : 'If something has changed, please message us directly.'],
+        action:['onSaved','View saved RSVP'],keywords:'confirmation receipt confirmed submitted saved answers food allergy change update edit rsvp'
+      },
+      {
+        id: 'contact', topic: 'reply', title: during?'What if I’m running late?':'How do I get in touch?',
+        body: during?[root.sjVisit.delay]:over?[ask]:[ask,root.sjVisit.delay],
+        keywords: 'contact phone email help ask questions flight delay delayed missed train cancelled late running im tell let know'
+      }
+    ];
+  }
+
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    el.className = 'faq-' + cls;
+    if (tag === 'button') el.type = 'button';
+    if (text) el.textContent = text;
+    return el;
+  };
+  const normalise = value => value.toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f’']/g, '').replace(/£\s*(?=\d)/g, '')
+    .replace(/\+\s*1\b|\bplus\s*1\b/g,'plus one').replace(/\br[. ]*s[. ]*v[. ]*p\b/g,'rsvp').replace(/\bwi[- ]fi\b/g,'wifi')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+  let current;
+
+  function close() {
+    if (current) current();
+  }
+
+  function open(options = {}) {
+    if (current) close();
+    const first = document.getElementById('first');
+    const trigger = options.trigger || document.activeElement;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'sj-faq';
+    dialog.setAttribute('aria-labelledby', 'sj-faq-heading');
+    const header = make('header', 'header');
+    const heading = make('h2', 'heading', 'Your questions');
+    heading.id = 'sj-faq-heading';
+    const back = make('button', 'close', 'Close');
+    header.append(heading, back);
+
+    const filters = make('div', 'filters');
+    const field = make('div', 'field');
+    const search = make('input', 'search');
+    search.type = 'search';
+    search.placeholder = 'Search all questions';
+    search.setAttribute('aria-label', 'Search questions and answers');
+    search.autocomplete = 'off';
+    const clear = make('button','clear','Clear');
+    clear.type='button';
+    clear.setAttribute('aria-label','Clear search');
+    clear.hidden=true;
+    clear.addEventListener('click',()=>{search.value='';filter();search.focus();});
+    field.append(search,clear);
+    filters.append(field);
+    const count = make('p', 'status');
+    count.setAttribute('role', 'status');
+    const content = make('div', 'body');
+    const choices = make('div','choices');
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','Browse by topic');
+    const quick = ['cost','confirm','saved','dates'];
+    const names = {weekend:'Weekend',stay:'Stay',travel:'Travel',reply:'RSVP'};
+    let selected = 'quick';
+    function select(value) {
+      selected=value;
+      search.value='';
+      filter();
+    }
+    for (const [key] of topics) {
+      const choose = make('button','topic');
+      choose.dataset.filter=key;
+      choose.append(options.ink(key),make('span','label',names[key]));
+      choose.addEventListener('click',()=>select(selected===key?'quick':key));
+      choices.append(choose);
+    }
+    if(trigger?.closest('[data-still]'))dialog.setAttribute('data-still','');
+    const bar=make('div','bar');
+    const headingText=make('p','caption');
+    const all=make('button','all');
+    all.addEventListener('click',()=>select(selected==='all'?'quick':'all'));
+    bar.append(headingText,all);
+    content.append(choices,bar);
+    const groups = new Map();
+    for (const [value, title] of topics) {
+      const group = make('section', 'group');
+      group.dataset.topic = value;
+      group.append(make('h3', 'category', title));
+      groups.set(value, group);
+      content.append(group);
+    }
+    const reset = make('button', 'reset', 'Show all questions');
+    const noMatch = make('div', 'empty');
+    noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic.'), reset);
+    const footer = make('p', 'footer', 'Something else on your mind? Message Sophie or Joe directly.');
+    content.append(noMatch, footer);
+    dialog.append(header, filters, count, content);
+
+    function dismiss() {
+      if (current !== dismiss) return;
+      current = null;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    }
+
+    function entry(item) {
+      const row = make('details', 'row');
+      row.dataset.faq = item.id;
+      const title = make('summary', 'question', item.title);
+      const answer = make('div', 'answer');
+      for (const line of item.packing || item.body) {
+        const p = make('p', 'line');
+        if (Array.isArray(line)) p.append(make('strong', 'date', line[0]), document.createTextNode(' ' + line[1]));
+        else p.textContent = line;
+        answer.append(p);
+      }
+      if (item.action && typeof options[item.action[0]] === 'function') {
+        const [name, label, target] = item.action;
+        const button = make('button', 'action', label);
+        button.dataset.faqAction = name;
+        button.addEventListener('click', () => {
+          dismiss();
+          options[name](target);
+        });
+        answer.append(button);
+      }
+      row.append(title, answer);
+      groups.get(item.topic).append(row);
+      row.addEventListener('toggle', () => {
+        if (!row.open || !dialog.open || row.hidden) return;
+        const viewport = content.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        if (box.bottom > viewport.bottom || box.top < viewport.top) {
+          content.scrollTop += box.top - viewport.top - 4;
+        }
+      });
+      const copy = Array.from(answer.querySelectorAll('p'), p => p.textContent).join(' ');
+      const index = normalise([item.title, item.topic, item.keywords, copy].join(' '));
+      return { row, id:item.id, topic: item.topic, index };
+    }
+
+    let data = questions(options), entries = data.map(entry);
+    dismiss.refresh = () => {
+      const updated = questions(options);
+      if (JSON.stringify(updated) === JSON.stringify(data)) return;
+      const focused = document.activeElement?.closest('[data-faq]')?.dataset.faq;
+      const open = new Set(entries.filter(({row}) => row.open).map(({id}) => id));
+      const top = content.scrollTop;
+      for (const item of entries) item.row.remove();
+      data = updated;
+      entries = data.map(entry);
+      filter();
+      for (const item of entries) {
+        if (!item.row.hidden && open.has(item.id)) item.row.open = true;
+      }
+      if (focused) {
+        const item = entries.find(({id,row}) => id === focused && !row.hidden);
+        (item?.row.querySelector('summary') || back).focus({ preventScroll:true });
+      }
+      content.scrollTop = top;
+    };
+    function filter() {
+      const time=options.now();
+      const {today,end,dates}=root.sjCalendar;
+      if(time>=end)quick.splice(0,4,'music','reveals','saved','contact');
+      else if(today(time))quick.splice(0,4,'pass','wear',options.resident?'rooms':'entrance','contact');
+      else if(time>=dates.pass)quick.splice(0,4,'pass','confirm',options.resident?'rooms':'entrance','wear');
+      else if(time>=dates.room)quick.splice(0,4,options.resident?'rooms':'entrance','confirm','menu','wear');
+      else quick.splice(0,4,'cost','confirm','saved','dates');
+      clear.hidden=!search.value;
+      const tokens = normalise(search.value).split(' ').filter(Boolean);
+      const terms = tokens.filter(word => !/^(a|an|the|i|we|our|do|does|can|is|are|my|to|for|it|will|should|in|of|on|with|at|us|and|have|be|you|your|there|much|how|what|whats|when|where)$/.test(word));
+      const words = terms.length ? terms : tokens;
+      const searching=words.length>0;
+      choices.hidden=searching;
+      all.hidden=searching;
+      for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.filter===selected));
+      content.toggleAttribute('data-grouped',!searching && selected==='all');
+      let matches = 0;
+      for (const item of entries) {
+        const included = searching ? words.every(word => item.index.includes(word)) :
+          selected==='quick' ? quick.includes(item.id) : (selected==='all' || selected===item.topic);
+        item.row.hidden = !included;
+        if (!included) item.row.open = false;
+        if (included) matches++;
+      }
+      for (const group of groups.values()) group.hidden = !group.querySelector('details:not([hidden])');
+      noMatch.hidden = matches > 0;
+      count.textContent = matches + (matches === 1 ? ' question' : ' questions');
+      headingText.textContent=searching||selected==='all'?count.textContent:selected==='quick'?'At a glance':names[selected];
+      all.textContent=selected==='all'?'Back to highlights':'All '+entries.length+' questions';
+      content.scrollTop = 0;
+    }
+
+    search.addEventListener('input', filter);
+    reset.addEventListener('click', () => {
+      search.value = '';
+      selected='all';
+      filter();
+      search.focus();
+    });
+    back.addEventListener('click', dismiss);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+    dialog.addEventListener('close', dismiss);
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        event.preventDefault();
+        dismiss();
+      }
+    });
+    filter();
+    first.append(dialog);
+    current = dismiss;
+    dialog.showModal();
+    back.focus({ preventScroll: true });
+    return dismiss;
+  }
+  root.sjFAQ = { open, close, refresh: () => current?.refresh() };
+})(window);

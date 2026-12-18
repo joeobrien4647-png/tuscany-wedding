@@ -1,0 +1,86 @@
+#first .fc-stay.stay-card{
+  --paper:#fff4de;--bottle:#163e35;
+  padding:0;justify-content:flex-start;overflow:hidden;animation:none;
+  background:radial-gradient(ellipse at 50% 10%,#22333c 0%,#101924 48%,var(--night) 86%)
+}
+#first .stay-card>.fc-bg{display:none}
+#first .stay-card>.fc-inner{
+  margin:0 auto;max-width:570px;height:100%;min-height:0;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr);gap:6px;
+  padding:calc(var(--top) + 22px) max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))
+}
+#first .stay-card .fm-kicker{font-size:12px;line-height:1.3;letter-spacing:.19em;padding-right:48px}
+#first .stay-card .fc-t{
+  margin:0;padding:0 42px 12px 0;font:500 clamp(27px,7.4vw,41px)/1.1 var(--display);letter-spacing:-.035em
+}
+#first .stay-card .fc-body{
+  display:flex;flex-direction:column;align-items:stretch;min-height:0;gap:10px;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  padding:0 4px calc(var(--bottom) + 18px);margin-inline:-4px;scrollbar-width:thin;scroll-padding:8px
+}
+#first .stay-card .fc-body>*{flex:none}
+#first .stay-book{
+  color:var(--bottle);background:var(--paper);border-radius:14px;overflow:hidden;
+  font:400 17px/1.35 var(--ui);overflow-wrap:anywhere
+}
+#first .stay-landscape{
+  display:flex;position:relative;isolation:isolate;align-items:flex-end;
+  height:clamp(98px,20vh,217px);background:linear-gradient(148deg,#466251,#152a30);
+  color:#fff7e6;padding:15px 21px
+}
+#first .stay-photo,#first .stay-landscape::after{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+#first .stay-photo{object-fit:cover;object-position:center 55%}
+#first .stay-landscape::after{content:'';background:linear-gradient(180deg,#0419180a 15%,#04191840 50%,#001412f2)}
+#first .stay-date{font:500 16px/1.3 var(--ui);letter-spacing:.065em}
+#first .stay-badge{
+  position:absolute;right:19px;bottom:-21px;display:grid;place-items:center;
+  width:64px;height:64px;border-radius:50%;color:#f3da9c;
+  background:var(--bottle);border:4px solid var(--paper);box-shadow:inset 0 0 0 1px #f0d7a98c
+}
+#first .stay-badge svg{width:69%;height:69%}
+/* Keep the receipt opaque throughout. Only the key or case moves. */
+@media(prefers-reduced-motion:no-preference){
+  #first:has(.fh-inner:not([data-still])) .stay-badge svg{animation:stay-stamp .72s ease-out both}
+}
+@keyframes stay-stamp{
+  from{transform:scale(.72) rotate(-16deg)}
+  58%{transform:scale(1.06) rotate(4deg)}
+  to{transform:none}
+}
+#first .stay-details{padding:17px 21px 13px}
+#first .stay-nights{padding-right:57px;margin-bottom:4px;color:#79512a;font-weight:500;font-size:15px}
+#first .stay-amount{font:600 clamp(26px,6.9vw,33px)/1.15 var(--display);letter-spacing:-.03em;text-wrap:balance}
+#first .stay-includes,#first .stay-payment{margin-top:8px}
+#first .stay-payment{color:#4a5545}
+#first .stay-room{border-top:1px dashed #976c3e8c;margin-top:16px;padding-top:11px}
+#first .stay-room h3{font-weight:600;font-size:18px}
+#first .stay-room-note{margin-top:3px}
+#first .stay-card .fc-body button{
+  min-height:46px;max-width:100%;font:500 16px/1.25 var(--ui);
+  text-decoration:underline;text-underline-offset:4px;color:var(--bottle);padding:6px 1px;text-align:left
+}
+#first .stay-card .fc-body .stay-assigned{margin-right:19px}
+#first .stay-card .fc-body .stay-change{
+  color:var(--gold-hi);text-align:center;align-self:center;padding:9px 13px
+}
+#first .stay-card .fc-body button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#first .stay-card .fc-body .stay-closed{
+  padding:0 5px;font:400 16px/1.38 var(--ui);color:var(--mist);text-align:center;text-wrap:balance
+}
+@media(max-width:380px),(max-height:710px){
+  #first .stay-card>.fc-inner{gap:4px;padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
+  #first .stay-card .fc-t{font-size:27px;padding-bottom:8px}
+  #first .stay-landscape{padding:10px 15px;height:clamp(78px,14vh,120px)}
+  #first .stay-landscape::after{background:linear-gradient(180deg,#0419180a 18%,#0419189e 50%,#001412f2)}
+  #first .stay-details{padding:11px 15px 7px}
+  #first .stay-book{font-size:16px}
+  #first .stay-room{margin-top:11px;padding-top:8px}
+  #first .stay-badge{width:55px;height:55px;bottom:-18px;right:12px}
+}
+@media (max-height:460px){
+  #first .stay-card>.fc-inner{padding-top:calc(var(--top) + 9px);gap:0}
+  #first .stay-card .fc-t{font-size:23px;padding-bottom:6px}
+  #first .stay-card .fm-kicker{font-size:11px}
+  #first .stay-landscape{height:64px}
+  #first .stay-card>.fc-close{top:calc(var(--top) + 6px)}
+}

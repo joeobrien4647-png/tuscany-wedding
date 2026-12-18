@@ -1,0 +1,126 @@
+/* Letterpress timeline. All type and colour come from the invitation. */
+#first .srj-teaser {
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  inline-size:100%;
+  min-height:52px;
+  padding:6px 2px;
+  border-block:1px solid var(--line-gold);
+  text-align:left;
+  touch-action:manipulation;
+  overflow-wrap:anywhere;
+  background:linear-gradient(90deg,transparent,rgba(220,183,109,.045),transparent);
+}
+#first .srj-ticket {display:block;width:100%;line-height:0;color:#793827}
+#first .srj-ticket svg {display:block;width:100%;height:auto}
+#first .srj-row[data-reveal="film"] .srj-title {color:var(--gold-hi)}
+#first .srj-envelope {display:block; width:100%; color:var(--gold-hi); line-height:0}
+#first .srj-envelope svg {display:block; width:100%; height:auto}
+#first .srj-info {display:grid;gap:2px;min-width:0}
+#first .srj-kicker {display:block;font:500 10px/1.25 var(--ui);letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+#first .srj-caption {font:500 15px/1.2 var(--ui);color:var(--ink);font-variant-numeric:lining-nums}
+#first .srj-more {font:500 13px/1.2 var(--ui);color:var(--gold-hi);text-decoration:underline;text-decoration-color:var(--line-gold);text-underline-offset:4px}
+#first .srj-teaser:hover .srj-more {text-decoration-color:currentColor}
+/* The whole timetable opens one dialog. Its dates are not separate links. */
+#first .srj-teaser.srj-schedule {
+  grid-template-columns:minmax(0,1fr);
+  gap:6px;
+  padding:6px 0;
+  font-variant-numeric:lining-nums;
+}
+#first .srj-schedule-head, #first .srj-after {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+#first .srj-dates {display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr) minmax(0,1.22fr);row-gap:8px}
+#first .srj-dates:has(.srj-stop:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+#first .srj-dates:has(.srj-stop:nth-child(4)) .srj-stop:nth-child(3) {border-left:none}
+#first .srj-stop {display:grid;align-content:start;gap:2px;text-align:center}
+#first .srj-stop + .srj-stop {border-left:1px solid var(--line-gold)}
+#first .srj-date {font:500 19px/1.14 var(--display);color:var(--gold-hi)}
+#first .srj-date.srj-ready {color:var(--ink);font-style:italic}
+#first .srj-event {font:500 14px/1.2 var(--ui);color:var(--ink)}
+#first .srj-after {font:400 13px/1.2 var(--ui);color:var(--ink-soft)}
+#first .srj-after::before {content:"";height:1px;flex:1;background:var(--line-gold)}
+#first .srj-wedding {order:-1}
+#first .srj-dialog {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(446px,calc(100vw - 28px));
+  max-width:100%;
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - var(--top) - var(--bottom) - 36px);
+  padding:0;
+  border:1px solid var(--line-gold);
+  border-radius:4px;
+  background:radial-gradient(ellipse at 0 0,#262637,transparent 62%),linear-gradient(140deg,var(--night-2),var(--night));
+  color:var(--ink);
+  box-shadow:0 28px 90px rgba(0,0,0,.6);
+  overflow:hidden;
+  overscroll-behavior:contain;
+  z-index:160;
+}
+#first .srj-dialog[open] {display:flex;flex-direction:column}
+#first .srj-dialog::backdrop {background:rgba(4,6,12,.82);backdrop-filter:blur(4px)}
+#first .srj-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-shrink:0;
+  gap:10px;
+  margin-inline:clamp(16px,5vw,26px);
+  padding:18px 0 14px;
+  border-bottom:1px solid var(--line-gold);
+}
+#first .srj-heading {margin:0;font:400 clamp(25px,7.7vw,37px)/1.12 var(--display);letter-spacing:-.035em;color:var(--ink)}
+#first .srj-close {min-height:44px;min-width:44px;text-align:center;font:500 14px/1.2 var(--ui);color:var(--gold-hi);text-decoration:underline;text-underline-offset:4px}
+#first .srj-list {
+  list-style:none;
+  margin:0;
+  padding:0 clamp(16px,5vw,26px) 6px;
+  overflow-y:auto;
+  min-height:0;
+  overscroll-behavior:contain;
+  scrollbar-color:var(--line-gold) transparent;
+  scrollbar-width:thin;
+}
+#first .srj-list:focus-visible {outline:2px solid var(--gold-hi);outline-offset:-3px}
+#first .srj-row {
+  display:grid;
+  grid-template-columns:clamp(41px,14vw,58px) minmax(0,1fr);
+  gap:clamp(13px,4.6vw,22px);
+  align-items:center;
+  padding:clamp(15px,2.5vh,22px) 0;
+  list-style:none;
+  border-bottom:1px solid var(--line);
+  overflow-wrap:anywhere;
+}
+#first .srj-row:last-child {border-bottom:0}
+#first .srj-stamp {display:grid;gap:3px;justify-items:center}
+#first .srj-number {font:italic 400 23px/1.08 var(--display);color:var(--gold);font-variant-numeric:lining-nums}
+#first .srj-title {font:500 clamp(22px,6.6vw,27px)/1.12 var(--display);letter-spacing:-.02em;color:var(--ink);margin:4px 0 6px}
+#first .srj-copy {font:400 15px/1.36 var(--ui);color:var(--ink-soft)}
+#first .srj-room {display:block;padding:8px 18px;min-height:44px;margin-top:10px;color:var(--on-gold);background:var(--gold-hi);border-radius:24px;font:500 15px/1.2 var(--ui)}
+@media (max-width:374px),(max-height:650px) {
+  #first .srj-teaser {min-height:48px;padding-block:5px;grid-template-columns:25px minmax(0,1fr) auto;gap:6px}
+  #first .srj-teaser .srj-kicker {font-size:9px;letter-spacing:.07em}
+  #first .srj-caption {font-size:14px}
+  #first .srj-more {font-size:12px}
+  #first .srj-copy {font-size:14px}
+  #first .srj-head {padding:9px 0}
+  #first .srj-list .srj-row {padding-block:7px}
+  #first .srj-row .srj-title {font-size:21px;margin:2px 0 3px}
+  #first .srj-row .srj-copy {line-height:1.3}
+  #first .srj-teaser.srj-schedule {gap:5px;padding-block:5px}
+  #first .srj-stop {gap:1px}
+  #first .srj-event {font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #first .srj-dialog[open] {animation:srj-arrive .24s var(--ease) both}
+  @keyframes srj-arrive {from {opacity:.2;transform:translateY(9px)} to {opacity:1;transform:none}}
+}

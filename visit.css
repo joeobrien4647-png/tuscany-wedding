@@ -1,0 +1,148 @@
+/* Estate, travel pass and live day share a frame with the invitation's guest guides. */
+#first dialog.sj-visit {
+  --pad:clamp(16px,4.8vw,28px);
+  position:fixed;
+  inset:0;
+  width:min(552px,calc(100vw - 26px));
+  max-width:none;
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - var(--top) - var(--bottom) - 32px);
+  padding:0;
+  margin:auto;
+  overflow:hidden;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  border:1px solid var(--line-gold);
+  border-radius:7px;
+  color:var(--ink);
+  font:400 16px/1.43 var(--ui);
+  background:radial-gradient(ellipse at top left,#21314a,transparent 58%),linear-gradient(145deg,#162234,#0c1320 82%);
+  box-shadow:0 20px 64px #02081399;
+}
+#first .sj-visit[open] {display:flex;flex-direction:column}
+#first .sj-visit::backdrop {background:#040913ca;backdrop-filter:blur(5px)}
+#first .visit-head, #first .visit-actions, #first .visit-nav, #first .visit-save {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+#first .visit-head, #first .visit-actions {
+  flex:none;
+  margin-inline:var(--pad);
+  padding-block:12px;
+}
+#first .visit-head {border-bottom:1px solid var(--line-gold)}
+#first .visit-heading {font:italic 500 clamp(27px,8vw,43px)/1.12 var(--display);letter-spacing:-.035em;text-wrap:balance}
+#first .sj-visit button, #first .sj-visit a {
+  min-width:44px;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--gold-hi);
+  font:500 15px/1.25 var(--ui);
+  text-align:center;
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-color:var(--line-gold);
+  touch-action:manipulation;
+}
+#first .sj-visit button:hover, #first .sj-visit a:hover {text-decoration-color:currentColor}
+#first .visit-actions {border-top:1px solid var(--line-gold);padding-block:6px}
+#first .visit-body {
+  min-height:0;
+  overflow:auto;
+  padding:var(--pad);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line-gold) transparent;
+}
+#first .visit-body:focus-visible {outline:2px solid var(--gold-hi);outline-offset:-3px}
+#first .visit-figure {margin:0}
+#first .visit-frame {
+  position:relative;
+  display:grid;
+  place-items:center;
+  height:clamp(130px,29vh,322px);
+  height:clamp(130px,29dvh,322px);
+  overflow:hidden;
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  background:radial-gradient(ellipse at 78% 10%,#455047,transparent 77%),#19312f;
+  border-radius:5px;
+}
+#first .visit-photo {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+#first .visit-photo:not([data-ready]) {opacity:0}
+#first .visit-missing {text-align:center;padding:16px;font:italic 500 20px/1.24 var(--display);color:var(--ink)}
+#first .visit-strip {
+  position:absolute;inset:auto 0 0;display:flex;gap:6px;padding:28px 14px 12px;
+  background:linear-gradient(transparent,#040e1d99);pointer-events:none;
+}
+#first .visit-segment {height:3px;flex:1;border-radius:2px;background:#fff9e275}
+#first .visit-segment[data-current] {background:#ffe4a8;box-shadow:0 0 8px #f1c15f9e;flex:1.8}
+@media (prefers-reduced-motion:no-preference) {
+  #first .sj-visit:not([data-still]) .visit-photo[data-ready] {animation:visit-develop .25s ease-out}
+  @keyframes visit-develop {from {opacity:0}to {opacity:1}}
+}
+#first .visit-caption {padding-block:15px 4px}
+#first .visit-feature {font:500 clamp(26px,7vw,36px)/1.12 var(--display);letter-spacing:-.027em;margin:0 0 8px;text-wrap:balance}
+#first .visit-copy {line-height:1.42;color:var(--ink)}
+#first .visit-copy + .visit-copy {margin-top:5px}
+#first .visit-nav {margin-top:8px;gap:6px}
+#first .visit-nav .visit-number {white-space:nowrap}
+#first .visit-nav button {min-width:84px;border:1px solid var(--line-gold);border-radius:24px;padding-inline:12px;text-decoration:none}
+#first .visit-number {color:var(--ink-soft);font-size:14px;font-variant-numeric:tabular-nums}
+#first .visit-label, #first .visit-entry-name {display:block;color:var(--gold-hi);font:500 13px/1.35 var(--ui);margin:0 0 6px}
+#first .visit-label {letter-spacing:.11em;text-transform:uppercase;font-size:12px}
+#first .visit-note {margin:14px 0 0;font:400 15px/1.38 var(--ui);color:var(--ink-soft)}
+#first .visit-ticket {border-top:1px dashed var(--line-gold);margin-top:16px;padding:18px 0}
+#first .visit-entry {border-top:1px solid var(--line);padding:14px 0}
+#first .visit-entry:last-child {padding-bottom:0}
+#first .visit-entry-name {font-size:16px}
+#first .visit-privacy {margin:0 0 13px;color:var(--ink)}
+#first .visit-save {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#first .visit-formats {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#first .visit-full {font:500 14px/1.2 var(--ui);color:var(--ink-soft)}
+#first .sj-visit .visit-picture {
+  min-height:50px;
+  padding:12px;
+  border-radius:5px;
+  background:linear-gradient(110deg,#f5d99e,#f9e3b7);
+  color:#141e2c;
+  text-decoration:none;
+  font-size:17px;
+}
+#first .visit-picture[aria-busy] {opacity:.8;cursor:progress}
+#first .visit-save:empty, #first .visit-preview[hidden] {display:none}
+#first .visit-view {min-height:44px;color:var(--gold-hi);line-height:1.4;padding-block:12px;cursor:pointer}
+#first .visit-image {display:block;width:100%;border-radius:5px}
+#first .visit-save + .visit-note {margin-top:4px}
+#first .visit-clock {color:var(--ink-soft);margin-bottom:19px;font:400 16px/1.2 var(--ui);font-variant-numeric:tabular-nums}
+#first .visit-parts {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:8px 16px;
+  border-block:1px solid var(--line-gold);
+  margin:15px 0;
+  padding:14px 0;
+}
+#first .visit-when {font-weight:500;color:var(--gold-hi)}
+#first .visit-what {margin:0}
+#first .visit-tomorrow {border-top:1px solid var(--line-gold);margin-top:16px}
+#first .visit-peek {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;
+  font:500 17px/1.3 var(--ui);padding-block:12px;color:var(--gold-hi);cursor:pointer;list-style:none;
+}
+#first .visit-peek::-webkit-details-marker{display:none}
+#first .visit-peek:after{content:'+';font:400 24px/1 var(--ui)}
+#first .visit-tomorrow[open] .visit-peek:after{content:'−'}
+#first .sj-visit summary:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+#first .visit-tomorrow .visit-parts{margin-top:8px}
+#first .visit-tomorrow .visit-label{color:var(--ink-soft)}
+@media(max-height:650px){
+  #first .visit-head {padding-block:7px}
+  #first .visit-actions {padding-block:3px}
+  #first .visit-body {padding-block:13px}
+  #first .visit-caption {padding-top:11px}
+}

@@ -1,0 +1,64 @@
+/* A first picture and a working way through, even before the full guest guide is available. */
+html.first-on,html.first-on body{background:#0d1c2b;margin:0}
+html.first-on body>#sj-cinema.gp-player,html.first-on body>#sj-finale[aria-hidden]{display:block;position:fixed;inset:0;z-index:1002}
+/* Leave the signature visible until the film paints its own first frame. */
+#sj-cinema{background:transparent}
+#sj-cinema.is-playing{background:#13232a}
+#sj-cinema .gp-film{display:block;width:100%;height:100%;opacity:0;border:0;pointer-events:none}
+#sj-cinema.is-playing .gp-film{opacity:1;pointer-events:auto}
+#sj-cinema .gp-emergency{visibility:hidden;position:absolute;bottom:calc(1rem + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:48px;padding:10px 22px;border-radius:28px;border:1px solid #f4d29777;color:#fff9ef;background:#0d1c2bf2;font:500 16px/1.3 Jost,system-ui,sans-serif;max-width:calc(100% - 24px);width:max-content;text-wrap:balance;cursor:pointer}
+#sj-cinema.is-slow .gp-emergency:not([hidden]){visibility:visible}
+#sj-cinema .gp-emergency:focus-visible{outline:3px solid #f4d297;outline-offset:3px}
+#sj-finale{pointer-events:none;background:#0d1c2b url('/images/trailer/night.webp') center / cover;animation:leave-picture .68s ease-out .08s both}
+@keyframes leave-picture{to{opacity:0}}
+@font-face{
+  font-family:'Invitation fallback';src:local('Georgia Italic'),local('Times New Roman Italic'),local('Times Italic');
+  size-adjust:65%;
+}
+#first .sj-loading{
+  height:100%;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:center;
+  gap:10px;padding:calc(20px + var(--top)) max(16px,5vw) calc(20px + var(--bottom));
+  overflow:auto;color:#fff6e3;text-align:center;font:400 16px/1.38 var(--ui);
+  background:radial-gradient(ellipse at 48% -20%,#365748,transparent 62%),linear-gradient(165deg,#123d3a,#071926 90%);
+}
+#first .sj-loading>*{flex:none}
+#first .sj-hills{width:min(72vw,320px);height:auto;color:var(--gold-hi)}
+#first .sj-lit{stroke:#fff2bf;stroke-width:3.4}
+#first .sj-loading strong{
+  max-width:100%;font:400 clamp(48px,17.8vw,96px)/.97 'Italianno','Invitation fallback',Georgia,serif;
+  color:#fff0cb;margin-top:4px;text-wrap:balance;
+}
+#first .sj-place{font:500 clamp(14px,3.9vw,18px)/1.4 var(--ui);color:var(--gold-hi);letter-spacing:.02em;text-wrap:balance}
+#first .gp-dates{display:inline-block;margin-left:.3em;padding-left:.62em;border-left:1px solid #f1d59f99;white-space:nowrap}
+#first #opening-status{margin-top:12px;max-width:34ch;text-wrap:balance}
+#first .sj-loading a{
+  min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:10px 26px;
+  border:1px solid var(--line-gold);border-radius:30px;color:var(--gold-hi);text-decoration:none;
+}
+#first .sj-loading .is-needed{background:var(--gold-hi);color:var(--on-gold);font-weight:500}
+#first #opening-retry:not(.is-needed){animation:retry-later 0s 9s both}
+#first[inert] #opening-retry:not(.is-needed){visibility:hidden;animation:none}
+@keyframes retry-later{from{visibility:hidden}to{visibility:visible}}
+@media(prefers-reduced-motion:no-preference){
+  #first .sj-sun{animation:sj-dawn .88s ease-out both}
+  #first .sj-lit{animation:sj-windows 1.2s .1s ease-out 2}
+  @keyframes sj-dawn{from{opacity:.45;transform:translateY(5px)}}
+  @keyframes sj-windows{45%{filter:drop-shadow(0 0 4px #ffbb56);stroke:#fff}}
+}
+@media(prefers-reduced-motion:reduce){#sj-finale{display:none!important}}
+/* Landed: the film's last shot stays behind the sign-in card, which sits above it (cinema.js). */
+#sj-cinema.is-landed{pointer-events:none;background:#0d1c2b}
+#sj-cinema.is-landed .gp-film{pointer-events:none;transition:transform .45s ease-in-out}
+html.sj-landed #first{z-index:1003;background:transparent}
+@media(prefers-reduced-motion:reduce){#sj-cinema.is-landed .gp-film{transition:none}}
+@media(max-height:460px){
+  #first .sj-loading{gap:5px;padding-block:calc(8px + var(--top)) calc(12px + var(--bottom))}
+  #first .sj-hills{width:156px}
+  #first .sj-loading strong{font-size:48px;margin:0}
+  #first #opening-status{margin-top:1px;font-size:15px}
+  #first .sj-place{font-size:14px}
+}
+@media(max-height:275px){
+  #first .sj-hills{display:none}
+  #first[inert] .sj-loading{padding-bottom:calc(32px + var(--bottom))}
+}

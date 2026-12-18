@@ -1,0 +1,1 @@
+window.sjWeb={"databaseURL": "https://tuscany-wedding-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "tuscany-wedding", "authDomain": "tuscany-wedding.firebaseapp.com", "apiKey": "AIzaSyAbEpCIPFFqiuElH0DK1dkkl7JBbNyZTc8", "appId": "1:215551026806:web:c3520487c4ff794fe0e157"};

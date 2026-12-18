@@ -1,0 +1,179 @@
+#first .fc-travel.arrival-card{background:var(--night);--arrival-pad:clamp(18px,4vw,35px)}
+#first .fc-travel.arrival-card .fc-inner{width:100%;max-width:730px;margin-block:auto}
+#first .fc-travel.arrival-card .fc-t{
+  position:relative;inset:auto;font:italic 500 clamp(24px,4vw,34px)/1.15 var(--display);
+  text-align:left;text-transform:none;letter-spacing:0;color:var(--ink);
+  padding:calc(var(--top) + 16px) 74px 16px var(--arrival-pad);background:var(--night)
+}
+#first .fc-travel.arrival-card .fc-inner{grid-template-rows:auto minmax(0,1fr)}
+#first .fc-travel.arrival-card .fc-body{grid-template-rows:minmax(0,1fr)}
+#first .fc-travel.arrival-card .fc-close{top:calc(var(--top) + 8px);right:max(12px,env(safe-area-inset-right));background:#112d38;color:var(--ink)}
+#first .arrival-card .tc-arrival{padding:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#first .arrival-card .tc-arrival:before{display:none}
+#first .arrival-card .tc-arrival:focus-visible{outline:2px solid var(--gold-hi);outline-offset:-3px}
+#first .arrival-header{
+  display:flex;flex-direction:column;justify-content:end;position:relative;isolation:isolate;
+  min-height:clamp(135px,24svh,270px);padding:22px var(--arrival-pad);
+  color:var(--ink);background:linear-gradient(150deg,#38746c,var(--lake));
+}
+#first .arrival-header:after,#first .arrival-photo{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:50% 53%}
+#first .arrival-header:after{content:'';z-index:-1;background:linear-gradient(165deg,#0a1b2811,#0a1b2866 35%,#081723f0 97%)}
+#first .tc-arrival .arrival-header p{margin:0;text-shadow:0 2px 12px #0a1b28}
+#first .arrival-card .tc-arrival .tc-destination{font:500 clamp(26px,5.1vw,43px)/1.25 var(--display);letter-spacing:-.03em}
+#first .arrival-card .tc-arrival .tc-dates{color:#ffe8c4;font:500 15px/1.4 var(--ui);margin-top:5px}
+#first .arrival-body{padding:20px var(--arrival-pad) calc(28px + var(--bottom))}
+#first .arrival-dates{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 20px}
+#first .arrival-dates dt{color:var(--gold-hi);font:italic 500 clamp(21px,4vw,26px)/1.2 var(--display);font-variant-numeric:lining-nums}
+#first .arrival-dates dd{margin:6px 0 0;font:400 16px/1.42 var(--ui)}
+#first .tc-arrival .arrival-save{color:var(--mist);font:400 15px/1.42 var(--ui)}
+#first .arrival-actions{display:flex;flex-wrap:wrap;gap:10px}
+#first .arrival-actions button{flex:1 1 177px}
+#first .arrival-card .tc-arrival :is(.tc-plan,.arrival-pass,.arrival-copy){
+  display:flex;justify-content:center;align-items:center;min-height:48px;height:auto;min-width:0;width:auto;
+  color:var(--gold-hi);background:none;border:1px solid var(--line-gold);border-radius:5px;
+  padding:10px;margin:0;font:500 16px/1.28 var(--ui);text-align:center;white-space:normal;
+}
+#first .arrival-card .tc-arrival .arrival-pass,
+#first .arrival-card .tc-arrival .tc-plan{color:var(--on-gold);background:var(--gold-hi)}
+#first .arrival-card .tc-arrival .arrival-keep{
+  align-self:center;background:transparent;color:var(--ink-soft);min-height:44px;padding:6px;
+  text-underline-offset:4px;text-decoration:underline;text-decoration-color:var(--line-gold);font:400 16px/1.3 var(--ui)
+}
+#first .arrival-share{display:grid;gap:10px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line-gold)}
+#first .arrival-card .tc-arrival .arrival-share h3{color:#b7debd;margin:0}
+#first .arrival-card .tc-arrival .arrival-why{font:400 16px/1.4 var(--ui);color:var(--ink);margin:0;text-wrap:pretty}
+#first .arrival-card .tc-arrival .arrival-share:is([data-state=received],[data-state=updated],[data-state=shared]) .tc-plan{
+  background:transparent;color:var(--gold-hi)
+}
+#first .arrival-card .tc-arrival .tc-plan{width:100%;min-height:48px}
+#first .arrival-card .tc-arrival .arrival-pass{width:100%;margin-bottom:10px}
+#first .arrival-card .tc-arrival .tc-disclaimer{color:var(--mist);margin-top:9px}
+#first .arrival-card .tc-arrival h3{font:500 19px/1.3 var(--ui);color:var(--gold-hi)}
+#first .arrival-card .arrival-status:empty{display:none}
+#first .arrival-card .arrival-status{margin:9px 0;color:var(--gold-hi)}
+#first .arrival-manual{width:100%;min-height:110px;font:400 16px/1.45 var(--ui);padding:10px;color:var(--ink);border:1px solid var(--line);background:var(--night-2)}
+@media(max-width:529px){
+  #first .arrival-dates{grid-template-columns:1fr;gap:12px;margin-bottom:13px}
+  #first .arrival-dates>div{display:grid;grid-template-columns:minmax(82px,26%) minmax(0,1fr);gap:12px}
+  #first .arrival-dates dt{font-size:19px}
+  #first .arrival-dates dd{margin:0}
+  #first .arrival-actions button{flex-basis:125px}
+}
+@media(max-height:700px){
+  #first .arrival-header{min-height:96px;padding-block:14px}
+  #first .arrival-body{padding-top:15px}
+  #first .arrival-share{gap:8px;margin-bottom:12px;padding-bottom:14px}
+  #first .arrival-card .tc-arrival .arrival-why{font-size:15px}
+  #first .arrival-dates dd{font-size:15px}
+  #first .arrival-card .tc-arrival :is(.tc-plan,.arrival-copy){font-size:15px;padding:7px}
+}
+@media(max-height:480px){
+  #first .arrival-header{min-height:78px;padding-block:10px}
+  #first .arrival-card .tc-arrival .tc-destination{font-size:26px}
+  #first .arrival-card .tc-arrival .tc-dates{font-size:14px}
+  #first .fc-travel.arrival-card .fc-t{font-size:23px}
+}
+
+/* A guest chooses the journey first. The map and their private ticket stay in view. */
+#first .fc-travel:not(.arrival-card) .fc-inner{max-width:740px}
+#first .fc-travel:not(.arrival-card) .fc-body{grid-template-rows:minmax(0,1fr) auto clamp(244px,41svh,380px)}
+#first .fc-travel .tc-ways{
+  display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));width:100%
+}
+#first .fc-travel .tc-way{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:8px;
+  text-align:left;font:500 16px/1.23 var(--ui);color:var(--ink);background:#ffffff07;
+  border:1px solid var(--line-gold);border-radius:12px;text-wrap:balance;overflow-wrap:anywhere;touch-action:manipulation
+}
+#first .fc-travel .tc-way:first-child{grid-column:1/-1;background:#edc17d14;color:var(--gold-hi);border-color:var(--gold)}
+#first .fc-travel .tc-way .gp-line{width:23px;height:23px;color:var(--gold-hi)}
+#first .fc-travel .tc-way:active{background:#edc17d27}
+#first .fc-travel .tc-airports{
+  display:block;max-width:100%;min-width:0;min-height:48px;padding:8px 12px;
+  font:500 16px/1.3 var(--ui);color:var(--ink);border:1px solid var(--gold);border-radius:8px;
+  background:var(--night-2);color-scheme:dark
+}
+#first .fc-travel .tc-airports:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+#first .fc-travel .tc-origin-chips{display:flex;flex-wrap:wrap;margin:-3px}
+#first .fc-travel:not(.arrival-card) :is(.tc-chip,.tc-back,.tc-view,.tc-live,.tc-text,.tc-f,.tc-row){
+  min-width:44px;min-height:44px;touch-action:manipulation
+}
+#first .fc-travel .tc-tray .tc-note{font:400 15px/1.38 var(--ui);color:var(--ink-soft)}
+#first .fc-travel .tc-tray .tc-note[role]{color:var(--gold-hi)}
+#first .fc-travel .tc-tray :is(.tc-note,.tc-chip,.tc-ghost){overflow-wrap:anywhere;white-space:normal}
+#first .fc-travel .tc-tray .tc-chip{max-width:calc(100% - 7px)}
+#first .fc-travel .tc-tray .tc-chip[data-k^="t-"]{font-weight:500;letter-spacing:.01em}
+#first .fc-travel .tc-tray [data-k=confirm-remove]{border:1px solid var(--gold);background:var(--night-2);color:var(--gold-hi)}
+#first .fc-travel .tc-tray .tc-lab{font-size:12px;letter-spacing:.1em;color:var(--mist)}
+#first .fc-travel .tc-tray .tc-back{font-size:14px}
+#first .fc-travel .tc-head .tc-h{font:500 clamp(21px,2.2vw,28px)/1.17 var(--display);font-variant-numeric:lining-nums}
+#first .fc-travel .tc-opts{grid-template-columns:minmax(0,1fr);gap:9px}
+#first .fc-travel .tc-tray{min-width:0}
+#first .fc-travel .tc-tray .tc-cta{height:auto;white-space:normal;font-size:16px}
+#first .fc-travel .tc-tray:has(.tc-ways) .tc-opts{align-content:safe center}
+#first .fc-travel .tc-tray:has(.tc-ways) .tc-h{text-align:center}
+#first .fc-travel .tc-airports option,#first .fc-travel .tc-airports optgroup{background:#102831;color:#f8efdc}
+#first .fc-travel .tc-airports option:disabled{color:var(--mist)}
+@media(hover:hover){
+  #first .fc-travel .tc-way:hover{background:#edc17d21;border-color:var(--gold-hi)}
+}
+@media(max-width:540px){
+  #first .fc-travel .tc-way{font-size:15px;gap:7px;min-height:48px}
+  #first .fc-travel .tc-way .gp-line{width:20px;height:20px}
+  #first .fc-travel .tc-tray{gap:7px;padding-top:11px;padding-bottom:calc(9px + var(--bottom))}
+}
+@media(max-width:360px){
+  #first .fc-travel .tc-way{font-size:14px;padding:6px;gap:5px}
+  #first .fc-travel .tc-tray .tc-note{font-size:14px}
+  #first .fc-travel .tc-ways{gap:6px}
+  #first .fc-travel .tc-tray .tc-chip{padding-inline:10px}
+  #first .fc-travel .tc-head .tc-h{font-size:19px}
+}
+@media(max-height:535px) and (max-width:599px){
+  #first .fc-travel:not(.arrival-card) .fc-body{
+    grid-template-rows:minmax(155px,30svh) auto minmax(272px,55svh);overflow-y:auto
+  }
+  #first .fc-travel:not(.arrival-card) .fc-t{background:var(--night);padding:7px 10px;border-radius:10px}
+  #first .fc-travel:not(.arrival-card) .fc-close{background:var(--night)}
+}
+@media(min-width:860px),(min-width:600px) and (max-height:600px){
+  #first .fc-travel:not(.arrival-card) .fc-inner{max-width:1460px;margin-inline:auto}
+  #first .fc-travel:not(.arrival-card) .fc-body{
+    grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1.1fr) minmax(320px,1fr);
+    min-width:0;isolation:isolate
+  }
+  #first .fc-travel .tc-map{grid-column:1;grid-row:1}
+  #first .fc-travel .tc-ticket-wrap{
+    grid-column:1;grid-row:2;width:100%;max-width:570px;justify-self:center;
+    padding-bottom:calc(clamp(20px,6svh,75px) + var(--bottom))
+  }
+  #first .fc-travel .tc-tray{
+    grid-column:2;grid-row:1/3;align-self:center;min-height:0;height:min(100%,710px);
+    grid-template-rows:auto minmax(0,max-content) auto;align-content:safe center;gap:20px;
+    padding:calc(65px + var(--top)) max(clamp(20px,3vw,54px),env(safe-area-inset-right)) calc(34px + var(--bottom));
+    background:radial-gradient(ellipse at center,#21464e42,transparent 80%);
+  }
+  #first .fc-travel .tc-tray .tc-opts{gap:14px}
+  #first .fc-travel .tc-tray .tc-note{font-size:17px}
+  #first .fc-travel .tc-ways{gap:12px}
+  #first .fc-travel .tc-way{min-height:66px;font-size:17px}
+  #first .fc-travel .tc-tray .tc-chip{font-size:16px;min-height:48px}
+  #first .fc-travel .tc-tray .tc-cta{min-height:52px;font-size:18px}
+  #first .fc-travel .tc-head .tc-h{font-size:clamp(24px,2.35vw,32px)}
+}
+@media(min-width:600px) and (max-height:600px){
+  #first .fc-travel:not(.arrival-card) .fc-body{grid-template-columns:minmax(0,1fr) minmax(320px,1.08fr)}
+  #first .fc-travel .tc-tray{
+    padding:calc(var(--top) + 58px) max(15px,env(safe-area-inset-right)) calc(var(--bottom) + 10px) 14px;gap:8px
+  }
+  #first .fc-travel .tc-ticket-wrap{padding-bottom:calc(10px + var(--bottom));padding-inline:max(11px,env(safe-area-inset-left)) 11px}
+  #first .fc-travel .tc-head .tc-h{font-size:20px}
+  #first .fc-travel .tc-tray .tc-opts,#first .fc-travel .tc-ways{gap:7px}
+  #first .fc-travel .tc-tray .tc-note{font-size:14px}
+  #first .fc-travel .tc-way{font-size:14px;min-height:46px;padding:6px;gap:6px}
+  #first .fc-travel .tc-way .gp-line{width:20px;height:20px}
+  #first .fc-travel:not(.arrival-card) .fc-t{top:calc(var(--top) + 12px);left:max(13px,env(safe-area-inset-left))}
+  #first .fc-travel .tc-view{top:calc(var(--top) + 33px);left:max(13px,env(safe-area-inset-left))}
+  #first .fc-travel .tc-tray .tc-chip{font-size:14px;min-height:44px}
+  #first .fc-travel .tc-tray .tc-cta{min-height:46px;font-size:16px}
+}

@@ -1,0 +1,423 @@
+/* A single view of La Conca faces the guest's itinerary. Keep the shared card controls. */
+#first .fc-weekend.wj {
+  --night:#0d1c2b;
+  --ink:#fff9ef;
+  --gold-hi:#f4d297;
+  --mist:#c3d4d3;
+  --rule:#c3d4d33b;
+  --page:clamp(16px,5.2vw,32px);
+  display:block;
+  padding:0;
+  color:var(--ink);
+  background:var(--night);
+  touch-action:pan-y pinch-zoom;
+  animation:none;
+}
+#first .wj .fc-bg {display:none}
+#first .wj .fc-inner {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:0;
+  max-width:none;
+  height:100%;
+  overflow-wrap:anywhere;
+}
+#first .wj .wj-cover {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  justify-content:safe flex-end;
+  min-height:clamp(140px,26vh,265px);
+  gap:4px;
+  padding:calc(var(--top) + 60px) max(var(--page),env(safe-area-inset-right)) 17px max(var(--page),env(safe-area-inset-left));
+  background:linear-gradient(150deg,#163d46,#102928);
+}
+#first .wj .wj-photo, #first .wj .wj-cover::after {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 58%;
+}
+#first .wj [data-scene="estate"] .wj-photo {object-position:50% 84%}
+#first .wj [data-scene="sun"] .wj-photo {object-position:58% 100%}
+#first .wj [data-scene="sat"] .wj-photo {object-position:45% 74%}
+#first .wj .wj-cover::after {
+  content:"";
+  background:linear-gradient(0deg,#0d1c2bfa,#0d1c2bd9 36%,#0d1c2b33 74%,transparent),
+             linear-gradient(80deg,#061320a6,transparent 85%);
+}
+#first .wj .fm-kicker {
+  margin-top:auto;
+  font:500 15px/1.35 var(--ui);
+  letter-spacing:.03em;
+  text-transform:none;
+  color:var(--gold-hi);
+  text-shadow:0 1px 4px #051421;
+  animation:none;
+}
+#first .wj .fc-t {
+  font:500 clamp(34px,9.8vw,55px)/1.08 var(--display);
+  letter-spacing:-.018em;
+  color:var(--ink);
+  padding:0;
+  text-shadow:0 1px 8px #051421a8;
+  animation:none;
+}
+#first .wj .fc-close {
+  position:fixed;
+  top:calc(var(--top) + 10px);
+  right:max(12px,env(safe-area-inset-right));
+  color:var(--ink);
+  background:#0d1c2bdb;
+  border-color:#fff9ef69;
+}
+#first .wj .wj-return svg {display:none}
+#first .wj .wj-return::before, #first .wj .fc-day::after {
+  content:"";
+  position:static;
+  width:10px;
+  height:10px;
+  background:none;
+  border-top:2px solid currentColor;
+  border-right:2px solid currentColor;
+  transform:translateX(2px) rotate(-135deg);
+}
+#first .wj .fc-body {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:10px;
+  min-width:0;
+  min-height:0;
+  padding:16px max(var(--page),env(safe-area-inset-right)) calc(var(--bottom) + 20px) max(var(--page),env(safe-area-inset-left));
+  scrollbar-color:#759492 var(--night);
+  scrollbar-width:thin;
+}
+#first .wj .fc-body > * {
+  flex:none;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:min(100%,560px);
+  min-width:0;
+  margin-block:auto;
+}
+#first .wj button, #first .wj summary, #first .wj label {touch-action:manipulation}
+#first .wj button:focus-visible, #first .wj summary:focus-visible,
+#first .wj input:focus-visible, #first .wj .fc-body:focus-visible,
+#first .wj .wk-lodging:focus-visible, #first .wj .wk-pack-title:focus-visible {
+  outline:2px solid var(--gold-hi);
+  outline-offset:3px;
+}
+#first .wj .fc-body:focus-visible {outline-offset:-3px}
+#first .wj .wk-range {font:400 16px/1.35 var(--ui); color:var(--mist)}
+#first .wj .wk-tiles {gap:14px}
+#first .wj .fc-days {grid-template-columns:minmax(0,1fr);gap:0}
+#first .wj .fc-day {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 14px;
+  align-items:baseline;
+  gap:4px 10px;
+  height:auto;
+  min-height:52px;
+  padding:14px 0;
+  background:none;
+  border:0;
+  border-top:1px solid var(--rule);
+  border-radius:0;
+  overflow:visible;
+  transform:none;
+  transition:none;
+}
+#first .wj .fc-day::after {
+  grid-column:3;
+  grid-row:1 / 3;
+  align-self:center;
+  color:var(--gold-hi);
+  transform:rotate(45deg);
+}
+#first .wj .wj-date {
+  grid-column:2;
+  grid-row:1;
+  color:var(--gold-hi);
+  font:500 15px/1.4 var(--ui);
+}
+#first .wj .wj-copy {display:contents}
+#first .wj .fc-day-t, #first .wj .wk-look h3 {
+  grid-column:1;
+  grid-row:1;
+  font:500 clamp(21px,5.8vw,28px)/1.15 var(--display);
+  color:var(--ink);
+  letter-spacing:-.015em;
+}
+#first .wj .wj-summary {
+  grid-column:1 / 3;
+  grid-row:2;
+  color:var(--mist);
+  font:400 16px/1.38 var(--ui);
+}
+#first .wj .wk-guide-link, #first .wj .wk-keep, #first .wj .wj-back {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:50px;
+  padding:10px 12px;
+  margin:0;
+  color:var(--night);
+  background:var(--gold-hi);
+  font:500 17px/1.3 var(--ui);
+  text-align:center;
+  text-decoration:none;
+  border-radius:5px;
+}
+#first .wj .wk-guide-link::after {content:none}
+#first .wj .wj-back {
+  color:var(--mist);
+  background:transparent;
+  font-size:16px;
+  min-height:44px;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+#first .wj .wk-day {
+  position:static;
+  overflow:visible;
+  clip-path:none;
+  touch-action:pan-y pinch-zoom;
+  gap:8px;
+}
+#first .wj .wj-days {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border-bottom:1px solid var(--rule);
+}
+#first .wj .wj-switch {
+  color:var(--mist);
+  min-height:46px;
+  padding:7px 2px;
+  border-bottom:3px solid transparent;
+  font:500 16px/1.3 var(--ui);
+  text-align:center;
+}
+#first .wj .wj-switch[aria-pressed="true"] {
+  border-color:var(--gold-hi);
+  color:var(--gold-hi);
+  background:#163d467d;
+}
+#first .wj .wj-lead {
+  font:400 17px/1.38 var(--ui);
+  color:var(--mist);
+  padding-top:10px;
+}
+#first .wj .wj-plan {
+  display:grid;
+  grid-template-columns:31% minmax(0,1fr);
+  gap:10px 15px;
+  align-items:baseline;
+  margin:16px 0;
+  font:400 18px/1.36 var(--ui);
+}
+#first .wj .wj-plan dt {color:var(--mist);font-size:16px}
+#first .wj .wj-plan dd {margin:0}
+#first .wj .wj-dress {
+  margin-bottom:16px;
+  padding:19px clamp(14px,4.5vw,26px);
+  background:#163d46;
+  border-inline-start:3px solid var(--gold-hi);
+}
+#first .wj .wj-dress h3 {
+  margin:0 0 6px;
+  color:var(--gold-hi);
+  font:500 16px/1.3 var(--ui);
+}
+#first .wj .wj-dress p {font:400 18px/1.4 var(--ui);color:var(--ink);margin:0}
+#first .wj .wj-dress .wk-wear {font:italic 500 clamp(22px,5.4vw,28px)/1.3 var(--display);text-wrap:pretty}
+#first .wj .wj-bring {margin-top:12px;padding-inline-start:19px}
+#first .wj .wj-bring li {font:400 16px/1.4 var(--ui)}
+#first .wj .wj-bring li::marker {color:var(--gold-hi)}
+
+/* Packing and the two stay options share the same page before and after a reply. */
+#first .wj .wk-keep[aria-busy="true"] {opacity:.78;cursor:wait}
+#first .wj .wk-save-status:not(:empty) {color:var(--mist);margin-top:10px;font-size:16px}
+#first .wj .wj-preview summary {min-height:44px;padding:11px 0;cursor:pointer;color:var(--gold-hi)}
+#first .wj .wj-preview img {display:block;width:100%;height:auto}
+#first .wj .wj-progress {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:4px 14px;
+  padding:10px 0;
+  font:500 17px/1.35 var(--ui);
+}
+#first .wj .wj-count {color:var(--mist);font-size:16px}
+#first .wj .wj-stay-link {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--gold-hi);
+  font-size:16px;
+  min-height:44px;
+  padding-inline-end:4px;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+#first .wj .wk-look {
+  display:block;
+  border-top:1px solid var(--rule);
+  padding:7px 0 10px;
+}
+#first .wj .wj-agenda summary {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 14px;
+  gap:14px;
+  align-items:center;
+  min-height:44px;
+  list-style:none;
+  cursor:pointer;
+}
+#first .wj .wj-agenda summary::-webkit-details-marker {display:none}
+#first .wj .wj-agenda summary::after, #first .wj .wj-stay-link::after {
+  content:"";
+  width:9px;
+  height:9px;
+  border-right:2px solid var(--gold-hi);
+  border-bottom:2px solid var(--gold-hi);
+  transform:translateY(-2px) rotate(45deg);
+}
+#first .wj .wj-agenda[open] summary::after {transform:translateY(2px) rotate(225deg)}
+#first .wj .wj-agenda .wk-outline {margin:5px 0;color:var(--mist);font-size:16px}
+#first .wj .wk-look h3 {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  align-items:baseline;
+  margin:0;
+}
+#first .wj .wj-item {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  min-height:44px;
+  padding:6px 0;
+  cursor:pointer;
+}
+#first .wj .wj-item input {
+  width:22px;
+  height:22px;
+  margin:0;
+  cursor:pointer;
+  accent-color:var(--gold-hi);
+}
+#first .wj .wj-item span {font:400 17px/1.38 var(--ui);color:var(--ink);margin:0}
+#first .wj .wj-item input:checked + span {color:var(--mist)}
+#first .wj .wj-memory {font-size:15px;color:var(--mist);margin:6px 0 0}
+#first .wj .wk-lodging {margin:22px 0 16px;padding:0;background:none;border:0}
+#first .wj .wj-progress + .wk-lodging {margin-top:0}
+#first .wj .wk-lodging h3 {font:500 24px/1.22 var(--display);margin:0 0 10px}
+#first .wj .wk-lodging div + div {margin-top:18px}
+#first .wj .wk-lodging p {color:var(--ink);font:400 16px/1.48 var(--ui);margin:0 0 10px}
+#first .wj .wk-lodging details {padding:0;border:0;border-top:1px solid var(--rule)}
+#first .wj .wk-lodging summary {cursor:pointer;padding:12px 0;min-height:46px;color:var(--gold-hi);font:500 16px/1.4 var(--ui)}
+#first .wj .wk-lodging summary::marker {color:var(--mist)}
+#first .wj .wk-pack-title {font-size:29px}
+
+@media (hover:hover) {
+  #first .wj .fc-day:hover .fc-day-t, #first .wj .wj-switch:hover, #first .wj .wj-back:hover {color:var(--gold-hi)}
+  #first .wj .wk-guide-link:hover, #first .wj .wk-keep:hover {background:#ffe4b5}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #first .wj .wj-photo {animation:wj-reveal .28s ease-out both}
+  @keyframes wj-reveal {from {opacity:.2} to {opacity:1}}
+}
+@media (max-width:839px) and (max-height:710px), (max-width:359px) {
+  #first .wj .wj-cover {min-height:clamp(125px,24vh,165px);padding-bottom:12px}
+  #first .wj .fc-body {padding-top:10px;padding-bottom:calc(var(--bottom) + 12px)}
+  #first .wj .wk-tiles {gap:10px}
+  #first .wj .fc-day {padding:10px 0;gap:3px 7px}
+  #first .wj .wj-summary {font-size:15px;line-height:1.3}
+  #first .wj .wk-day {gap:4px}
+  #first .wj .wj-lead {font-size:16px;padding-top:8px}
+  #first .wj .wj-plan {margin:10px 0;gap:6px 12px;font-size:17px}
+  #first .wj .wj-plan dt {font-size:15px}
+  #first .wj .wj-dress {padding:13px 14px;margin-bottom:10px}
+  #first .wj .wj-bring {margin-top:8px}
+  #first .wj .wk-look {padding:6px 0}
+  #first .wj .wj-progress {padding:5px 0}
+}
+@media (max-width:359px) {
+  #first .wj .fc-t {font-size:30px}
+}
+@media (max-width:359px) and (max-height:615px), (max-height:530px) {
+  #first .wj .fc-day .wj-summary {display:none}
+  #first .wj .fc-day {align-items:center;padding:12px 0}
+  #first .wj .fc-day::after {grid-row:1}
+}
+@media (max-width:479px) and (max-height:380px) {
+  #first .wj .wj-cover {min-height:88px;padding:calc(var(--top) + 12px) 72px 10px var(--page)}
+  #first .wj .wj-cover::after {background:linear-gradient(90deg,#0d1c2bf5,#0d1c2bcb 55%,#0d1c2b69)}
+  #first .wj .fc-t {font-size:clamp(24px,6.9vw,31px)}
+}
+@media (min-width:840px), (min-width:480px) and (max-height:500px) {
+  #first .wj .fc-inner {
+    grid-template-columns:minmax(0,46fr) minmax(0,54fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  #first .wj .wj-cover {
+    min-height:min-content;
+    padding:calc(var(--top) + 64px) 8% calc(var(--bottom) + 11%) max(8%,env(safe-area-inset-left));
+    gap:12px;
+  }
+  #first .wj .wj-cover::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2b8f 34%,transparent 62%)}
+  #first .wj .fc-t {font-size:clamp(37px,5vw,80px)}
+  #first .wj .fm-kicker {font-size:clamp(16px,1.5vw,23px)}
+  #first .wj .fc-body {margin-top:calc(var(--top) + 62px);padding-inline:clamp(26px,4vw,72px)}
+}
+@media (min-width:480px) and (max-height:500px) {
+  #first .wj .fc-inner {grid-template-columns:minmax(0,39fr) minmax(0,61fr)}
+  #first .wj .fc-body {margin-top:var(--top);padding-right:max(24px,env(safe-area-inset-right))}
+  #first .wj .fc-close {right:auto;left:max(12px,env(safe-area-inset-left))}
+  #first .wj .fc-t {font-size:clamp(28px,4vw,41px)}
+  #first .wj .wj-cover {gap:6px}
+  #first .wj .wj-cover::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2bc2 54%,transparent 80%)}
+}
+@media (forced-colors:active) {
+  #first .wj .wj-photo {visibility:hidden}
+  #first .wj button {border:1px solid ButtonText}
+  #first .wj .wj-switch[aria-pressed="true"] {border-bottom:4px solid Highlight}
+}
+
+#first .wj .fc-day[aria-current=date]{border-color:var(--gold-hi);box-shadow:inset 4px 0 0 var(--gold-hi)}
+
+#first .wj .wj-dress h3{display:flex;align-items:center;gap:11px}
+#first .wj .wj-drawing{display:block;flex:none;width:35px;color:var(--gold-hi)}
+#first .wj .wj-drawing svg{display:block;width:100%;height:auto}
+#first .wj [data-day=fri] .wj-dress{background:linear-gradient(112deg,#493733,#293138);border-color:#ffc594}
+#first .wj [data-day=sat] .wj-dress{background:linear-gradient(115deg,#203f39,#162c33)}
+#first .wj [data-day=sun] .wj-dress{background:linear-gradient(115deg,#12424b,#173543);border-color:#afe6e2}
+#first .wj [data-day=fri] .wj-drawing{color:#ffc594}
+#first .wj [data-day=sun] .wj-drawing{color:#afe6e2}
+#first .wj .wk-look[data-chosen]{border-color:var(--gold-hi);background:linear-gradient(160deg,#efc57414,transparent 80%)}
+#first .wj .wk-look[data-chosen] .wj-agenda h3{color:var(--gold-hi)}
+#first .wj .wj-thread{
+  width:100%;height:5px;appearance:none;border:0;display:block;margin:2px 0 13px;overflow:hidden;
+  border-radius:6px;background:#38515a;accent-color:var(--gold-hi);
+}
+#first .wj .wj-thread::-webkit-progress-bar{background:#38515a}
+#first .wj .wj-thread::-webkit-progress-value{background:var(--gold-hi)}
+#first .wj .wj-thread::-moz-progress-bar{background:var(--gold-hi)}
+#first .wj [data-packed] .wj-count{color:#b9ebcd}
+#first .wj [data-packed] .wj-thread::-webkit-progress-value{background:#b9ebcd}
+#first .wj [data-packed] .wj-thread::-moz-progress-bar{background:#b9ebcd}
+@media(prefers-reduced-motion:no-preference){
+  #first .wj .wj-thread::-webkit-progress-value{transition:width .28s var(--ease)}
+  #first .wj .wj-thread::-moz-progress-bar{transition:width .28s var(--ease)}
+}
