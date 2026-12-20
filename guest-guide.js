@@ -6480,7 +6480,35 @@
     ['weekend', 'Weekend'], ['stay', 'Your stay'], ['travel', 'Travel'], ['reply', 'Your reply']
   ];
 
-  function questions({ resident, now=Date.now, journey, multiple, roomReady }) {
+  // Which phone is asking: the steps to save the site differ.
+  function phone(agent = root.navigator?.userAgent || '', touches = root.navigator?.maxTouchPoints || 0) {
+    if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && touches > 1)) return 'iphone';
+    return /Android/.test(agent) ? 'android' : '';
+  }
+  // Put the site on a home screen. The icon opens the browser, where the guest is already signed in.
+  function saving(kind) {
+    const iphone = [
+      ['1', 'Tap Share, the square with the arrow. Can’t see it? Tap the three dots first.'],
+      ['2', 'Scroll down and tap Add to Home Screen.'],
+      ['3', 'If there’s a switch called Open as Web App, switch it off. Then tap Add.']
+    ];
+    const android = [
+      ['1', 'In Chrome, tap the three dots at the top.'],
+      ['2', 'Tap Add to Home screen. Yours might say Install and create shortcut, then Create shortcut.'],
+      ['3', 'Tap Add.']
+    ];
+    const done = 'Look for the red seal on your home screen. One tap and you’re back here, still signed in.';
+    if (kind === 'iphone') return { body: ['Yes, and it takes ten seconds.'], steps: iphone, after: [done], clip: 'save-iphone' };
+    if (kind === 'android') return { body: ['Yes, and it takes ten seconds.'], steps: android, after: [done], clip: 'save-android' };
+    return {
+      body: ['Yes. Open this page on your phone, signed in, then:'],
+      steps: [['iPhone', 'Tap Share, then Add to Home Screen. If there’s a switch called Open as Web App, switch it off. Tap Add.'],
+        ['Android', 'In Chrome, tap the three dots, then Add to Home screen, then Add.']],
+      after: [done]
+    };
+  }
+
+  function questions({ resident, now=Date.now, journey, multiple, roomReady, device=phone() }) {
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
@@ -6654,6 +6682,11 @@
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
+        id: 'save', topic: 'reply', title: 'Can I keep this on my phone like an app?',
+        ...saving(device),
+        keywords: 'app home screen homescreen icon install shortcut bookmark save add make turn into phone iphone android download seal quick'
+      },
+      {
         id: 'saved', topic: 'reply', title: 'Where can I check what we’ve sent?',
         body: ['Open Your invitation and choose View saved RSVP. You can check attendance, food and where you’re staying without changing anything.',
           edit ? 'To make a change, choose Edit RSVP and save your answers on the last page.' : 'If something has changed, please message us directly.'],
@@ -6822,11 +6855,28 @@
       row.dataset.faq = item.id;
       const title = make('summary', 'question', item.title);
       const answer = make('div', 'answer');
-      for (const line of item.packing || item.body) {
+      const say = line => {
         const p = make('p', 'line');
         if (Array.isArray(line)) p.append(make('strong', 'date', line[0]), document.createTextNode(' ' + line[1]));
         else p.textContent = line;
         answer.append(p);
+      };
+      (item.packing || item.body).forEach(say);
+      if (item.steps) {
+        // Numbered steps sit beside their number, not under it.
+        const from = answer.children.length;
+        item.steps.forEach(say);
+        for (const p of Array.from(answer.children).slice(from)) p.classList.add('faq-step');
+      }
+      (item.after || []).forEach(say);
+      if (item.clip) {
+        const clip = make('video', 'clip');
+        clip.controls = clip.muted = clip.playsInline = true;
+        clip.preload = 'none';
+        clip.poster = '/images/first/' + item.clip + '.jpg';
+        clip.src = '/images/first/' + item.clip + '.mp4';
+        clip.setAttribute('aria-label', 'A short clip of these steps');
+        answer.append(clip);
       }
       if (item.action && typeof options[item.action[0]] === 'function') {
         const [name, label, target] = item.action;
@@ -6936,7 +6986,7 @@
     back.focus({ preventScroll: true });
     return dismiss;
   }
-  root.sjFAQ = { open, close, refresh: () => current?.refresh() };
+  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving };
 })(window);
 
 ;

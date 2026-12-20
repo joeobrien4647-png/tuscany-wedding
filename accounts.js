@@ -327,10 +327,14 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   function form({show,el,action,login,fail,boot,complete}){
     stopWaiting?.();
     const confirming=!!link, joining=!!personal.key;
+    // An iPhone home-screen copy opened as its own app keeps its own storage, and the
+    // sign-in email opens in the browser, so nobody can finish signing in from here.
+    const apart=!confirming && !joining && window.navigator.standalone===true;
     // Joining, the card greets the household the film just named.
     const title=confirming?'Confirm your email':joining?(personal.names?.display||'Dear friends'):'Welcome back';
     const intro=confirming?'Enter the same email you used to request this link.':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
+      apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off.':
       'Use the email you joined with. For your first visit, open the personal link we sent you.';
     const wrap=show(1,title,intro,confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link',async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();

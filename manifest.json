@@ -1,20 +1,32 @@
 {
-  "name": "Sophie & Joe Wedding 2027",
-  "short_name": "S&J Wedding",
-  "description": "Join Sophie Geen and Joe O'Brien as they celebrate their wedding at La Conca, Tuscany in May 2027.",
-  "start_url": "/index.html",
-  "display": "standalone",
-  "background_color": "#FAF6F0",
-  "theme_color": "#C45C26",
-  "orientation": "portrait-primary",
+  "name": "Sophie & Joe’s wedding in Tuscany",
+  "short_name": "Sophie & Joe",
+  "description": "Sophie and Joe are getting married in Tuscany on Saturday 29 May 2027.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#101b27",
+  "theme_color": "#101b27",
+  "lang": "en-GB",
   "icons": [
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ],
-  "categories": ["lifestyle"],
-  "lang": "en-GB"
+  ]
 }
