@@ -30,7 +30,7 @@
   // Dates. Times are UTC; UK is GMT until 28 Mar 2027, then BST.
   const WEDDING_MS = Date.UTC(2027, 4, 28, 23); // Sat 29 May 2027, 00:00 UK
   const REPLIES_CLOSE_MS = Date.UTC(2027, 2, 1); // end of Sun 28 Feb 2027
-  const SONGS_CLOSE_MS = Date.UTC(2027, 4, 15, 23); // end of Sat 15 May 2027 UK
+  const SONGS_CLOSE_MS = Date.UTC(2027, 4, 1, 23); // end of Sat 1 May 2027 UK
   const SHARE_GBP = 150;
   const SHARE_DUE_MS = Date.UTC(2027, 2, 31, 12); // the share is due by Wed 31 Mar 2027
   const LOCKS = Object.freeze([

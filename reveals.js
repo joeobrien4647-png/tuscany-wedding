@@ -207,7 +207,7 @@
         const key = next?.[0];
         delete teaser.dataset.ready;
         more.textContent = 'See all reveals';
-        const when = key === 'closing' ? 'By 15 May' : key === 'today' ? 'From 28 May' :
+        const when = key === 'closing' ? 'By 1 May' : key === 'today' ? 'From 28 May' :
           next ? 'Next ' + shortDate.format(at(key)) : plan.today(time) ? 'This weekend' : 'After the weekend';
         eyebrow.textContent = when;
         caption.textContent = next ? next[1] : plan.today(time) ? 'Travel pass & more' : 'Photos to follow';

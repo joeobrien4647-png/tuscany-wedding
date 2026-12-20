@@ -7,7 +7,7 @@
     repeat:'You’ve already picked that song. Choose a different track for this day.',
     invalid:'Enter both a song title and an artist.',
     full:'Give your earlier songs a day or remove one before adding another.',
-    closed:'Song requests closed on 15 May.',
+    closed:'Song requests closed on 1 May.',
     failed:'We couldn’t save your choice. Check your connection and try again.'
   };
   function build(card){
@@ -284,8 +284,8 @@
       closed=!open;
       if(closed || !complete())overview=closed;
       intro.textContent=closed?messages.closed:overview?
-        'We’ve got all three requests. You can change them until the end of 15 May, UK time.':
-        'One song per day for your household. Choose by the end of 15 May, UK time.';
+        'We’ve got all three requests. You can change them until the end of 1 May, UK time.':
+        'One song per day for your household. Choose by the end of 1 May, UK time.';
       tabs.hidden=overview;
       tabs.replaceChildren();panel.replaceChildren();earlier.replaceChildren();
       if(overview){

@@ -30,7 +30,7 @@
   // Dates. Times are UTC; UK is GMT until 28 Mar 2027, then BST.
   const WEDDING_MS = Date.UTC(2027, 4, 28, 23); // Sat 29 May 2027, 00:00 UK
   const REPLIES_CLOSE_MS = Date.UTC(2027, 2, 1); // end of Sun 28 Feb 2027
-  const SONGS_CLOSE_MS = Date.UTC(2027, 4, 15, 23); // end of Sat 15 May 2027 UK
+  const SONGS_CLOSE_MS = Date.UTC(2027, 4, 1, 23); // end of Sat 1 May 2027 UK
   const SHARE_GBP = 150;
   const SHARE_DUE_MS = Date.UTC(2027, 2, 31, 12); // the share is due by Wed 31 Mar 2027
   const LOCKS = Object.freeze([
@@ -1697,7 +1697,7 @@
       ['room','Getting there','Plan your journey to La Conca. We’ll confirm the entrance before you set off.'],
     ['menu','Food & drinks','We’ll share the menu once it’s confirmed. Please tell us about any allergies in your RSVP.'],
     ['film','Weekend trailer','A little taste of our four days together. Popcorn optional.'],
-    ['closing','Last song requests','Add or change your picks by the end of 15 May, UK time.'],
+    ['closing','Last song requests','Add or change your picks by the end of 1 May, UK time.'],
     ['pass','Travel pass','Save your arrival details on your phone to use without a signal.'],
     ['today','Today at La Conca','See what’s happening each day, in local Italian time.'],
     ['photos','The photos','We’ll share the album here when the photographs are ready.']
@@ -1723,7 +1723,7 @@
     if(key==='photos')return label(key);
     if(key==='closing')return sj.songsOpen(now)?'Deadline '+label(key):'Requests closed';
     if(key==='today')return today(now)?'Today in Tuscany':now>=end?'Weekend complete':label(key);
-    if(key==='songs')return !sj.songsOpen(now)?'Requests closed':now<dates.songs?'Open now, featured 1 March':'Open until 15 May';
+    if(key==='songs')return !sj.songsOpen(now)?'Requests closed':now<dates.songs?'Open now, featured 1 March':'Open until 1 May';
     if(dates[key]>now)return 'Planned for '+label(key);
     return ({film:'Premiere to follow',menu:'Menu to follow',room:'Details to follow'})[key]||label(key);
   }
@@ -2027,7 +2027,7 @@
         const key = next?.[0];
         delete teaser.dataset.ready;
         more.textContent = 'See all reveals';
-        const when = key === 'closing' ? 'By 15 May' : key === 'today' ? 'From 28 May' :
+        const when = key === 'closing' ? 'By 1 May' : key === 'today' ? 'From 28 May' :
           next ? 'Next ' + shortDate.format(at(key)) : plan.today(time) ? 'This weekend' : 'After the weekend';
         eyebrow.textContent = when;
         caption.textContent = next ? next[1] : plan.today(time) ? 'Travel pass & more' : 'Photos to follow';

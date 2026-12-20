@@ -80,9 +80,9 @@
       {
         id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
         body: site.songsOpen(now())?['Each household can suggest one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
-          'Choose Songs to make your picks. You can change them until the end of 15 May, UK time.',
+          'Choose Songs to make your picks. You can change them until the end of 1 May, UK time.',
           'We’ll put the playlists together, so we can’t promise every request will be played.']:
-          ['Requests closed on 15 May. Open Songs to see any requests you sent and save a picture of your list.'],
+          ['Requests closed on 1 May. Open Songs to see any requests you sent and save a picture of your list.'],
         action:['onSongs',site.songsOpen(now())?'Choose songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
       },
       {
