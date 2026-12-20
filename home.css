@@ -383,7 +383,9 @@
    the names in the sky, the house left clear, the buttons and the letter on the ground below. */
 @media(max-width:599px),(max-width:859px) and (min-height:481px){
   /* --ground is the height of the buttons, the letter and the invitation. The house stands just above it. */
-  #first .fh-launch{--ground:calc(336px + var(--tuck));--shade:var(--ground);--clear:#fff;--tuck:0px}
+  #first .fh-launch{--ground:calc(336px + var(--tuck) + var(--note));--shade:var(--ground);--clear:#fff;--tuck:0px;--note:0px}
+  /* The line under the letter stands on the ground too. */
+  #first .fh-launch:has(.srj-coming:not([hidden])){--note:25px}
   #first .fh-launch:has(.gp-later>.srj-feature:not([hidden])){--tuck:calc(44px - clamp(13px,2.35svh,23px))}
   #first .fh-launch:has(.gp-account[open]){--shade:100vh;--clear:#4f6675}
   #first .fh-launch .gp-view{position:static;isolation:auto;min-height:0;background:none}
@@ -408,16 +410,16 @@
   #first .fh-launch .fh-dock [data-link]:not(.fh-done) .fh-ico{background:radial-gradient(ellipse at 40% 5%,#97632e80,#0b1e2ae0 68%)}
 }
 @media(max-height:820px) and (max-width:599px),(min-height:481px) and (max-height:820px) and (max-width:859px){
-  #first .fh-launch{--ground:calc(306px + var(--tuck))}
+  #first .fh-launch{--ground:calc(306px + var(--tuck) + var(--note))}
   #first .gp-view-text{padding-top:calc(var(--top) + 13px)}
   #first .gp-signature{font-size:clamp(50px,15.4vw,62px)}
   #first .fh-launch .fh-inner{padding-top:10px}
 }
 @media(max-height:730px) and (max-width:859px){
-  #first .fh-launch{--ground:calc(276px + var(--tuck))}
+  #first .fh-launch{--ground:calc(276px + var(--tuck) + var(--note))}
 }
 @media(max-height:600px) and (max-width:360px){
-  #first .fh-launch{--ground:calc(258px + var(--tuck))}
+  #first .fh-launch{--ground:calc(258px + var(--tuck) + var(--note))}
   #first .fh-launch .fh-inner{--gap:8px;padding-top:7px}
   #first .fh-launch .srj-teaser.srj-letter{--seal:48px;--letter:86px;padding-bottom:6px}
   #first .srj-seal{top:58%}

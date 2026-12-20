@@ -151,7 +151,7 @@
       feature.addEventListener('click', () => launch(feature.dataset.key, feature));
       container.append(feature);
     }
-    let eyebrow, caption, more, sealed, opening;
+    let eyebrow, caption, more, sealed, opening, coming;
     if (!stamps) {
       const info = node('span', 'info');
       more = node('span', 'more', 'See all reveals');
@@ -169,8 +169,10 @@
       }
     }
     container.append(teaser);
+    // One plain line under the letter: this is not the only one.
+    if (sealed) container.append(coming = node('p', 'coming', 'Plenty more to come before the wedding'));
 
-    let modal, list, close, timer, beat, requested, opener;
+    let modal, list, close, intro, timer, beat, requested, opener;
     // The letter's own clock: once a minute, then every second on the last day.
     function count(key, waits) {
       clearTimeout(beat);
@@ -193,6 +195,7 @@
         feature.textContent = key ? plan.action(key, time, options.resident, roomAvailable) : '';
         feature.hidden = !feature.textContent;
       }
+      if (coming) coming.hidden = !next;
       options.onRefresh?.(time, feature);
       if (opening) {
         // The envelope is being opened. It moves on once the page is out.
@@ -227,6 +230,7 @@
       const boundary = plan ? plan.nextChange(time) : next ? at(next[0]) : null;
       if (boundary > time) timer = setTimeout(refresh, Math.min(boundary - time + 15, 2147483647));
       if (!modal) return;
+      intro.hidden = !next;
       const active = document.activeElement;
       const hadFocus = list.contains(active);
       const focused = hadFocus && active.closest('[data-reveal]')?.dataset.reveal;
@@ -319,7 +323,8 @@
       list = node('ol', 'list');
       list.tabIndex = 0;
       list.setAttribute('aria-label', 'Planned reveals');
-      modal.append(head, list);
+      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time.');
+      modal.append(head, intro, list);
       first.append(modal);
       teaser.setAttribute('aria-expanded', 'true');
       refresh();
@@ -362,6 +367,7 @@
       teaser.removeEventListener('click', reveal);
       feature?.remove();
       teaser.remove();
+      coming?.remove();
       if (mounted.get(container) === cleanup) mounted.delete(container);
     }
     cleanup.refresh = refresh;

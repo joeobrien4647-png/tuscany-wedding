@@ -47,6 +47,11 @@
 #first .srj-after {font:400 13px/1.2 var(--ui);color:var(--ink-soft)}
 #first .srj-after::before {content:"";height:1px;flex:1;background:var(--line-gold)}
 #first .srj-wedding {order:-1}
+/* More is on the way: one line under the letter, one under the list's heading. */
+#first .srj-coming {margin:7px 0 0;text-align:center;font:500 14px/1.3 var(--ui);letter-spacing:.01em;color:var(--ink)}
+#first .srj-intro {flex-shrink:0;margin:10px clamp(16px,5vw,26px) 0;font:400 15px/1.36 var(--ui);color:var(--ink-soft);text-wrap:pretty}
+#first .srj-illustrated .srj-intro {margin-inline:var(--edge)}
+#first :is(.srj-coming,.srj-intro)[hidden] {display:none}
 #first .srj-dialog {
   position:fixed;
   inset:0;
