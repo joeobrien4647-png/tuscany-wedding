@@ -295,7 +295,7 @@
         {
           date: 'Fri 28 May', name: 'Welcome night', intro: 'Arrive, unpack, then pizza and drinks till late',
           parts: [{ when: 'Afternoon', what: 'Arrive and settle in' }, { when: 'Evening', what: 'Pizza and drinks' }],
-          wear: 'Italian summer: linen, stripes and shades', food: 'Pizza, and plenty of it'
+          wear: 'Italian summer: smart casual, linen and shades', food: 'Pizza, and plenty of it'
         },
         {
           date: 'Sat 29 May', name: 'The wedding', intro: 'Dressed up, outdoors and dancing till late',

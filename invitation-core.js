@@ -923,7 +923,7 @@
         {
           date: 'Fri 28 May', name: 'Welcome night', intro: 'Arrive, unpack, then pizza and drinks till late',
           parts: [{ when: 'Afternoon', what: 'Arrive and settle in' }, { when: 'Evening', what: 'Pizza and drinks' }],
-          wear: 'Italian summer: linen, stripes and shades', food: 'Pizza, and plenty of it'
+          wear: 'Italian summer: smart casual, linen and shades', food: 'Pizza, and plenty of it'
         },
         {
           date: 'Sat 29 May', name: 'The wedding', intro: 'Dressed up, outdoors and dancing till late',
@@ -1280,27 +1280,6 @@
     clear() { try { localStorage.removeItem(TRAVEL_KEY); } catch (e) { /* nothing kept */ } }
   };
 
-  // Only clothing checklist IDs live on the device. Signing out clears this copy.
-  const PACK_KEY = 'sj-packed-days';
-  const packingCopy = {
-    read(token) {
-      if (!TOKEN.test(token || '')) return [];
-      try {
-        const saved = JSON.parse(localStorage.getItem(PACK_KEY));
-        return saved?.id === fingerprint(token) && Array.isArray(saved.items) ? saved.items : [];
-      } catch { return []; }
-    },
-    write(token, items) {
-      if (!TOKEN.test(token || '') || !Array.isArray(items) ||
-          !items.every(item => typeof item === 'string' && /^(fri|sat|sun|mon)\d{0,2}$/.test(item))) return false;
-      try {
-        localStorage.setItem(PACK_KEY, JSON.stringify({ id: fingerprint(token), items }));
-        return true;
-      } catch { return false; }
-    },
-    clear() { try { localStorage.removeItem(PACK_KEY); } catch {} }
-  };
-
   // The former single flag belongs only to the invitation already remembered on this device.
   function minuteKey(token) {
     return TOKEN.test(token || '') ? SEEN_KEY + '-' + fingerprint(token) : SEEN_KEY;
@@ -1334,7 +1313,7 @@
   }
 
   const api = { load, saveReply, saveStay, saveFood, saveSongs, claimPub, saveBoard, loadBoard, clearSongs, clearSongsIfAny, saveTicket, removeTicket,
-    travelCopy, packingCopy, seenMinute, markSeen, openedLetter, markLetter, clean };
+    travelCopy, seenMinute, markSeen, openedLetter, markLetter, clean };
   root.sjFirst = root.sjFirst || {};
   root.sjFirst.store = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

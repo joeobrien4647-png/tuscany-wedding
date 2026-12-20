@@ -10,8 +10,7 @@
     mon: ['valley', 'The view across the valley from La Conca']
   };
   // The weak map keeps local ticks available even when the device blocks storage.
-  const packing = new WeakMap();
-  const packLabels = { fri:'Friday’s packing list', sat:'Saturday’s packing list', sun:'Sunday’s packing list', mon:'Your accommodation' };
+  const wearLabels = { fri:'Outfits for all four days', sat:'Outfits for all four days', sun:'Outfits for all four days', mon:'Your accommodation' };
   const drawings = {
     fri:'M5 13h34L22 27Zm17 14v10m-8 1h16M13 14 9 4H3m16 15h11M29 12a7 7 0 1 1 7 5M34 5v6m4-3-3 3',
     sat:'M17 32a10 10 0 1 0-.1 0M28 38a10 10 0 1 0-.1 0M11 9l3-5h7l3 5-7 6Zm0 0h13m9 1h7m-3.5-3.5v7M4 33v6m-3-3h6',
@@ -160,8 +159,8 @@
     }
 
     function guideLink(day) {
-      const destination = !day ? null : day.key === 'mon' ? '#wj-stay' : '[data-pack="' + day.key + '"] summary';
-      return button('wk-guide-link', day ? packLabels[day.key] : guide.after, () => visit('guide', '.wk-guide-link', destination));
+      const destination = !day ? null : day.key === 'mon' ? '#wj-stay' : '#wj-' + day.key;
+      return button('wk-guide-link', day ? wearLabels[day.key] : guide.after, () => visit('guide', '.wk-guide-link', destination));
     }
 
     function itinerary(day) {
@@ -201,7 +200,7 @@
           title.prepend(illustration(el,day.key));
           dress.append(title, el('p', 'wk-wear', row.text));
           if (row.tags.length) {
-            const extras = el('ul', 'wj-bring');
+            const extras = el('ul', 'wj-also');
             for (const item of row.tags) extras.append(el('li', 'wk-extra', item));
             dress.append(extras);
           }
@@ -272,7 +271,7 @@
       }
       const preview = el('details', 'wj-preview'), summary = el('summary', '', 'View the picture here');
       const output = el('img');
-      output.alt = 'The same four days and packing notes as the guide below';
+      output.alt = 'The same four days and what to wear as the guide below';
       summary.tabIndex = 0;
       preview.hidden = true;
       preview.append(summary, output);
@@ -311,79 +310,44 @@
       const status = el('p', 'wk-save-status');
       status.setAttribute('role', 'status');
       panel.append(save, status, preview);
-      const copy = !before && first.store?.packingCopy;
-      const token = ctx.invite?.token;
-      const itemKeys = looks.flatMap(look => look.wear ? [look.key,...look.extras.map((_,i)=>look.key+i)] : []);
-      if (!packing.has(ctx)) {
-        const selected = copy ? copy.read(token).filter(key=>itemKeys.includes(key)) : [];
-        packing.set(ctx, { ticks:new Set(selected), stored:!!copy });
-      }
-      const memory = packing.get(ctx), packed = memory.ticks;
-      const count = el('span', 'wj-count');
-      count.setAttribute('role', 'status');
-      const intro = el('div', 'wj-progress');
-      if (before) intro.append(el('span', '', 'Tick as you pack'), count);
-      else {
+      if (!before) {
+        const intro = el('div', 'wj-progress');
         const label = stay === 'own' ? guide.nearby : stay === 'villa' ? guide.stay : 'Where to stay';
-        intro.append(count, jumpTo(label, stayPanel));
-      }
-      panel.append(intro);
-      const total = itemKeys.length;
-      const track = el('progress','wj-thread');
-      track.setAttribute('aria-hidden','true');
-      track.max = total;
-      panel.append(track);
-      const hint = el('p', 'wj-memory');
-      const ephemeral = 'These ticks stay here until you leave this page.';
-      const kept = 'Saved on this device until you sign out.';
-      hint.textContent = memory.stored ? (packed.size ? kept : 'Tick items as you pack. Your list stays on this device.') : ephemeral;
-      const recount = () => {
-        count.textContent = packed.size === total ? 'All ' + total + ' packed!' : packed.size + ' of ' + total + ' packed';
-        track.value = packed.size;
-        panel.toggleAttribute('data-packed',packed.size === total);
-      };
-      recount();
-      function check(row, item, key, cls) {
-        const label = el('label', 'wj-item'), input = el('input');
-        input.type = 'checkbox';
-        input.checked = packed.has(key);
-        input.addEventListener('change', () => {
-          if (input.checked) packed.add(key);
-          else packed.delete(key);
-          if (copy) {
-            memory.stored = copy.write(token,Array.from(packed));
-            hint.textContent = memory.stored ? kept : ephemeral;
-          }
-          recount();
-        });
-        label.append(input, el('span', cls, item));
-        row.append(label);
+        intro.append(jumpTo(label, stayPanel));
+        panel.append(intro);
       }
       for (const [i, look] of looks.entries()) {
-        const row = el('section', 'wk-look');
+        const row = el('section', 'wk-look wj-day');
         row.dataset.pack = look.key;
-        const agenda = el('details', 'wj-agenda'), summary = el('summary');
-        summary.tabIndex = 0;
-        agenda.open = before;
+        const scene = el('div', 'wj-scene'), image = el('img');
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.src = '/images/first/' + look.key + '.webp';
+        image.srcset = '/images/first/' + look.key + '.webp 640w, /images/first/' + look.key + '-lg.webp 1280w';
+        image.sizes = '(min-width: 600px) 530px, 100vw';
         const title = el('h3', '', look.name);
         title.id = 'wj-' + look.key;
-        title.prepend(el('span', 'wj-date', look.date));
+        title.tabIndex = -1;
         row.setAttribute('aria-labelledby', title.id);
-        summary.append(title);
+        scene.append(image, el('p', 'wj-date', look.date), title);
+        row.append(scene);
+        if (look.wear) {
+          row.append(el('p', 'wj-theme', look.wear));
+          look.extras.forEach(item => row.append(el('p', 'wj-also', item)));
+        } else {
+          row.append(el('p', 'wj-also', breakfast));
+        }
+        const agenda = el('details', 'wj-agenda'), summary = el('summary', '', 'What’s on');
+        summary.tabIndex = 0;
+        agenda.open = before;
         agenda.append(summary);
         for (const { when, what } of itinerary(days[i])) {
           agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(' – ')));
         }
         row.append(agenda);
-        if (look.wear) {
-          check(row, look.wear, look.key, 'wk-wear');
-          look.extras.forEach((item, i) => check(row, item, look.key + i, 'wk-extra'));
-        } else {
-          row.append(el('p', 'wj-summary', breakfast));
-        }
         panel.append(row);
       }
-      panel.append(hint);
       if (!before) panel.append(stayPanel);
       panel.append(button('wj-back', backLabel(), () => { if (!stepBack()) card.close(); }));
       return panel;
@@ -433,7 +397,7 @@
         next.focus({ preventScroll: true });
         if (target) {
           if (isGuide) next.closest('[data-pack]')?.setAttribute('data-chosen','');
-          next.scrollIntoView({ block: isGuide ? 'start' : 'nearest' });
+          ((isGuide && next.closest('[data-pack]')) || next).scrollIntoView({ block: isGuide ? 'start' : 'nearest' });
         }
       }
     }

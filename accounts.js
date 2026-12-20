@@ -89,7 +89,6 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(retainLocal)return;
     retryVerification=undefined;
     sj.store.travelCopy.clear();
-    sj.store.packingCopy.clear();
     rememberReceipt(null);
   }
   function invalidate(endSession=true){
