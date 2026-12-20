@@ -6484,7 +6484,7 @@
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
-    const villa = root.sjCalendar.villaCost(now());
+    const villa = root.sjCalendar.villaCost(now(), !!resident);
     const assigned = resident && !!roomReady?.();
     const away = guide.alternative + '.';
     const deadline = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' })
@@ -6649,7 +6649,7 @@
       },
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
-        body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. Check your junk folder if you can’t see it.',
+        body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
           'Any login looks after everyone named on your invitation. To give someone else in your household their own, open Your invitation on the home screen and choose Add another email. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
@@ -6750,9 +6750,64 @@
     const reset = make('button', 'reset', 'Show all questions');
     const noMatch = make('div', 'empty');
     noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic.'), reset);
-    const footer = make('p', 'footer', 'Something else on your mind? Message Sophie or Joe directly.');
+    const footer = make('div', 'footer');
+    if (typeof options.onAsk === 'function') footer.append(...question());
+    else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly.'));
     content.append(noMatch, footer);
     dialog.append(header, filters, count, content);
+
+    // The question box. A question is sent once and the reply comes by email.
+    function question() {
+      const line = make('p', 'footer-line', 'Something else on your mind?');
+      const start = make('button', 'ask-open', 'Ask Sophie and Joe');
+      const form = make('form', 'ask');
+      form.hidden = true;
+      form.noValidate = true;
+      const label = make('label', 'ask-label', 'Your question');
+      const box = make('textarea', 'ask-text');
+      box.id = 'faq-ask-text';
+      box.name = 'question';
+      box.rows = 4;
+      box.maxLength = 600;
+      label.htmlFor = box.id;
+      const email = options.email;
+      const where = make('p', 'ask-where', email ? 'We’ll reply by email to ' + email : 'We’ll reply by email');
+      const send = make('button', 'ask-send', 'Send question');
+      send.type = 'submit';
+      const cancel = make('button', 'ask-cancel', 'Cancel');
+      const said = make('p', 'ask-said');
+      said.setAttribute('role', 'status');
+      const buttons = make('div', 'ask-buttons');
+      buttons.append(send, cancel);
+      form.append(label, box, where, buttons);
+      const show = open => {
+        form.hidden = !open;
+        start.hidden = open;
+        if (open) { said.textContent = ''; box.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); }
+      };
+      start.addEventListener('click', () => show(true));
+      cancel.addEventListener('click', () => { show(false); start.focus({ preventScroll: true }); });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (send.disabled) return;
+        if (!box.value.trim()) { said.textContent = 'Please write your question first'; box.focus(); return; }
+        send.disabled = true;
+        said.textContent = 'Sending';
+        try {
+          await options.onAsk(box.value);
+          if (current !== dismiss) return;
+          box.value = '';
+          show(false);
+          start.textContent = 'Ask another question';
+          said.textContent = email ? 'Sent. We’ll reply by email to ' + email : 'Sent. We’ll reply by email';
+        } catch {
+          if (current !== dismiss) return;
+          said.textContent = 'That didn’t send. Please try again, or message Sophie or Joe directly';
+        }
+        send.disabled = false;
+      });
+      return [line, start, form, said];
+    }
 
     function dismiss() {
       if (current !== dismiss) return;
@@ -7113,7 +7168,7 @@
       panel.id = 'wj-stay';
       panel.setAttribute('aria-labelledby', 'wj-primary');
       if (!before) panel.tabIndex = 0;
-      const cost = root.sjCalendar?.villaCost?.(ctx.now?.() ?? Date.now()) || first.shareLine(guide.cost, 1);
+      const cost = root.sjCalendar?.villaCost?.(ctx.now?.() ?? Date.now(), stay === 'villa') || first.shareLine(guide.cost, 1);
       const near = [guide.nearby, guide.alternative, w.questions.cost.a[3]];
       const villa = [guide.stay, cost];
       const options = stay === 'own' ? [near, villa] : [villa, near];
@@ -7392,6 +7447,29 @@
     const price=el('h3','stay-amount');
     const includes=el('p','stay-includes');
     const payment=el('p','stay-payment');
+    const bank=el('div','stay-bank');
+    bank.hidden=true;
+    function showBank(saved){
+      if(!card.live())return;
+      bank.replaceChildren(el('h3','','Paying your share'));
+      bank.hidden=false;
+      if(!saved){bank.append(el('p','stay-bank-wait','Our bank details will show here shortly.'));return;}
+      const rows=el('dl','stay-bank-rows');
+      const said=el('p','stay-bank-said');
+      said.setAttribute('role','status');
+      for(const [label,value,copies] of [['Name on the account',saved.accountName],['Sort code',saved.sortCode,true],
+        ['Account number',saved.accountNumber,true],['Reference','Your surname']]){
+        if(!value)continue;
+        const row=el('div','stay-bank-row');
+        row.append(el('dt','',label),el('dd','',value));
+        if(copies&&navigator.clipboard)row.append(button('stay-bank-copy','Copy',async()=>{
+          try{await navigator.clipboard.writeText(value);said.textContent=label+' copied';}
+          catch{said.textContent='Press and hold the number to copy it';}
+        }));
+        rows.append(row);
+      }
+      bank.append(rows,said);
+    }
     const room=el('div','stay-room');
     const roomNote=el('p','stay-room-note');
     const assigned=button('stay-assigned','See your room',()=>{
@@ -7407,7 +7485,7 @@
       card.close({quiet:true});
       travel?.click();
     });
-    if(resident)details.append(nights,price,includes,payment,room);
+    if(resident)details.append(nights,price,includes,payment,bank,room);
     else details.append(nights,price,includes,plan);
     panel.append(cover,details);
     const amend=button('stay-change','Change where you’ll stay',()=>{
@@ -7429,7 +7507,7 @@
         const amount='£'+(count*first.SHARE_GBP).toLocaleString('en-GB');
         price.textContent=amount+(count===1?' for the weekend':' in total');
         includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast.';
-        payment.textContent=calendar.paymentNote(now);
+        payment.textContent=calendar.paymentDue(now);
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
       }else{
@@ -7441,6 +7519,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
+    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(showBank,()=>showBank(null));
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

@@ -11,14 +11,16 @@
   const end=Date.UTC(2027,4,31,22);
   const weddingMs=dates.today+86400000;
   const afterPayment=Date.UTC(2027,2,31,23); // Midnight in the UK, after 31 March.
-  function paymentNote(now){
-    const line=now<afterPayment?
-      'We’ll send payment details privately. Please send your share by {due}.':
-      'The payment date was {due}. Please message us privately if you need the details again.';
-    return sj.shareLine(line,1);
+  function paymentDue(now){
+    return sj.shareLine(now<afterPayment?'Please send your share by {due}.':'The payment date was {due}.',1);
   }
-  function villaCost(now){
-    return sj.shareLine('{share} per person covers all three nights, food and drinks.',1)+' '+paymentNote(now);
+  // The bank details themselves are only ever read from the database, by a household with a saved villa stay.
+  function paymentNote(now,resident=true){
+    return paymentDue(now)+(resident?' Our bank details are with your saved stay.':
+      ' If you choose the villa, our bank details show with your saved stay.');
+  }
+  function villaCost(now,resident){
+    return sj.shareLine('{share} per person covers all three nights, food and drinks.',1)+' '+paymentNote(now,resident);
   }
   function roomNote(now,ready){
     if(ready)return 'Your room details are ready to view.';
@@ -154,5 +156,5 @@
   sj.words.home.countdownOne='day to our wedding';
   sj.words.home.today='Our wedding day';
   sj.words.home.step.songs='Choose your three songs';
-  root.sjCalendar={dates,rows,highlights,end,weddingMs,afterPayment,paymentNote,villaCost,roomNote,localDay,label,action,status,feature,waiting,today,nextChange,arrange};
+  root.sjCalendar={dates,rows,highlights,end,weddingMs,afterPayment,paymentDue,paymentNote,villaCost,roomNote,localDay,label,action,status,feature,waiting,today,nextChange,arrange};
 })(window);

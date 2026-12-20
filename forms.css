@@ -98,6 +98,7 @@ body{margin:0;background:#0d1c2b}
 #first .gp-mail-address{display:grid;min-width:0;gap:3px;color:var(--mist);font:400 15px/1.35 var(--ui)}
 #first .gp-mail-address bdi{font:500 clamp(16px,2.1vw,19px)/1.35 var(--ui);color:var(--ink);overflow-wrap:anywhere;user-select:text}
 #first .gp-mail-way{font:400 17px/1.43 var(--ui);color:var(--ink-soft);text-wrap:pretty}
+#first .gp-mail-junk{margin:0;padding-left:13px;border-left:2px solid var(--gold-hi);font:500 17px/1.4 var(--ui);color:var(--ink);text-wrap:pretty}
 #first .gp-mail-help summary{
   display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;min-height:44px;
   color:var(--gold-hi);font:500 16px/1.34 var(--ui)
@@ -243,7 +244,7 @@ body{margin:0;background:#0d1c2b}
 #first .gp-conflict .gp-review:not(:last-child){margin-bottom:13px}
 #first .gp-page .gp-resume{justify-content:center}
 
-/* The gold villa is an invitation. The radio stays empty until a guest chooses. */
+/* The gold villa is the answer already given. Staying elsewhere is a quiet line under the buttons. */
 #first .gp-page .gp-stay .gp-options{grid-template-columns:minmax(0,1fr);gap:12px}
 #first .gp-page .gp-stay .gp-option-copy{
   position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;
@@ -266,12 +267,23 @@ body{margin:0;background:#0d1c2b}
   padding-right:39px;font:500 clamp(23px,2vw,30px)/1.15 var(--display);letter-spacing:-.02em;
 }
 #first .gp-page .gp-stay .gp-option:first-child small{font:500 16px/1.35 var(--ui);margin-top:4px}
-#first .gp-page .gp-stay .gp-option:first-child input:checked+span{color:#173425;background:#ffedc6;border-color:#ffedc6}
-#first .gp-our-pick{color:var(--gold-hi);font:500 15px/1.18 var(--ui)}
+#first .gp-page .gp-stay .gp-option:first-child input:checked+span{color:var(--ink);border-color:var(--gold);
+  background:radial-gradient(ellipse at 85% 5%,#bd8e4822,transparent 77%),#172f39}
+#first .gp-page .gp-stay .gp-option:first-child input:checked+span::after{content:none}
+#first .gp-page .gp-stay .gp-option:first-child input:not(:checked)+span{border-color:#78969b;background:#ffffff05;color:var(--ink-soft)}
+#first .gp-page .gp-stay .gp-option:first-child input:not(:checked)+span :is(.gp-villa-mark,small,.gp-includes){opacity:.55}
+#first .gp-return{display:none;margin-top:4px;color:var(--gold-hi);font:500 15px/1.3 var(--ui);text-decoration:underline;text-underline-offset:4px}
+#first .gp-stay input:not(:checked)+span .gp-return{display:block}
+#first .gp-page .gp-elsewhere{display:flex;justify-content:center;margin-top:6px}
+#first .gp-page .gp-elsewhere .gp-option-copy{
+  min-height:44px;padding:4px 12px;border:0;background:none;color:var(--mist);
+  font:400 15px/1.3 var(--ui);text-decoration:underline;text-underline-offset:4px
+}
+#first .gp-page .gp-elsewhere .gp-option-label{font:inherit}
+#first .gp-page .gp-elsewhere input:checked+span{background:none;color:var(--ink);text-decoration:none}
 #first .gp-includes{font:400 15px/1.28 var(--ui)}
 #first .gp-villa-mark{position:absolute;width:62px;top:12px;right:16px;color:var(--gold-hi)}
 #first .gp-villa-mark svg{display:block;width:100%}
-#first .gp-stay input:checked+span :is(.gp-villa-mark,.gp-our-pick){color:#784618}
 #first .gp-page .gp-stay .gp-option:first-child .gp-option-copy::after{top:auto;bottom:18px}
 #first .gp-stay .gp-option:first-child:hover input:not(:checked)+span{box-shadow:inset 0 0 0 1px var(--gold-hi)}
 @media(prefers-reduced-motion:no-preference){

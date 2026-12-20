@@ -226,7 +226,7 @@
       panel.id = 'wj-stay';
       panel.setAttribute('aria-labelledby', 'wj-primary');
       if (!before) panel.tabIndex = 0;
-      const cost = root.sjCalendar?.villaCost?.(ctx.now?.() ?? Date.now()) || first.shareLine(guide.cost, 1);
+      const cost = root.sjCalendar?.villaCost?.(ctx.now?.() ?? Date.now(), stay === 'villa') || first.shareLine(guide.cost, 1);
       const near = [guide.nearby, guide.alternative, w.questions.cost.a[3]];
       const villa = [guide.stay, cost];
       const options = stay === 'own' ? [near, villa] : [villa, near];

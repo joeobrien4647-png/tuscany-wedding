@@ -106,6 +106,24 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   async function read(path){
     return (await get(ref(db,path))).val();
   }
+  // Bank details are read fresh each time and never kept on the phone.
+  async function bank(){
+    if(!member)return null;
+    const saved=await read('members/payment').catch(()=>null);
+    const text=v=>typeof v==='string'?v.trim().slice(0,60):'';
+    const out={accountName:text(saved?.accountName),sortCode:text(saved?.sortCode),accountNumber:text(saved?.accountNumber)};
+    return out.sortCode&&out.accountNumber?out:null;
+  }
+  // One question for the hosts. It is sent once, and they reply by email to the address that signed in.
+  async function ask(text){
+    const owner=member;
+    const body=String(text||'').trim().slice(0,600);
+    if(!owner||!auth.currentUser?.email)throw new Error('Please sign in to your invitation again.');
+    if(!body)throw new Error('Please write your question first.');
+    const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const id=[...crypto.getRandomValues(new Uint8Array(20))].map(n=>letters[n%64]).join('');
+    await set(ref(db,'household/'+owner.token+'/asked/'+id),{text:body,from:auth.currentUser.email,at});
+  }
   function check(key){
     if (!member || member.uid !== auth.currentUser?.uid || member.token !== key)
       throw new Error('Please sign in to your invitation again.');
@@ -341,9 +359,11 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         stopWaiting=personal.onOpened(ids,()=>{
           if(main.isConnected)show(1,'You’re signed in','Carry on in the window your email opened, or pick up here.','Continue here',boot);
         });
+        // Joe's own sign-in email went to junk (20 Dec): say so before anyone goes looking.
+        const junk=el('p','gp-mail-junk','It will most likely land in your junk folder, so please look there first.');
         const way=el('p','gp-mail-way','Open the link in your email. Carry on in the window it opens. If asked, use the address above.');
         const inbox=el('details','gp-mail-help');
-        const help=el('p','gp-small','Check your junk folder first. If you ask for another link, open the newest email.');
+        const help=el('p','gp-small','Look in your junk folder first. If you ask for another link, open the newest email.');
         const heading=el('summary','','Can’t find the email?');
         const resend=action('Send another link','gp-back gp-resend',async()=>{
           if(resend.disabled)return;
@@ -360,7 +380,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         });
         help.setAttribute('role','status');
         inbox.append(heading,help,resend);
-        main.append(way,inbox);
+        main.append(junk,way,inbox);
       }
     });
     if(joining&&!confirming){
@@ -538,7 +558,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   },true);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   window.sjAccess={
-    cue,form,request,changeSong,essentials,preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
+    cue,form,request,changeSong,essentials,bank,ask,asker:()=>auth.currentUser?.email||'',preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
     seenKey:personal.seenKey, film:()=>'/invitation.html', invitation:()=>member,
     filmNames:()=>member ? {display:member.display,people:member.people} : null,
     onRefresh:fn=>{refreshed=fn;},onLost:fn=>{lost=fn;}

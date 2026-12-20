@@ -276,7 +276,7 @@
         heading: 'What to wear',
         returnReply: 'Back to your reply',
         stay: 'Staying with us',
-        cost: '{share} per person covers all three nights, food and drinks. Once you choose the villa, we’ll message you privately with payment details. Please send your share by {due}',
+        cost: '{share} per person covers all three nights, food and drinks. Once you choose the villa, our bank details show with your saved stay. Please send your share by {due}',
         nearby: 'Staying nearby',
         alternative: 'Join us for pizza, the wedding and the BBQ. Food and drinks at all three are on us. Arrange your own accommodation, breakfasts and other lunches',
         breakfast: 'Breakfast at La Conca is for guests staying at the villa',

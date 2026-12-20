@@ -124,33 +124,44 @@ function villaMark(el){
 function details({show,el,draft,next,back,editing,fromStay}){
   const attending=draft.coming.filter(Boolean).length;
   const solo=attending===1;
-  const main=show(3,'Where will you stay?',
+  // Staying at the villas is the answer unless a guest says otherwise: the other
+  // answer is the last, quiet thing on the page.
+  if(!validStay(draft.stay))draft.stay='villa';
+  const titles={villa:'You’re staying with us',own:'Staying elsewhere'};
+  const main=show(3,titles[draft.stay],
     'We’d love you to stay with us at the villas, from the first pizza to the last breakfast.',
     fromStay?'Review my changes':editing?'Apply changes':'Continue to food',next,back,editing?'Cancel':'Back');
+  const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading');
   const group=el('fieldset','gp-stay');
   group.setAttribute('aria-labelledby','gp-title');
   const total='£'+(sj.SHARE_GBP*attending).toLocaleString('en-GB');
   const price=sj.shareLine('{share} per person',1);
   const amount=solo?price:price+', '+total+' for '+(attending===2?'both of you':attending+' of you');
   const stay=forms.choice(el,'stay',[
-    ['villa','Stay at La Conca',amount],
-    ['own',solo?'I’ll stay elsewhere':'We’ll stay elsewhere','Arrange your own accommodation']
+    ['villa','Your stay at La Conca',amount],
+    ['own',solo?'I’ll stay elsewhere':'We’ll stay elsewhere']
   ],draft.stay);
-  const villa=stay.wrap.querySelector('.gp-option-copy');
-  villa.prepend(villaMark(el),el('span','gp-our-pick','Our pick'));
-  villa.append(el('span','gp-includes','All three nights, food and drinks included.'));
+  const [villaOption,ownOption]=stay.wrap.children;
+  const villa=villaOption.querySelector('.gp-option-copy');
+  villa.prepend(villaMark(el));
+  villa.append(el('span','gp-includes','All three nights, food and drinks included.'),
+    el('span','gp-return','Tap to stay with us instead'));
   group.append(stay.wrap);
+  const elsewhere=el('div','gp-elsewhere');
+  elsewhere.append(ownOption);
   const cost=el('p','gp-small gp-cost');
   cost.setAttribute('aria-live','polite');
   function update(){
-    draft.stay=stay.value;
-    cost.textContent=stay.value==='own'?'Nothing to pay us. '+stayNote('own'):
-      sj.shareLine('We’ll send villa payment details privately. Please pay by {due}.',1);
+    draft.stay=form.querySelector('[name=stay]:checked').value;
+    heading.textContent=titles[draft.stay];
+    cost.textContent=draft.stay==='own'?'Nothing to pay us. '+stayNote('own'):
+      sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied.',1);
   }
-  group.addEventListener('change',update);
-  update();
+  form.addEventListener('change',update);
   main.append(group,cost);
   if(!solo)main.append(el('p','gp-small gp-split','Staying in different places? Please message Sophie or Joe.'));
+  form.append(elsewhere);
+  update();
 }
 
 function food({show,el,people,draft,review,back,editing,fromFood}){

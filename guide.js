@@ -231,7 +231,8 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
     onSaved:()=>showRecord(faq),
     onTravel:()=>travel.click(),onConfirm:()=>request.hidden?travel.click():request.click(),onWeekend:()=>weekend.click(),onWear:()=>wear.click(),
     onPass:()=>ctx.openPlan('pass',faq),onSongs:()=>songs.click(),onEdit:edit,onAccess:preferences,
-    onFood:()=>edit('food'),onReveals:key=>ctx.showReveal(key,faq)
+    onFood:()=>edit('food'),onReveals:key=>ctx.showReveal(key,faq),
+    onAsk:window.sjAccess?.ask,get email(){return window.sjAccess?.asker?.()||'';}
   }));
   // Keep the live music status and the original handler for each destination.
   const shortcut=(button,key,title)=>{

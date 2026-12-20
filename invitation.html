@@ -236,6 +236,20 @@
   #invited-actions button:active { opacity:.72; }
   #invited-actions svg { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
   #invited-actions #invited-music { color:var(--accent); }
+  /* The film waits for one tap so that it can play with its music: one gold button, Skip kept quiet. */
+  #invited-hint { display:none; margin:0 0 10px; text-align:center; font:400 14px/1.3 var(--ui); letter-spacing:.04em; color:#fff8e9d9; }
+  .invited-waiting #invited-hint { display:block; }
+  .invited-waiting #invited-progress { display:none; }
+  .invited-waiting #invited-actions { flex-direction:column; align-items:stretch; gap:4px; margin-top:0; }
+  .invited-waiting #invited-actions #invited-start {
+    min-height:54px; border-radius:8px; background:#f3cf8e; color:#1b1508; font-size:17px; letter-spacing:.02em;
+    box-shadow:0 6px 26px #04081080;
+  }
+  .invited-waiting #invited-actions #invited-start svg { fill:currentColor; stroke-width:1; }
+  .invited-waiting #invited-actions #invited-start:hover span { text-decoration:none; }
+  .invited-waiting #invited-actions #skip { align-self:center; opacity:.86; }
+  .invited-waiting #invited-heading { bottom:calc(max(16cqh,172px) + var(--foot)); }
+  .invited-waiting #stage { cursor:pointer; }
   #invited-actions #invited-pause svg { stroke-width:2.4; }
   #invited-status {
     display:block; position:fixed; z-index:11; inset-inline:12px; top:calc(14px + env(safe-area-inset-top,0px));
@@ -430,15 +444,16 @@
   28–31 May 2027. Skip the film to open your invitation.</p>
 <div id="invited-controls" role="group" aria-label="Invitation playback">
   <span id="invited-progress" aria-hidden="true"><i></i></span>
+  <p id="invited-hint">Best with your sound on</p>
   <div id="invited-actions">
-    <button type="button" id="invited-music" aria-pressed="false">
+    <button type="button" id="invited-music" aria-pressed="true" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M10 18V5l10-2v12M10 9l10-2"/>
         <ellipse cx="6.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="15.5" rx="3.5" ry="2.5"/>
       </svg><span>Play music</span>
     </button>
     <button type="button" id="invited-start" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg><span>Play invitation</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg><span>Play with music</span>
     </button>
     <button type="button" id="invited-pause">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m10-14v14"/></svg><span>Pause</span>
@@ -1820,6 +1835,7 @@
         controls.hidden = false;
         send({type:'invited-opened'});
         if (dusk) restart();
+        else { freeze(); offset = start; waitForPlay(); paintFrame(start); }
       }
       if (event.data?.type !== 'invited-land') return;
       controls.hidden = true;
@@ -1873,10 +1889,12 @@
       sub(lake.far.el, lake.deep);
     }
 
-    // No media is opened for sound until an actual gesture. A decoded track
-    // lets us start mid-bar exactly where the guest tapped. Use plain inline
-    // MP3 playback when Web Audio is absent, blocked or cannot decode the file.
-    let wanted = false, soundToken = 0, loading, deadline, nativeOnly = saving;
+    // The film plays with its music. A phone allows no sound before a tap, so
+    // the whole film waits for one (waitForPlay) and no media is opened for
+    // sound until then. A decoded track lets us start mid-bar exactly where the
+    // guest tapped. Use plain inline MP3 playback when Web Audio is absent,
+    // blocked or cannot decode the file.
+    let wanted = true, soundToken = 0, loading, deadline, nativeOnly = saving;
     let ctx, buffer, source, gain, native;
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
     function soundLabel() {
@@ -1915,20 +1933,34 @@
         }
       }
     }
+    function player() {
+      if (native && !native.error) return native;
+      const light = low && rate < .95 && !native;
+      native = new Audio();
+      native.preload = 'auto';
+      native.setAttribute('playsinline', '');
+      native.addEventListener('loadedmetadata', () => alignAudio(true));
+      native.addEventListener('playing', () => alignAudio(false));
+      native.addEventListener('timeupdate', () => alignAudio(false));
+      native.src = light ? 'audio/phone-score.mp3' : MUSIC;
+      return native;
+    }
+    // A phone lets an audio element play later only if it was first started inside
+    // the tap itself. The stream may begin seconds after the tap, once the first
+    // shot is ready, so start and stop it now.
+    function unlock() {
+      if (native || !AudioEngine || nativeOnly || !(compact || (flight.dataset.phone && rate < 7))) return;
+      try {
+        const starting = player().play();
+        if (starting) starting.catch(() => {});
+        native.pause();
+      } catch (_) {}
+    }
     function stream(id) {
       if (id !== soundToken || !wanted || !active || finished) return;
       nativeOnly = true;
       try {
-        if (!native || native.error) {
-          const light = low && rate < .95 && !native;
-          native = new Audio();
-          native.preload = 'auto';
-          native.setAttribute('playsinline', '');
-          native.addEventListener('loadedmetadata', () => alignAudio(true));
-          native.addEventListener('playing', () => alignAudio(false));
-          native.addEventListener('timeupdate', () => alignAudio(false));
-          native.src = light ? 'audio/phone-score.mp3' : MUSIC;
-        }
+        player();
         alignAudio(true);
         native.play().then(() => {
           if (id === soundToken) clearTimeout(deadline);
@@ -1953,6 +1985,7 @@
         soundUnavailable(id);
       }, 12000);
       if (!AudioEngine || nativeOnly) { stream(id); return; }
+      unlock();
       try {
         if (!ctx) {
           ctx = new AudioEngine();
@@ -2258,7 +2291,8 @@
     }
     function reflect() {
       play.hidden = !manual;
-      pause.hidden = manual;
+      pause.hidden = music.hidden = manual;
+      document.documentElement.classList.toggle('invited-waiting', manual);
       pauseText.textContent = active ? 'Pause' : 'Resume';
       pause.querySelector('path').setAttribute('d', active ? 'M7 5v14m10-14v14' : 'M6 4v16l13-8Z');
       soundLabel();
@@ -2282,7 +2316,8 @@
       anchor = performance.now();
       reflect();
       if (intro && offset < INTRO) prepareFilm();
-      if (wanted) playMusic();
+      // The opening before sign-in starts by itself, so it has no sound to ask for.
+      if (wanted && released) playMusic();
       tick();
     }
     function done(reason) {
@@ -2299,6 +2334,8 @@
     skip.addEventListener('click', () => done('skip'));
     pause.addEventListener('click', () => active ? freeze() : run());
     play.addEventListener('click', () => { run(); pause.focus({preventScroll:true}); });
+    // While the film waits, a tap on the picture starts it as the button does.
+    stage.addEventListener('click', () => { if (manual && released && !controls.hidden) run(); });
     music.addEventListener('click', toggleSound);
     document.addEventListener('keydown', event => {
       if (finished || holding || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -2322,8 +2359,8 @@
       poster.addEventListener('error', () => { poster.hidden = true; then(); }, {once:true});
       poster.src = poster.dataset.src;
     }
-    // Signed in before the names are written, the whole film starts on its first
-    // shot. The dusk view stays until that shot's still is in.
+    // Signed in before the names are written, the whole film waits on its first
+    // shot for the tap. The dusk view stays until that shot's still is in.
     function restart() {
       freeze();
       offset = 0;
@@ -2332,7 +2369,8 @@
         if (finished || !dusk) return;
         dusk = false;
         document.documentElement.classList.remove('invited-dusk');
-        if (still || saving) { waitForPlay(); paintFrame(0); } else run();
+        waitForPlay();
+        paintFrame(0);
       });
     }
     if (dusk) lakeIn.then(painted, painted);
@@ -2346,10 +2384,11 @@
       paintFrame(start);
       setTimeout(hold, 1200);
     } else if (gated && document.hidden) paintFrame(start);
-    else if (still || saving || document.hidden) {
+    else if (gated) run();
+    else {
       waitForPlay();
       paintFrame(start);
-    } else run();
+    }
   })("first");
 
 })();

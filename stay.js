@@ -31,6 +31,29 @@
     const price=el('h3','stay-amount');
     const includes=el('p','stay-includes');
     const payment=el('p','stay-payment');
+    const bank=el('div','stay-bank');
+    bank.hidden=true;
+    function showBank(saved){
+      if(!card.live())return;
+      bank.replaceChildren(el('h3','','Paying your share'));
+      bank.hidden=false;
+      if(!saved){bank.append(el('p','stay-bank-wait','Our bank details will show here shortly.'));return;}
+      const rows=el('dl','stay-bank-rows');
+      const said=el('p','stay-bank-said');
+      said.setAttribute('role','status');
+      for(const [label,value,copies] of [['Name on the account',saved.accountName],['Sort code',saved.sortCode,true],
+        ['Account number',saved.accountNumber,true],['Reference','Your surname']]){
+        if(!value)continue;
+        const row=el('div','stay-bank-row');
+        row.append(el('dt','',label),el('dd','',value));
+        if(copies&&navigator.clipboard)row.append(button('stay-bank-copy','Copy',async()=>{
+          try{await navigator.clipboard.writeText(value);said.textContent=label+' copied';}
+          catch{said.textContent='Press and hold the number to copy it';}
+        }));
+        rows.append(row);
+      }
+      bank.append(rows,said);
+    }
     const room=el('div','stay-room');
     const roomNote=el('p','stay-room-note');
     const assigned=button('stay-assigned','See your room',()=>{
@@ -46,7 +69,7 @@
       card.close({quiet:true});
       travel?.click();
     });
-    if(resident)details.append(nights,price,includes,payment,room);
+    if(resident)details.append(nights,price,includes,payment,bank,room);
     else details.append(nights,price,includes,plan);
     panel.append(cover,details);
     const amend=button('stay-change','Change where you’ll stay',()=>{
@@ -68,7 +91,7 @@
         const amount='£'+(count*first.SHARE_GBP).toLocaleString('en-GB');
         price.textContent=amount+(count===1?' for the weekend':' in total');
         includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast.';
-        payment.textContent=calendar.paymentNote(now);
+        payment.textContent=calendar.paymentDue(now);
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
       }else{
@@ -80,6 +103,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
+    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(showBank,()=>showBank(null));
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

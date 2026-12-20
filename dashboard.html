@@ -2542,7 +2542,7 @@
         <div style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>Bank details for the £150</div>
           <div style={{ fontSize: 11, color: live ? P.green : P.gold, margin: "2px 0 10px" }}>
-            {live ? "Showing only to guests you approve below. Everyone else sees that the details are coming soon." : "Not showing yet. Guests see nothing until you save these."}
+            {live ? "Showing on the Your stay card to every household that has replied yes and is staying at the villas. Nobody else can read them." : "Not showing yet. Guests see nothing until you save these."}
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {field("accountName", "Name on account", "")}
@@ -2763,6 +2763,35 @@
         contacts.set(entry.inviteKey, list);
       }
       return contacts;
+    }
+
+    // Questions sent from the guest site's question box. The reply is an ordinary email from your own mail app.
+    function GuestQuestions({ welcome, household, status }) {
+      const rows = status === "ready" ? sjFirst.questionRows(welcome, household) : [];
+      const waiting = rows.filter(r => !r.answered).length;
+      const mark = r => db.ref("household/" + r.token + "/asked/" + r.id + "/answered").set(true)
+        .catch(e => window.alert("Could not mark that as answered" + (e && e.message ? " (" + e.message + ")" : "")));
+      const when = at => at ? new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      return (
+        <div style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>Questions from guests</div>
+          <div style={{ fontSize: 11, color: waiting ? P.gold : P.txtM, margin: "2px 0 6px" }}>
+            {rows.length ? waiting + " waiting for a reply. Reply by email opens your mail with the question quoted." : "None yet. Questions sent from the guest site's Questions page show here."}
+          </div>
+          {rows.map(r => (
+            <div key={r.token + r.id} style={{ borderTop: "1px solid " + P.stoneP, padding: "8px 0", opacity: r.answered ? 0.55 : 1 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: P.txt }}>{r.display} <span style={{ fontWeight: 400, color: P.txtM }}>{when(r.at)}</span></div>
+              <div style={{ fontSize: 13, color: P.txt, whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "3px 0 6px" }}>{r.text}</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                {sjFirst.questionReply(r) && <a href={sjFirst.questionReply(r)} style={{ ...bS, background: P.terra, color: "#fff", textDecoration: "none" }}>Reply by email</a>}
+                <span style={{ fontSize: 11, color: P.txtM }}>{r.from}</span>
+                {r.answered ? <span style={{ fontSize: 11, color: P.green }}>Answered</span>
+                  : <button onClick={() => mark(r)} style={{ ...bS, background: P.stoneP, color: P.txtM }}>Mark answered</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
     }
 
     function InvitationsPanel({ welcome, seen, household, travel, board, status }) {
@@ -3210,6 +3239,7 @@
             ))}
           </div>
 
+          <GuestQuestions welcome={welcome} household={household} status={invitesStatus} />
           <InvitationsPanel welcome={welcome} seen={welcomeSeen} household={household} travel={travel} board={board} status={invitesStatus} />
 
           {(() => {

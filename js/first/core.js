@@ -210,6 +210,34 @@
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
   // one row per invited household for the admin dashboard; households not in welcome are dropped
+  // Questions sent from the guest site's question box (household/<token>/asked), for the hosts' dashboard.
+  // The newest waits at the top and the answered ones sink below.
+  function questionRows(welcome, household) {
+    if (!isObj(welcome) || !isObj(household)) return [];
+    const rows = [];
+    for (const token of Object.keys(welcome)) {
+      const asked = isObj(welcome[token]) && isObj(household[token]) ? household[token].asked : null;
+      if (!isObj(asked)) continue;
+      for (const id of Object.keys(asked)) {
+        const q = asked[id];
+        if (!isObj(q) || typeof q.text !== 'string' || !q.text.trim()) continue;
+        rows.push({
+          token, id, display: typeof welcome[token].display === 'string' ? welcome[token].display : '',
+          text: q.text.trim(), from: typeof q.from === 'string' ? q.from : '',
+          at: typeof q.at === 'number' ? q.at : null, answered: q.answered === true,
+        });
+      }
+    }
+    return rows.sort((a, b) => (a.answered - b.answered) || ((b.at || 0) - (a.at || 0)));
+  }
+  // The reply is an ordinary email from the hosts' own mail app, with the question quoted.
+  function questionReply(row) {
+    if (!row || !/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(row.from)) return '';
+    const quoted = String(row.text || '').split('\n').map((line) => '> ' + line).join('\n');
+    return 'mailto:' + encodeURIComponent(row.from).replace('%40', '@') + '?subject=' + encodeURIComponent('Your question about Tuscany') +
+      '&body=' + encodeURIComponent('\n\n' + quoted + '\n');
+  }
+
   function householdRows(welcome, seen, household) {
     if (!isObj(welcome)) return [];
     const seenMap = isObj(seen) ? seen : {};
@@ -393,7 +421,7 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals,
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals, questionRows, questionReply,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
