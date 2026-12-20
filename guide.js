@@ -154,7 +154,8 @@ function travelRequest({el,action,ctx}){
   return request;
 }
 
-// Whoever is in can add an email for each other person invited. They then open the same link and use it.
+// Everyone invited can open the same link and sign in with their own email. Whoever is in can
+// also add an email for another person, which keeps that person's place for them.
 function shareAccess({el,action,sharing}){
   const box=el('details','gp-sharing'), list=el('ul','gp-sharers'), says=el('p','gp-share-says');
   const form=el('form','gp-share-form'), label=el('label','','Their email'), input=el('input'), add=el('button','gp-share-add','Add email');
@@ -165,7 +166,7 @@ function shareAccess({el,action,sharing}){
   function paint({list:people,free}){
     list.replaceChildren(...people.map(one=>{
       const row=el('li');
-      row.append(el('span','gp-sharer',one.email));
+      row.append(el('span','gp-sharer',one.email||'Someone on your invitation'));
       if(one.joined)row.append(el('span','gp-shared',one.you?'You':'Signed in'));
       else{
         const off=action('Remove','gp-share-off',()=>run(()=>sharing('unshare',{seat:one.seat}),'Removed'));
@@ -189,7 +190,7 @@ function shareAccess({el,action,sharing}){
   });
   box.addEventListener('toggle',()=>{if(box.open)run(()=>sharing('sharers'));});
   box.append(el('summary','','Add another email'),
-    el('p','gp-share-lead','Let someone else on your invitation sign in on their own phone. They’ll open the same link you were sent.'),list,form,says);
+    el('p','gp-share-lead','Everyone on your invitation can sign in on their own phone. They open the same link you were sent and use their own email. Adding an email here keeps a place for that person.'),list,form,says);
   return box;
 }
 

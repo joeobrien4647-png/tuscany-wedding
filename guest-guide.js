@@ -6678,7 +6678,7 @@
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
         body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          'Any login looks after everyone named on your invitation. To give someone else in your household their own, open Your invitation on the home screen and choose Add another email. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+          'Any login looks after everyone named on your invitation. For a login of their own, anyone else named on it opens the same invitation link and uses their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {

@@ -420,8 +420,8 @@
     const home=()=>openHome(options?.replied===true);
     return essentials&&options?.first?askOthers(home):home();
   }
-  // Only the first email opens the link until somebody adds another, and that control sits inside Your invitation.
-  // So a household's first reply is followed by asking, by name, for anyone else who is coming.
+  // The same link opens for everyone invited, each with their own email, until every place is taken.
+  // A household's first reply is followed by asking, by name, for the others' emails, which keeps their places for them.
   async function askOthers(home){
     const owner=invite, {coming,name}=state.profile;
     const places=await request('sharers').then(found=>found.free.length,()=>0);
@@ -430,7 +430,7 @@
     if(!others.length)return home();
     const one=others.length===1?others[0]:'', inputs=[];
     const main=show(0,one?'Add '+one+'’s email':'Add their emails',
-      'So far, your link only opens with your email. '+(one?'Add '+one+'’s so they can sign in on their own phone.':'Add one for anyone who’d like to sign in on their own phone.'),
+      (one?one+' can open the same link and sign in with their own email. Add it here to keep their place.':'Everyone on your invitation can open the same link and sign in with their own email. Add an email here to keep that person’s place.'),
       one?'Add '+one:'Add them',async()=>{
         const filled=inputs.filter(input=>!input.disabled&&input.value.trim());
         if(!filled.length&&!inputs.some(input=>input.disabled))throw new Error('Add an email, or choose Not now.');

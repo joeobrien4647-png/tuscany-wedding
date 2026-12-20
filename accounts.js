@@ -207,7 +207,8 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         if(!/permission.denied/i.test(error.message+' '+error.code))throw error;
       }
       grant=await getGrant();
-      // Someone is in already. Whoever it was may have added this email: try each place kept for the others.
+      // Someone is in already. Take a place of their own: the one kept for this email if it was added, or else a free one.
+      // The database allows one place for each other person invited, so a full household refuses here.
       for(let seat=1;!grant && seat<8;seat++){
         try{
           await update(ref(db),{
@@ -219,6 +220,8 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
           continue;
         }
         grant=await getGrant();
+        // Tell the household who joined. Never wait on it: being in matters more than the label.
+        if(grant)set(ref(db,'inviteJoins/'+key+'/'+seat+'/email'),user.email).catch(()=>{});
       }
     }
     if(!grant || (personal.key && grant.inviteKey!==personal.key))throw new Error('Membership');
@@ -279,7 +282,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       reset();
       if(confirmed)await signOut(auth);
       problem=!unavailable ? 'We couldn’t open the invitation. Please check your connection and try again.'
-        : personal.key ? 'We couldn’t open this invitation with that email. If someone in your household is already in, ask them to add your email under Your invitation. Otherwise please contact Sophie or Joe.'
+        : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Otherwise please message Sophie or Joe and we’ll sort it out.'
         : 'For your first visit, use your personal invitation link. If you’ve already joined, use the email you signed up with.';
       return {signedIn:false};
     }
@@ -433,14 +436,23 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }catch{/* Recheck membership on retry. */}
     return {saved:true,reload:true};
   }
-  // Place 0 is whoever opened the household first. Each other person invited can have one email of their own.
+  // Place 0 is whoever opened the household first. Each other person invited has one place of their own:
+  // kept for an email somebody added, or taken by whoever opened the link and signed in.
   async function sharers(){
     const {token,people,uid}=check(member?.token);
     const [listed,mine]=await Promise.all([read('inviteEmails/'+token),read('guestAccess/'+uid+'/seat')]);
-    const places=people.slice(1).map((_,i)=>String(i+1));
-    const list=await Promise.all(places.filter(seat=>listed?.[seat]).map(async seat=>(
-      {seat,email:listed[seat],joined:!!await read('inviteJoins/'+token+'/'+seat+'/at'),you:mine===seat})));
-    return {list,free:places.filter(seat=>!listed?.[seat])};
+    const places=await Promise.all(people.slice(1).map(async(_,i)=>{
+      const seat=String(i+1), base='inviteJoins/'+token+'/'+seat+'/';
+      const joined=!!await read(base+'at');
+      let email=listed?.[seat]||'';
+      if(joined && !email)email=await read(base+'email').catch(()=>'')||'';
+      if(joined && !email && mine===seat){
+        email=auth.currentUser.email;
+        set(ref(db,base+'email'),email).catch(()=>{});
+      }
+      return {seat,email,joined,you:mine===seat};
+    }));
+    return {list:places.filter(one=>one.email||one.joined),free:places.filter(one=>!one.email&&!one.joined).map(one=>one.seat)};
   }
   async function share(raw){
     const {token}=check(member?.token);
@@ -448,7 +460,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(demo && !demo.allowed(email))throw new Error('For this preview please use an address ending in @example.com.');
     if(email.length>254 || !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email))throw new Error('Please check that email address.');
     const now=await sharers();
-    if(email===auth.currentUser.email.toLowerCase() || now.list.some(one=>one.email===email))throw new Error('That email is already on your invitation.');
+    if(email===auth.currentUser.email.toLowerCase() || now.list.some(one=>one.email.toLowerCase()===email))throw new Error('That email is already on your invitation.');
     if(!now.free.length)throw new Error('Everyone on your invitation already has an email.');
     await set(ref(db,'inviteEmails/'+token+'/'+now.free[0]),email);
     return sharers();
