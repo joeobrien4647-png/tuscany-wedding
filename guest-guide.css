@@ -1826,6 +1826,8 @@
   --gold-hi:#f4d297;
   --mist:#c3d4d3;
   --rule:#c3d4d33b;
+  --day:var(--gold-hi);
+  --day-deep:#163d46;
   --page:clamp(16px,5.2vw,32px);
   display:block;
   padding:0;
@@ -1835,6 +1837,11 @@
   animation:none;
 }
 #first .wj .fc-bg {display:none}
+/* Each day keeps one colour of its own wherever it appears: its poster, its tab, its page and its outfit. */
+#first .wj [data-open="fri"], #first .wj [data-day="fri"], #first .wj [data-scene="fri"], #first .wj [data-pack="fri"] {--day:#ffa57a;--day-deep:#4b2e27}
+#first .wj [data-open="sat"], #first .wj [data-day="sat"], #first .wj [data-scene="sat"], #first .wj [data-pack="sat"] {--day:#f4d297;--day-deep:#3d3620}
+#first .wj [data-open="sun"], #first .wj [data-day="sun"], #first .wj [data-scene="sun"], #first .wj [data-pack="sun"] {--day:#8fe0dc;--day-deep:#0f4450}
+#first .wj [data-open="mon"], #first .wj [data-day="mon"], #first .wj [data-scene="mon"], #first .wj [data-pack="mon"] {--day:#cfe1a4;--day-deep:#2d3b26}
 #first .wj .fc-inner {
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -1855,7 +1862,12 @@
   padding:calc(var(--top) + 60px) max(var(--page),env(safe-area-inset-right)) 17px max(var(--page),env(safe-area-inset-left));
   background:linear-gradient(150deg,#163d46,#102928);
 }
-#first .wj .wj-photo, #first .wj .wj-cover::after {
+#first .wj .wj-cover[data-view="index"] {min-height:clamp(118px,17vh,170px)}
+#first .wj .wj-cover:not([data-scene="estate"]) {
+  min-height:clamp(200px,38vh,360px);
+  background:linear-gradient(160deg,var(--day-deep),#0c1423);
+}
+#first .wj .wj-cover > .wj-photo, #first .wj .wj-cover::after, #first .wj .wj-still, #first .wj .wj-clip {
   position:absolute;
   inset:0;
   z-index:-1;
@@ -1864,9 +1876,25 @@
   object-fit:cover;
   object-position:50% 58%;
 }
+#first .wj [data-scene="fri"] :is(.wj-still,.wj-clip) {object-position:50% 20%}
+#first .wj [data-scene="sat"] :is(.wj-still,.wj-clip) {object-position:50% 16%}
+#first .wj [data-scene="sun"] :is(.wj-still,.wj-clip) {object-position:50% 26%}
+#first .wj [data-scene="mon"] :is(.wj-still,.wj-clip) {object-position:50% 30%}
+#first .wj .wj-clip {opacity:0;pointer-events:none}
+#first .wj .wj-moving .wj-clip {opacity:1}
+#first .wj .wj-cover:not([data-scene="estate"])::after {
+  background:linear-gradient(0deg,#0d1c2bf7,#0d1c2bd1 24%,#0d1c2b2e 56%,transparent 72%),
+             linear-gradient(180deg,#0d1c2b8c,transparent 30%);
+}
+#first .wj .wj-cover .wj-drawing {
+  margin-top:auto;
+  width:38px;
+  color:var(--day);
+  filter:drop-shadow(0 1px 3px #051421);
+}
+#first .wj .wj-cover .wj-drawing + .fm-kicker {margin-top:0}
+#first .wj .wj-cover:not([data-scene="estate"]) .fm-kicker {color:var(--day);text-shadow:0 1px 3px #051421,0 0 12px #051421}
 #first .wj [data-scene="estate"] .wj-photo {object-position:50% 84%}
-#first .wj [data-scene="sun"] .wj-photo {object-position:58% 100%}
-#first .wj [data-scene="sat"] .wj-photo {object-position:45% 74%}
 #first .wj .wj-cover::after {
   content:"";
   background:linear-gradient(0deg,#0d1c2bfa,#0d1c2bd9 36%,#0d1c2b33 74%,transparent),
@@ -1898,7 +1926,7 @@
   border-color:#fff9ef69;
 }
 #first .wj .wj-return svg {display:none}
-#first .wj .wj-return::before, #first .wj .fc-day::after {
+#first .wj .wj-return::before, #first .wj .wj-go::before {
   content:"";
   position:static;
   width:10px;
@@ -1938,51 +1966,102 @@
 }
 #first .wj .fc-body:focus-visible {outline-offset:-3px}
 #first .wj .wk-range {font:400 16px/1.35 var(--ui); color:var(--mist)}
-#first .wj .wk-tiles {gap:14px}
-#first .wj .fc-days {grid-template-columns:minmax(0,1fr);gap:0}
+/* The first screen: four posters that fill the height there is, each a day's own picture, colour and emblem. */
+#first .wj .fc-body > .wk-tiles {
+  --poster:150px;
+  flex:1 0 auto;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  gap:12px;
+  margin-block:0;
+  container-type:inline-size;
+}
+#first .wj .wj-opening {display:grid;gap:3px}
+#first .wj .wj-vibe {font:italic 500 clamp(21px,5.8vw,26px)/1.2 var(--display);color:var(--ink)}
+#first .wj .fc-days {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:minmax(min-content,1fr);
+  gap:10px;
+  max-height:840px;
+  max-height:calc(150cqw - 5px);
+}
 #first .wj .fc-day {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto 14px;
-  align-items:baseline;
-  gap:4px 10px;
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
   height:auto;
-  min-height:52px;
-  padding:14px 0;
-  background:none;
-  border:0;
-  border-top:1px solid var(--rule);
-  border-radius:0;
-  overflow:visible;
+  min-height:var(--poster);
+  padding:0;
+  background:linear-gradient(160deg,var(--day-deep),#0c1423);
+  border:1px solid var(--rule);
+  border-radius:16px;
+  overflow:hidden;
+  text-align:left;
   transform:none;
   transition:none;
 }
-#first .wj .fc-day::after {
-  grid-column:3;
-  grid-row:1 / 3;
-  align-self:center;
-  color:var(--gold-hi);
-  transform:rotate(45deg);
+#first .wj .fc-day .wj-art {
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 14%;
+}
+#first .wj .fc-day[data-open="sun"] .wj-art {object-position:50% 22%}
+#first .wj .fc-day[data-open="mon"] .wj-art {object-position:50% 26%}
+#first .wj .fc-day::after {content:none}
+#first .wj .fc-day .wj-drawing, #first .wj .wj-go {
+  position:absolute;
+  top:9px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#0d1c2bd9;
+  color:var(--day);
+}
+#first .wj .fc-day .wj-drawing {left:9px;width:40px;height:40px;padding:8px}
+#first .wj .wj-go {right:9px;width:28px;height:28px}
+#first .wj .wj-go::before {width:8px;height:8px;transform:translateX(-2px) rotate(45deg)}
+/* The dark behind a poster's words belongs to the words, so it is the right height on any poster. */
+#first .wj .wj-copy {
+  display:grid;
+  gap:3px;
+  min-width:0;
+  padding:34px 12px 13px;
+  background:linear-gradient(0deg,#08131ef5,#08131ed6 58%,#08131e8c 78%,transparent);
+  text-shadow:0 1px 3px #051421;
 }
 #first .wj .wj-date {
-  grid-column:2;
-  grid-row:1;
-  color:var(--gold-hi);
-  font:500 15px/1.4 var(--ui);
+  color:var(--day);
+  font:500 15px/1.3 var(--ui);
+  letter-spacing:.03em;
 }
-#first .wj .wj-copy {display:contents}
 #first .wj .fc-day-t, #first .wj .wk-look h3 {
-  grid-column:1;
-  grid-row:1;
   font:500 clamp(21px,5.8vw,28px)/1.15 var(--display);
   color:var(--ink);
   letter-spacing:-.015em;
 }
+#first .wj .fc-day .fc-day-t {font-size:clamp(20px,5.6vw,25px);line-height:1.12}
 #first .wj .wj-summary {
-  grid-column:1 / 3;
-  grid-row:2;
-  color:var(--mist);
-  font:400 16px/1.38 var(--ui);
+  display:none;
+  color:#e6eeed;
+  font:400 15px/1.3 var(--ui);
 }
+#first .wj .wj-times {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:0;
+  padding:10px 0;
+  border-block:1px solid var(--rule);
+  color:var(--mist);
+  font:400 16px/1.35 var(--ui);
+}
+#first .wj .wj-clock {flex:none;width:19px;height:19px;color:var(--day)}
+#first .wj .wj-clock svg {display:block;width:100%;height:100%}
 #first .wj .wk-guide-link, #first .wj .wk-keep, #first .wj .wj-back {
   display:flex;
   align-items:center;
@@ -2013,6 +2092,7 @@
   clip-path:none;
   touch-action:pan-y pinch-zoom;
   gap:8px;
+  background:none;
 }
 #first .wj .wj-days {
   display:grid;
@@ -2028,23 +2108,84 @@
   text-align:center;
 }
 #first .wj .wj-switch[aria-pressed="true"] {
-  border-color:var(--gold-hi);
-  color:var(--gold-hi);
+  border-color:var(--day);
+  color:var(--day);
   background:#163d467d;
 }
-#first .wj .wj-lead {
-  font:400 17px/1.38 var(--ui);
-  color:var(--mist);
-  padding-top:10px;
+/* A day's page: its words, then the day in the order it happens, in the day's own colour. */
+#first .wj .wj-cover:not([data-scene="estate"]) + .fc-body {
+  background:linear-gradient(180deg,var(--wash,var(--night)),var(--night) 240px);
 }
+#first .wj .wj-cover[data-scene="fri"] + .fc-body {--wash:#2b211f}
+#first .wj .wj-cover[data-scene="sat"] + .fc-body {--wash:#27281a}
+#first .wj .wj-cover[data-scene="sun"] + .fc-body {--wash:#0e303b}
+#first .wj .wj-cover[data-scene="mon"] + .fc-body {--wash:#1d2b22}
+#first .wj .wj-lead {
+  font:italic 500 clamp(22px,6vw,28px)/1.24 var(--display);
+  color:var(--ink);
+  padding-top:12px;
+  text-wrap:balance;
+}
+#first .wj .wj-about {display:grid;gap:7px;margin-top:4px}
+#first .wj .wj-about p {font:400 17px/1.45 var(--ui);color:var(--ink);margin:0;text-wrap:pretty}
+#first .wj .wj-order {list-style:none;margin:16px 0 4px;padding:0}
+#first .wj .wj-step {
+  position:relative;
+  display:grid;
+  gap:2px;
+  padding:0 0 18px 30px;
+}
+#first .wj .wj-step:last-child {padding-bottom:6px}
+#first .wj .wj-step::before {
+  content:"";
+  position:absolute;
+  left:3px;
+  top:5px;
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  background:var(--day);
+  box-shadow:0 0 0 4px #c3d4d326;
+}
+#first .wj .wj-step:not(:last-child)::after {
+  content:"";
+  position:absolute;
+  left:8px;
+  top:24px;
+  bottom:0;
+  width:1.5px;
+  background:var(--rule);
+}
+#first .wj .wj-when {
+  color:var(--day);
+  font:500 15px/1.3 var(--ui);
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+#first .wj .wj-what {font:500 clamp(22px,5.8vw,26px)/1.18 var(--display);color:var(--ink);letter-spacing:-.01em}
+#first .wj .wj-more {font:400 16px/1.42 var(--ui);color:var(--mist)}
+#first .wj .wj-place {margin:0 0 16px}
+#first .wj .wj-place .wj-photo {
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/10;
+  object-fit:cover;
+  object-position:50% 58%;
+  border-radius:12px;
+}
+#first .wj [data-day="sun"] .wj-place .wj-photo {object-position:58% 100%}
+#first .wj [data-day="sat"] .wj-place .wj-photo {object-position:45% 74%}
+#first .wj .wj-place figcaption {padding:8px 2px 0;color:var(--mist);font:400 15px/1.35 var(--ui)}
 #first .wj .wj-plan {
   display:grid;
   grid-template-columns:31% minmax(0,1fr);
   gap:10px 15px;
   align-items:baseline;
-  margin:16px 0;
+  margin:4px 0 14px;
   font:400 18px/1.36 var(--ui);
 }
+#first .wj .wk-day .wj-times {margin-bottom:14px}
 #first .wj .wj-plan dt {color:var(--mist);font-size:16px}
 #first .wj .wj-plan dd {margin:0}
 #first .wj .wj-dress {
@@ -2135,18 +2276,58 @@
   #first .wj .fc-day:hover .fc-day-t, #first .wj .wj-switch:hover, #first .wj .wj-back:hover {color:var(--gold-hi)}
   #first .wj .wk-guide-link:hover, #first .wj .wk-keep:hover {background:#ffe4b5}
 }
+/* A poster wide enough for it carries the day's line as well. */
+@container (min-width:440px) {
+  #first .wj .wj-summary {display:block}
+}
 @media (prefers-reduced-motion:no-preference) {
-  #first .wj .wj-photo {animation:wj-reveal .28s ease-out both}
+  #first .wj .wj-photo, #first .wj .wj-still, #first .wj .wj-art {animation:wj-reveal .28s ease-out both}
   @keyframes wj-reveal {from {opacity:.2} to {opacity:1}}
+  #first .wj .wj-clip, #first .wj .wj-petals {transition:opacity .8s ease}
+  /* The day's parts light up in the order they happen, once, as the day opens. */
+  #first .wj .wj-step::before {animation:wj-light .7s ease-out both;animation-delay:calc(.3s + var(--i,0) * .4s)}
+  @keyframes wj-light {from {opacity:.2;transform:scale(.5)} to {opacity:1;transform:none}}
+  #first .wj .wj-petals {
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    overflow:hidden;
+    overflow:clip;
+    pointer-events:none;
+    opacity:0;
+  }
+  #first .wj .wj-moving .wj-petals {opacity:1}
+  #first .wj .wj-petal {position:absolute;top:0;height:100%;animation:wj-petal-fall linear infinite}
+  #first .wj .wj-petal i {
+    display:block;
+    border-radius:62% 38% 58% 42% / 72% 58% 42% 28%;
+    opacity:.85;
+    animation:wj-petal-sway ease-in-out infinite alternate;
+  }
+  @keyframes wj-petal-fall {from {transform:translate3d(0,-8%,0)} to {transform:translate3d(0,108%,0)}}
+  @keyframes wj-petal-sway {from {transform:translateX(-18px) rotate(-50deg)} to {transform:translateX(22px) rotate(140deg)}}
+}
+@media (prefers-reduced-motion:reduce) {
+  #first .wj .wj-clip, #first .wj .wj-petals {display:none}
 }
 @media (max-width:839px) and (max-height:710px), (max-width:359px) {
-  #first .wj .wj-cover {min-height:clamp(125px,24vh,165px);padding-bottom:12px}
+  #first .wj .wj-cover, #first .wj .wj-cover[data-view="index"] {min-height:clamp(125px,24vh,165px);padding-bottom:12px}
+  #first .wj .wj-cover:not([data-scene="estate"]) {min-height:clamp(125px,27vh,190px)}
+  #first .wj .wj-cover .wj-drawing {display:none}
+  #first .wj .wj-cover:not([data-scene="estate"]) .fm-kicker {margin-top:auto}
+  #first .wj .wj-cover:not([data-scene="estate"])::after {background:linear-gradient(0deg,#0d1c2bf7,#0d1c2bc4 42%,#0d1c2b61 74%,#0d1c2b1f)}
   #first .wj .fc-body {padding-top:10px;padding-bottom:calc(var(--bottom) + 12px)}
-  #first .wj .wk-tiles {gap:10px}
-  #first .wj .fc-day {padding:10px 0;gap:3px 7px}
-  #first .wj .wj-summary {font-size:15px;line-height:1.3}
+  #first .wj .fc-body > .wk-tiles {--poster:112px;gap:8px}
+  #first .wj .fc-days {gap:8px}
+  #first .wj .wj-copy {padding:28px 10px 10px}
+  #first .wj .fc-day .wj-drawing {width:34px;height:34px;padding:7px;top:7px;left:7px}
+  #first .wj .wj-go {top:7px;right:7px}
+  #first .wj .wj-times {padding:7px 0;font-size:15px}
   #first .wj .wk-day {gap:4px}
-  #first .wj .wj-lead {font-size:16px;padding-top:8px}
+  #first .wj .wj-lead {font-size:21px;padding-top:8px}
+  #first .wj .wj-about p {font-size:16px}
+  #first .wj .wj-order {margin-top:12px}
+  #first .wj .wj-step {padding-bottom:13px}
   #first .wj .wj-plan {margin:10px 0;gap:6px 12px;font-size:17px}
   #first .wj .wj-plan dt {font-size:15px}
   #first .wj .wj-dress {padding:13px 14px;margin-bottom:10px}
@@ -2157,13 +2338,21 @@
 @media (max-width:359px) {
   #first .wj .fc-t {font-size:30px}
 }
-@media (max-width:359px) and (max-height:615px), (max-height:530px) {
-  #first .wj .fc-day .wj-summary {display:none}
-  #first .wj .fc-day {align-items:center;padding:12px 0}
-  #first .wj .fc-day::after {grid-row:1}
+/* A short phone gives the first screen's height to the posters: the title sits beside the close control. */
+@media (max-width:839px) and (max-height:710px) {
+  #first .wj .wj-cover[data-view="index"] {min-height:88px;padding:calc(var(--top) + 14px) 72px 11px var(--page)}
+  #first .wj .wj-cover[data-view="index"]::after {background:linear-gradient(90deg,#0d1c2bf5,#0d1c2bcb 55%,#0d1c2b69)}
+}
+@media (max-width:839px) and (max-height:530px) {
+  #first .wj .fc-body > .wk-tiles {--poster:92px}
+  #first .wj .wj-vibe, #first .wj .wj-cover .wj-drawing, #first .wj .fc-day .wj-drawing {display:none}
+  #first .wj .wj-cover:not([data-scene="estate"]) .fm-kicker {margin-top:auto}
+  #first .wj .wj-copy {padding:16px 9px 8px}
+  #first .wj .fc-day .fc-day-t {font-size:18px;line-height:1.1}
+  #first .wj .wj-times {padding:5px 0}
 }
 @media (max-width:479px) and (max-height:380px) {
-  #first .wj .wj-cover {min-height:88px;padding:calc(var(--top) + 12px) 72px 10px var(--page)}
+  #first .wj .wj-cover, #first .wj .wj-cover:not([data-scene="estate"]) {min-height:88px;padding:calc(var(--top) + 12px) 72px 10px var(--page)}
   #first .wj .wj-cover::after {background:linear-gradient(90deg,#0d1c2bf5,#0d1c2bcb 55%,#0d1c2b69)}
   #first .wj .fc-t {font-size:clamp(24px,6.9vw,31px)}
 }
@@ -2172,12 +2361,13 @@
     grid-template-columns:minmax(0,46fr) minmax(0,54fr);
     grid-template-rows:minmax(0,1fr);
   }
-  #first .wj .wj-cover {
+  #first .wj .wj-cover, #first .wj .wj-cover[data-view="index"], #first .wj .wj-cover:not([data-scene="estate"]) {
     min-height:min-content;
     padding:calc(var(--top) + 64px) 8% calc(var(--bottom) + 11%) max(8%,env(safe-area-inset-left));
     gap:12px;
   }
-  #first .wj .wj-cover::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2b8f 34%,transparent 62%)}
+  #first .wj .wj-cover::after, #first .wj .wj-cover:not([data-scene="estate"])::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2b8f 34%,transparent 62%)}
+  #first .wj :is(.wj-still,.wj-clip) {object-position:50% 50%}
   #first .wj .fc-t {font-size:clamp(37px,5vw,80px)}
   #first .wj .fm-kicker {font-size:clamp(16px,1.5vw,23px)}
   #first .wj .fc-body {margin-top:calc(var(--top) + 62px);padding-inline:clamp(26px,4vw,72px)}
@@ -2187,32 +2377,37 @@
   #first .wj .fc-body {margin-top:var(--top);padding-right:max(24px,env(safe-area-inset-right))}
   #first .wj .fc-close {right:auto;left:max(12px,env(safe-area-inset-left))}
   #first .wj .fc-t {font-size:clamp(28px,4vw,41px)}
-  #first .wj .wj-cover {gap:6px}
-  #first .wj .wj-cover::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2bc2 54%,transparent 80%)}
+  #first .wj .wj-cover, #first .wj .wj-cover:not([data-scene="estate"]) {gap:6px}
+  #first .wj .wj-cover::after, #first .wj .wj-cover:not([data-scene="estate"])::after {background:linear-gradient(0deg,#0d1c2bfa,#0d1c2bc2 54%,transparent 80%)}
+  #first .wj .fc-body > .wk-tiles {--poster:92px}
+  #first .wj .wj-cover .wj-drawing, #first .wj .fc-day .wj-drawing {display:none}
+  #first .wj .wj-copy {padding:14px 44px 9px 11px}
+  #first .wj .wj-cover:not([data-scene="estate"]) .fm-kicker {margin-top:auto}
 }
 @media (forced-colors:active) {
-  #first .wj .wj-photo {visibility:hidden}
+  #first .wj .wj-photo, #first .wj .wj-still, #first .wj .wj-clip, #first .wj .wj-art, #first .wj .wj-petals {visibility:hidden}
   #first .wj button {border:1px solid ButtonText}
   #first .wj .wj-switch[aria-pressed="true"] {border-bottom:4px solid Highlight}
 }
 
-#first .wj .fc-day[aria-current=date]{border-color:var(--gold-hi);box-shadow:inset 4px 0 0 var(--gold-hi)}
+#first .wj .fc-day[aria-current=date]{border-color:var(--gold-hi);box-shadow:inset 0 0 0 2px var(--gold-hi)}
 
 #first .wj .wj-dress h3{display:flex;align-items:center;gap:11px}
-#first .wj .wj-drawing{display:block;flex:none;width:35px;color:var(--gold-hi)}
+#first .wj .wj-drawing{display:block;flex:none;width:35px;color:var(--day)}
 #first .wj .wj-drawing svg{display:block;width:100%;height:auto}
-#first .wj [data-day=fri] .wj-dress{background:linear-gradient(112deg,#493733,#293138);border-color:#ffc594}
+#first .wj .wj-dress{border-color:var(--day)}
+#first .wj .wj-dress h3{color:var(--day)}
+#first .wj [data-day=fri] .wj-dress{background:linear-gradient(112deg,#493733,#293138)}
 #first .wj [data-day=sat] .wj-dress{background:linear-gradient(115deg,#203f39,#162c33)}
-#first .wj [data-day=sun] .wj-dress{background:linear-gradient(115deg,#12424b,#173543);border-color:#afe6e2}
-#first .wj [data-day=fri] .wj-drawing{color:#ffc594}
-#first .wj [data-day=sun] .wj-drawing{color:#afe6e2}
+#first .wj [data-day=sun] .wj-dress{background:linear-gradient(115deg,#12424b,#173543)}
+#first .wj [data-day=mon] .wj-dress{background:linear-gradient(115deg,#2b3a2a,#16303a)}
 
 /* Outfits: each day is a picture with its theme. */
 #first .wj .wk-look.wj-day {display:block;border-top:0;padding:0 0 24px;scroll-margin-top:8px}
 #first .wj .wj-scene {position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:16/10;margin:0 0 13px;border-radius:14px;overflow:hidden;background:#0c1423;isolation:isolate}
 #first .wj .wj-day .wj-scene img {position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;object-fit:cover;border-radius:0;z-index:-2}
 #first .wj .wj-scene::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#04191800 38%,#041918ad 72%,#001412f2)}
-#first .wj .wj-scene .wj-date {position:static;display:block;margin:0 16px 3px;font:500 15px/1.2 var(--ui);letter-spacing:.06em;color:var(--gold-hi);text-align:left}
+#first .wj .wj-scene .wj-date {position:static;display:block;margin:0 16px 3px;font:500 15px/1.2 var(--ui);letter-spacing:.06em;color:var(--day);text-align:left}
 #first .wj .wj-day .wj-scene h3 {display:block;margin:0 16px 14px;font:500 clamp(27px,7.4vw,34px)/1.08 var(--display);color:#fff;text-wrap:balance}
 #first .wj .wj-theme {margin:0 2px 7px;font:italic 500 clamp(22px,5.6vw,27px)/1.25 var(--display);color:var(--ink);text-wrap:pretty}
 #first .wj .wj-also {margin:0 2px 3px;padding:0;font:400 17px/1.4 var(--ui);color:var(--mist)}

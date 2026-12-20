@@ -17,6 +17,21 @@
     sun:'M4 19q8-5 16 0-1 10-9 9t-7-9Zm20 0q8-5 16 0-1 10-9 9t-7-9Zm-4 1h4M9 21l2-1m18 1 2-1M15 13a7 7 0 0 1 14 0M22 2v2m-11 3 2 2m20-2-2 2M3 35q5-4 10 0t10 0 10 0 8 0',
     mon:'M6 16h25v7q0 11-12 11T6 23ZM31 18h3c11 0 6 11-4 10M3 37h34M14 12c-7-5 5-6 0-10m9 10c-6-4 5-6 0-10'
   };
+  const CLIP_WAIT_MS = 450;
+  const PETAL_COLOURS = ['#fff1e2', '#f7d9bf', '#f2bfa0', '#eda88f', '#fbe6d6'];
+  const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  // What the phone says about itself: a slow or metered connection gets small stills, and nothing that moves.
+  function network() {
+    try { return navigator.connection || {}; } catch { return {}; }
+  }
+  const light = () => network().saveData === true || ['2g', 'slow-2g'].includes(network().effectiveType);
+  function mayMove() {
+    let still = false;
+    try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* no media queries */ }
+    return api.mayMove({ still, saveData: network().saveData === true, effectiveType: network().effectiveType });
+  }
+
   function illustration(el,key){
     const mark=el('span','wj-drawing');
     mark.setAttribute('aria-hidden','true');
@@ -24,14 +39,55 @@
     return mark;
   }
 
-  function photograph(el, key, cover = false) {
+  function photograph(el, key, cover = false, missing) {
     const [name,alt] = photographs[key];
     const photo = el('img', cover ? 'gp-panorama' : 'wj-photo');
     photo.alt = cover ? '' : alt;
     if (cover) photo.dataset.place = key;
     const sizes = cover ? '(min-width: 860px) max(48vw, 135vh), (min-width:600px) and (max-height:480px) 46vw, max(100vw, 135vh)' :
-      '(min-width: 840px) max(46vw, 130vh), 100vw';
-    return root.sjFirst.postcard(photo,name,sizes);
+      missing ? '(min-width: 600px) 480px, 80vw' : '(min-width: 840px) max(46vw, 130vh), 100vw';
+    return root.sjFirst.postcard(photo,name,sizes,missing);
+  }
+
+  // Each day's own picture, the still its moving picture starts from. The open day may ask for the larger file.
+  function painting(el, key, cls, large) {
+    const art = el('img', cls), files = api.pictureFiles(key);
+    art.alt = '';
+    art.decoding = 'async';
+    art.draggable = false;
+    art.onerror = () => {
+      const next = api.pictureFallback(key, art.hasAttribute('srcset'));
+      if (!next) { art.hidden = true; return; }
+      art.removeAttribute('srcset');
+      art.removeAttribute('sizes');
+      art.src = '/' + next;
+    };
+    if (large && !light()) {
+      art.sizes = '(min-width: 840px) 46vw, 100vw';
+      art.srcset = files.srcset.split(', ').map(file => '/' + file).join(', ');
+    }
+    art.src = '/' + files.src;
+    return art;
+  }
+
+  // Petals over the wedding's moving picture: each falls on its own timing and sways as it goes. Decoration only.
+  function petals(el, count) {
+    const box = el('div', 'wj-petals');
+    box.setAttribute('aria-hidden', 'true');
+    for (let k = 0; k < count; k++) {
+      const fall = 7 + (k * 7) % 6, size = 7 + (k * 5) % 8;
+      const petal = el('span', 'wj-petal'), leaf = el('i');
+      petal.style.left = (4 + (k * 37) % 92) + '%';
+      petal.style.animationDuration = fall + 's';
+      petal.style.animationDelay = (-(k * 1.9) % fall) + 's';
+      leaf.style.width = size + 'px';
+      leaf.style.height = Math.round(size * 1.25) + 'px';
+      leaf.style.background = PETAL_COLOURS[k % PETAL_COLOURS.length];
+      leaf.style.animationDuration = (2.6 + (k % 5) * 0.45) + 's';
+      petal.append(leaf);
+      box.append(petal);
+    }
+    return box;
   }
 
   // Measure each line before sizing the paper. The guide still works when fonts or the photo fail.
@@ -83,6 +139,11 @@
       if (day.wear) paragraph(day.wear, wear, gold, 60);
       for (const note of day.extras) paragraph(note, ui, silk, 54);
     }
+    if (w.weekend.timings) {
+      rules.push(y += 26);
+      y += 70;
+      paragraph(w.weekend.timings, ui, mist, 54);
+    }
     canvas.width = 1200;
     canvas.height = y + 32;
     c.fillStyle = night;
@@ -124,7 +185,11 @@
     const heading = frame.querySelector('.fc-t'), kicker = frame.querySelector('.fm-kicker');
     const cover = el('header', 'wj-cover');
     const trail = [];
-    let current, photo, drag, pictureURL;
+    // A guest staying nearby reads Monday as one line: their own breakfast is in the note under it.
+    const ownMonday = day => nearby && day.key === 'mon';
+    const lead = day => ownMonday(day) ? '' : day.intro;
+    const steps = day => ownMonday(day) ? day.parts.slice(0, 1).map(part => ({ when: part.when, what: day.intro })) : day.parts;
+    let current, photo, drag, pictureURL, clip, clipTimer;
     frame.classList.add('wj');
     body.before(cover);
     cover.append(kicker, heading);
@@ -138,36 +203,103 @@
     }
     card.onClose(releasePicture);
 
+    // The open day's moving picture. Its still is always there first; the clip is asked for after a short wait,
+    // never with reduced motion, data saving or a slow connection, and shows once it is really playing.
+    function stopClip() {
+      clearTimeout(clipTimer);
+      clipTimer = 0;
+      const playing = clip;
+      clip = null;
+      cover.classList.remove('wj-moving');
+      if (!playing) return;
+      try {
+        playing.pause();
+        playing.removeAttribute('src');
+        playing.load();
+      } catch { /* already gone */ }
+      playing.remove();
+      cover.querySelector('.wj-petals')?.remove();
+    }
+    const clipState = key => ({ moves: mayMove(), open: true, live: card.live(), hidden: document.hidden, idx: current, day: key });
+    function playClip() {
+      const playing = clip;
+      let started;
+      try { started = playing.play(); } catch { stopClip(); return; }
+      started?.catch(error => { if (clip === playing && api.clipDrops(error)) stopClip(); });
+    }
+    function startClip(key, still) {
+      stopClip();
+      if (!mayMove()) return;
+      clipTimer = setTimeout(() => {
+        clipTimer = 0;
+        if (!api.clipPlays(clipState(key)) || !still.isConnected) return;
+        const film = el('video', 'wj-clip');
+        film.muted = true;
+        film.loop = true;
+        film.playsInline = true;
+        film.preload = 'auto';
+        film.tabIndex = -1;
+        for (const name of ['muted', 'playsinline', 'disablepictureinpicture']) film.setAttribute(name, '');
+        film.setAttribute('aria-hidden', 'true');
+        film.addEventListener('playing', () => { if (clip === film) cover.classList.add('wj-moving'); });
+        film.addEventListener('error', () => { if (clip === film) stopClip(); });
+        film.src = '/' + api.clipFile(key);
+        clip = film;
+        still.after(film);
+        const count = Math.ceil(api.petalCount(key) / 2);
+        if (count) film.after(petals(el, count));
+        playClip();
+      }, CLIP_WAIT_MS);
+    }
+    function restClip() {
+      if (document.hidden) clip?.pause();
+      else if (clip) playClip();
+      else if (!clipTimer && days.some(d => d.key === current)) {
+        const still = cover.querySelector('.wj-still');
+        if (still && !still.hidden) startClip(current, still);
+      }
+    }
+    document.addEventListener('visibilitychange', restClip);
+    card.onClose(() => {
+      document.removeEventListener('visibilitychange', restClip);
+      stopClip();
+    });
+
+    function timings() {
+      const note = el('p', 'wj-times'), mark = el('span', 'wj-clock');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = CLOCK;
+      note.append(mark, el('span', '', view.timings));
+      return note;
+    }
+
     function index() {
-      const list = el('div', 'wk-tiles');
-      list.append(el('p', 'wk-range', w.minute.dates));
+      const list = el('div', 'wk-tiles'), opening = el('div', 'wj-opening');
+      opening.append(el('p', 'wk-range', w.minute.dates));
+      if (view.vibe) opening.append(el('p', 'wj-vibe', view.vibe));
       const entries = el('div', 'fc-days');
       const calendar=root.sjCalendar, at=ctx.now?.()??Date.now();
       const today=calendar?.today(at)?days[Math.floor((at-calendar.dates.today)/86400000)]:null;
       for (const day of days) {
-        const row = button('fc-day', '', () => visit(day.key, '[data-open="' + day.key + '"]'));
-        row.dataset.open = day.key;
-        if(day===today)row.setAttribute('aria-current','date');
-        const copy = el('span', 'wj-copy');
-        copy.append(el('span', 'fc-day-t', day.name),
-          el('span', 'wj-summary', day.key === 'mon' ? breakfast : day.intro));
-        row.append(el('span', 'wj-date', day.date), copy);
-        entries.append(row);
+        const tile = button('fc-day', '', () => visit(day.key, '[data-open="' + day.key + '"]'));
+        tile.dataset.open = day.key;
+        if(day===today)tile.setAttribute('aria-current','date');
+        const copy = el('span', 'wj-copy'), go = el('span', 'wj-go');
+        go.setAttribute('aria-hidden', 'true');
+        copy.append(el('span', 'wj-date', day.date), el('span', 'fc-day-t', day.name));
+        if (day.intro) copy.append(el('span', 'wj-summary', day.intro));
+        tile.append(painting(el, day.key, 'wj-art'), illustration(el, day.key), go, copy);
+        entries.append(tile);
       }
-      list.append(entries, guideLink());
+      list.append(opening, entries);
+      if (view.timings) list.append(timings());
+      list.append(guideLink());
       return list;
     }
 
     function guideLink(day) {
       const destination = !day ? null : day.key === 'mon' ? '#wj-stay' : '#wj-' + day.key;
       return button('wk-guide-link', day ? wearLabels[day.key] : guide.after, () => visit('guide', '.wk-guide-link', destination));
-    }
-
-    function itinerary(day) {
-      return day.parts.map(({ when, what }) => {
-        if (day.key === 'sun' || day.key === 'mon') what = day.intro;
-        return { when, what };
-      });
     }
 
     function showDay(day) {
@@ -184,16 +316,26 @@
         rail.append(tab);
       }
       page.append(rail);
-      if (day.key === 'fri') page.append(el('p', 'wj-lead', view.vibe));
-      if (day.key === 'sat') page.append(el('p', 'wj-lead', day.intro));
-      const plan = el('dl', 'wj-plan');
-      for (const { when, what } of itinerary(day)) {
-        plan.append(el('dt', '', when), el('dd', '', what));
+      if (lead(day)) page.append(el('p', 'wj-lead', lead(day)));
+      if (day.about.length) {
+        const about = el('div', 'wj-about');
+        for (const line of day.about) about.append(el('p', '', line));
+        page.append(about);
       }
-      page.append(plan);
+      // The day in the order it happens. A part's tag is a part of the day until its time is known.
+      const order = el('ol', 'wj-order');
+      steps(day).forEach(({ when, what, more }, i) => {
+        const step = el('li', 'wj-step');
+        step.style.setProperty('--i', String(i));
+        if (when) step.append(el('span', 'wj-when', when));
+        step.append(el('span', 'wj-what', what));
+        if (more) step.append(el('span', 'wj-more', more));
+        order.append(step);
+      });
+      const plan = el('dl', 'wj-plan');
+      page.append(order, plan);
+      if (view.timings) page.append(timings());
       for (const row of day.rows) {
-        // These meals are already in the running order.
-        if (row.kind === 'food' && ['fri', 'sun', 'mon'].includes(day.key)) continue;
         if (row.kind === 'wear') {
           const dress = el('section', 'wj-dress');
           const title = el('h3', '', row.label);
@@ -214,6 +356,12 @@
         note.append(title, el('p', '', breakfast));
         page.append(note);
       }
+      if (!plan.children.length) plan.remove();
+      // The real place, under the day's own picture.
+      const place = el('figure', 'wj-place'), shot = photograph(el, day.key, false, () => { place.hidden = true; });
+      place.append(shot, el('figcaption', '', shot.alt));
+      shot.alt = '';
+      page.append(place);
       page.append(guideLink(day), button('wj-back', view.back, () => {
         if (!stepBack()) show('index');
       }));
@@ -316,6 +464,7 @@
         intro.append(jumpTo(label, stayPanel));
         panel.append(intro);
       }
+      if (view.timings) panel.append(timings());
       for (const [i, look] of looks.entries()) {
         const row = el('section', 'wk-look wj-day');
         row.dataset.pack = look.key;
@@ -342,7 +491,8 @@
         summary.tabIndex = 0;
         agenda.open = before;
         agenda.append(summary);
-        for (const { when, what } of itinerary(days[i])) {
+        if (lead(days[i])) agenda.append(el('p', 'wk-outline', lead(days[i])));
+        for (const { when, what } of steps(days[i])) {
           agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(' – ')));
         }
         row.append(agenda);
@@ -379,10 +529,18 @@
       const day = days.find(d => d.key === key);
       const isGuide = key === 'guide';
       const scene = day ? key : 'estate';
+      cover.dataset.view = key;
       if (cover.dataset.scene !== scene) {
+        stopClip();
         cover.dataset.scene = scene;
-        photo = photograph(el, scene);
-        cover.replaceChildren(photo, kicker, heading);
+        if (day) {
+          const still = painting(el, scene, 'wj-still', true);
+          cover.replaceChildren(still, illustration(el, scene), kicker, heading);
+          startClip(scene, still);
+        } else {
+          photo = photograph(el, scene);
+          cover.replaceChildren(photo, kicker, heading);
+        }
       }
       card.heading(day ? day.name : isGuide ? (before ? view.title : guide.heading) : view.title,
         day ? day.date : guide.place);

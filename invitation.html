@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#0a0d16">
 <title>Sophie &amp; Joe</title>
-<script>(()=>{const gate=new URLSearchParams(location.search).has('gate');document.documentElement.classList.toggle('invited-dusk',gate);if(gate)return;const first=document.createElement('link');first.rel='preload';first.as='image';first.fetchPriority='high';first.href='images/trailer/first.webp';document.head.append(first);})();</script>
+<script>document.documentElement.classList.toggle('invited-dusk',new URLSearchParams(location.search).has('gate'));</script>
 <link rel="stylesheet" href="/fonts/local.css">
 <script>(()=>{const data=(window.parent!==window && (window.parent.sjAccess?.filmNames?.() || window.parent.sjSealedNames)) || {"display": "friends", "people": ["friends"]};window.sjInvite=data;})();</script>
 <style>
@@ -148,11 +148,11 @@
   body { background:#0b1220; color:var(--ink); }
   #stage { width:var(--frame); isolation:isolate; }
   #invited-summary { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  #flight, #invited-poster { position:absolute; inset:0; }
-  #flight { opacity:0; }
+  #flight, #lift, #invited-poster { position:absolute; inset:0; }
+  #flight, #lift { opacity:0; }
   #invited-poster { background:linear-gradient(160deg,#364955,#121e32); }
   #f-rig { background:#182332; }
-  /* The opening: the letter is written over the drone, then the paper comes in under its words. */
+  /* Before sign-in the letter is written over a picture, and the paper would come in under its words. */
   #stage.invited-intro #s-flight { visibility:visible!important; opacity:1!important; z-index:1; }
   #stage.invited-intro #s-open { z-index:2; background:rgb(241 230 207 / calc(1 - var(--opening,1))); }
   #stage.invited-intro :is(#leaf, #wmark, #crest) { filter:opacity(calc(1 - var(--opening,1))); }
@@ -182,7 +182,14 @@
   .invited-dusk #stage.invited-resting #s-flight::after { opacity:.45; transition:opacity 1.4s ease; }
   /* Held before sign-in, the letter gives way to the card's own names as it rises. */
   #stage.invited-resting #hand, #stage.invited-resting #invited-lead { opacity:0!important; transition:opacity .8s ease; }
-  #stage:not(.invited-intro) #invited-lead { display:none; }
+  #stage:not(.invited-intro):not(.invited-cover) #invited-lead { display:none; }
+  /* Signed in, the film waits on the letter's paper with its title in the pen's ink. The title stays where it
+     is and gives way as the brush starts to write. */
+  #stage.invited-cover #invited-heading { color:#3a2d1c; text-shadow:none; bottom:calc(max(16cqh,172px) + var(--foot)); }
+  #stage.invited-cover #invited-heading p { color:#73500f; }
+  #stage.invited-cover #invited-names span { color:#a47a2c; }
+  /* The crest is on the waiting letter, and the light crosses it as the film starts. */
+  #stage.invited-cover #crest g { mask:none; }
   #invited-lead { position:absolute; inset:0; pointer-events:none; opacity:var(--title,1); }
   #invited-heading {
     position:absolute; inset-inline:3cqw; bottom:calc(16cqh + var(--foot)); text-align:center;
@@ -200,6 +207,8 @@
   #invited-where { margin-top:.25em; font-size:max(13px,4cqw); letter-spacing:.055em; }
   .title .name { text-shadow:0 .18cqw 1.8cqw #0a0d168a; font-weight:600; }
   .slide .big { font-weight:600; }
+  .slide .and { color:var(--gold-hi); font-weight:400; }
+  .slide .sub { font-size:max(13px,4.25cqw); letter-spacing:.17em; }
   .strip .big { font-size:11.4cqw; text-wrap:balance; }
   .words { bottom:calc(max(12.3cqh,76px) + var(--foot)); }
   .words .caps { font-size:max(11.5px,3.55cqw); }
@@ -215,12 +224,17 @@
   #invited-controls {
     position:fixed; z-index:10; left:50%; transform:translateX(-50%); bottom:0; width:var(--frame);
     padding:18px clamp(14px,4.5vw,26px) calc(6px + var(--foot)); box-sizing:border-box;
-    background:linear-gradient(transparent,rgba(5,10,19,.66) 40%,rgba(5,10,19,.92));
-    color:#fff8e9; --accent:#ffe3a9; pointer-events:none;
+    color:#fff8e9; --accent:#ffe3a9; pointer-events:none; transition:color .7s ease;
   }
-  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls {
-    background:linear-gradient(transparent,rgba(242,231,210,.93) 40%,#f2e7d2); color:#302619; --accent:#694515;
+  /* The bar's ground turns with the picture, from paper to dark as the painting turns real, never in one frame. */
+  #invited-controls::before, #invited-controls::after {
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; transition:opacity .7s ease;
   }
+  #invited-controls::before { background:linear-gradient(transparent,rgba(5,10,19,.66) 40%,rgba(5,10,19,.92)); }
+  #invited-controls::after { background:linear-gradient(transparent,rgba(242,231,210,.93) 40%,#f2e7d2); opacity:0; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls { color:#302619; --accent:#694515; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls::before { opacity:0; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls::after { opacity:1; }
   #invited-progress { display:block; background:currentColor; background:color-mix(in srgb,currentColor 26%,transparent); height:1px; }
   #invited-progress i { display:block; height:1px; background:var(--accent); transform:scaleX(0); transform-origin:left; }
   #invited-actions { display:flex; align-items:center; justify-content:space-between; gap:3px; margin-top:3px; }
@@ -235,7 +249,7 @@
   #invited-actions button:hover span { text-decoration:underline; text-underline-offset:4px; }
   #invited-actions button:active { opacity:.72; }
   #invited-actions svg { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
-  #invited-actions #invited-music { color:var(--accent); }
+  #invited-actions #invited-music { color:var(--accent); transition:color .7s ease; }
   /* The film waits for one tap so that it can play with its music: one gold button, Skip kept quiet. */
   #invited-hint { display:none; margin:0 0 10px; text-align:center; font:400 14px/1.3 var(--ui); letter-spacing:.04em; color:#fff8e9d9; }
   .invited-waiting #invited-hint { display:block; }
@@ -246,6 +260,11 @@
     box-shadow:0 6px 26px #04081080;
   }
   .invited-waiting #invited-actions #invited-start svg { fill:currentColor; stroke-width:1; }
+  /* On the letter the button is the pen's ink, and the hint with it. */
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-hint { color:#3a2d1ce6; }
+  .invited-waiting #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-start {
+    background:#2e241a; color:#fff6e2; box-shadow:0 6px 22px #2e241a47;
+  }
   .invited-waiting #invited-actions #invited-start:hover span { text-decoration:none; }
   .invited-waiting #invited-actions #skip { align-self:center; opacity:.86; }
   .invited-waiting #invited-heading { bottom:calc(max(16cqh,172px) + var(--foot)); }
@@ -261,8 +280,10 @@
   @media (min-aspect-ratio: 2/3) {
     body::before {
       content:""; position:fixed; inset:-8%; filter:blur(28px); opacity:.48;
-      background:linear-gradient(#0713247d,#071324e0),url(images/trailer/first.webp) center 45% / cover;
+      background:linear-gradient(#0713247d,#071324e0) center 45% / cover;
     }
+    /* The landscape spreads beside the frame only once the painting has turned real. */
+    .invited-real body::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/first.webp); }
     .invited-dusk body::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/dusk.webp); }
     body.last-picture::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/night.webp); }
     #stage { box-shadow:0 0 100px #04080fc2; }
@@ -275,8 +296,15 @@
   @media (orientation:landscape) and (max-height:480px) {
     #invited-controls, #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls {
       left:auto; right:calc(25vw - var(--frame) / 4); bottom:50%; width:clamp(90px,29vw,154px); padding:0;
-      transform:translate(50%,50%); background:transparent; color:#fff8e9; --accent:#ffe3a9;
+      transform:translate(50%,50%); color:#fff8e9; --accent:#ffe3a9;
     }
+    /* Beside the frame the bar stands on the dark surround, whatever the picture. */
+    #invited-controls::before, #invited-controls::after { display:none; }
+    #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-hint { color:#fff8e9d9; }
+    .invited-waiting #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-start {
+      background:#f3cf8e; color:#1b1508; box-shadow:0 6px 26px #04081080;
+    }
+    #stage.invited-cover #invited-heading { bottom:10cqh; }
     #invited-actions { flex-direction:column; gap:5px; align-items:stretch; }
     #invited-actions button { white-space:normal; }
     #invited-heading { bottom:10cqh; }
@@ -342,7 +370,8 @@
 
     <div class="scene" id="s-flight">
       <div class="fill" id="f-rig">
-        <img id="invited-poster" class="fill" data-src="images/trailer/first.webp" fetchpriority="high" alt="">
+        <img id="invited-poster" class="fill" data-src="images/trailer/first.webp" alt="">
+        <video id="lift" class="fill" muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
         <video id="flight" class="fill" data-phone="images/trailer/phone/" data-src="images/trailer/flight.mp4"
           muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
 </div>
@@ -354,7 +383,7 @@
       <div id="f-sky"></div>
       <div class="haze" id="haze"></div>
       <div class="over shade" id="f-shade"></div>
-      <div class="words slide"><div class="caps">Our wedding weekend</div><div class="big"><span class="wm"><span class="line">La Conca</span></span></div><div class="under"></div><div class="caps sub">Tuscany</div></div>
+      <div class="words slide"><div class="caps">La Conca, Tuscany</div><div class="big" style="font-size:13.6cqw"><span class="wm"><span class="line">Sophie <span class="and">&amp;</span> Joe</span></span></div><div class="under"></div><div class="caps sub">28–31 May 2027</div></div>
       <div class="words slide"><div class="caps">Four days together</div><div class="big" style="font-size:15cqw"><span class="wm"><span class="line">Two villas</span></span></div><div class="under"></div></div>
       <div class="words slide"><div class="caps">The big house</div><div class="big"><span class="wm"><span class="line">Santarsa</span></span></div><div class="under"></div></div>
       <div class="words slide"><div class="caps">A short walk up the track</div><div class="big" style="font-size:15cqw"><span class="wm"><span class="line">Vallorsaia</span></span></div><div class="under"></div></div>
@@ -564,20 +593,21 @@
   const HILLS = [[6.3, 45.2], [7.3, 45.9], [8.4, 46.4], [9.6, 46.5], [10.8, 46.8], [12, 46.8], [13.2, 46.9], [9.4, 44.55], [10.6, 44.25], [14.1, 41.8], [15.3, 40.9],
     [-.6, 42.8], [.8, 42.7], [2, 42.5], [-4.7, 57], [-4.1, 56.5], [3, 45.2], [2.7, 44.6]];
   const MAP = [1.25, 1.06], NEAR = 1.3, BLOOM = 1.5;
-  const WASHDABS = [[.5, .45], [.28, .14], [.7, .8], [.2, .66]];
+  const WASHDABS = [[.5, .45], [.4, .13], [.7, .8], [.18, .84]];
   // A day has two bars; every scene from the names on dissolves into the next over DISSOLVE seconds either side of its moment.
   const DAY = 2 * BAR, DISSOLVE = .4;
   // On the music's last chord the villa's lamps come on and the seal settles under the question. Before it the brush
   // signs their names and asks: when, in seconds after the last card comes.
 
   // The score now runs once from its first note through the complete last chord.
-  // The original drawing and flight still use the archived scene clock.
-  // The letter is written over the first drone shot, a bar later than the
-  // archived cut, and the paper comes in under its words by INTRO.
-  const INTRO = beat(3), LATER = BAR, SHOT = 2 * BAR, SCORE_END = 76.016;
+  // The letter and the map use the archived scene clock, and so does everything
+  // from the shot from above on; between them the film keeps its own time (DRAW).
+  // Before sign-in the names are written over the dusk view, a bar LATER than the
+  // archived cut, and held there (INTRO is as far as that opening could run).
+  const INTRO = beat(3), LATER = BAR, SCORE_END = 76.016;
   T.end = T.tease;
-  T.out = SCORE_END + SHOT;
-  const STAMP = 71.24 + SHOT, SIGN = [.5, 1.25], ASK = [1.42, 2.12];
+  T.out = SCORE_END;
+  const STAMP = 71.24, SIGN = [.5, 1.25], ASK = [1.42, 2.12];
   const endZoom = (t) => 1 + .05 * M * span(t, T.end, T.out + 1);                  // the villa under the last card drifts nearer
   // Its lamps, as points of the 1400 by 931 picture.
   const LAMPS = [[137, 487], [283, 500], [412, 487], [513, 456], [603, 406], [675, 349], [748, 440], [823, 520], [890, 580], [962, 627],
@@ -747,7 +777,7 @@
       // can take over, while the villa pressed into the paper stays.
       const paperIn = span(t, E.rise[1] - .12, E.rise[1] + .3), shineX = -100 + 200 * sine(span(t, -.15, .75)), crestGone = cubic(span(t, T.up - .25, T.up + .6));
       $('leaf').style.opacity = paperIn * (1 - span(t, T.push[0] - .15, T.push[0] + .35));
-      $('wmark').style.opacity = paperIn * (1 - sine(span(t, T.land[0] - .3, T.land[0] + .5)) + lifted);      // the pressed villa gives way to the map, and is there again when the paint lifts
+      $('wmark').style.opacity = paperIn * lifted;      // the pressed villa gives way to the map, and is there again when the paint lifts
       $('crest-sweep').setAttribute('gradientTransform', 'translate(' + (shineX - 6) + ' 0) rotate(24)');
       $('crest-shine').setAttribute('gradientTransform', 'translate(' + shineX + ' 0) rotate(24)');
       crestEl.style.opacity = 1 - crestGone;
@@ -783,7 +813,7 @@
     const inDraw = t >= (M ? T.cut[0] : T.push[0] + .4) - .1 && t < T.fly[0];      // with reduced motion the letter dissolves into it
     on(draw0, inDraw);
     if (inDraw) {
-      $('sheet').style.transform = 'scale(' + sheetScale(t) + ')';
+      $('sheet').style.transform = framed(zoomAt(t)) + ' scale(' + sheetScale(t) + ')';
       $('ghost').style.opacity = 1 - span(t, T.pencil[0], T.pencil[1]);
       $('pencil').style.opacity = .92 * sine(span(t, T.pencil[0], T.pencil[1]));
       // The first colour seeps out from the villa as the brush first touches it with paint; the paint proper goes over it.
@@ -804,7 +834,7 @@
     on(flightEl, inFlight);
     if (inFlight) {
       const from = T.fly[0], tilt = M ? sine(span(t, T.night, T.night + 2)) : 0, up = 112 * tilt;
-      $('f-rig').style.transform = tilt > 0 ? 'translate3d(0,' + up + '%,0)' : '';
+      $('f-rig').style.transform = tilt > 0 ? 'translate3d(0,' + up + '%,0)' : zoomAt(t) > 1.0005 ? framed(zoomAt(t)) : '';
       // The sky above comes into view only as the camera tilts up into it. It lies over the photos, so its warm foot
       // melts into the top of the lake's photo instead of meeting it in a line.
       sub($('f-sky'), tilt > 0);
@@ -823,7 +853,7 @@
         lift(s.line, t, at + .15, .04);
         s.big.style.opacity = stay;
         s.under.style.transform = 'scaleX(' + (cubic(span(t, at + .5, at + 1.5)) * stay) + ')';
-        if (s.sub) rise(s.sub, span(t, at + .8, at + 1.6) * stay, 10);
+        if (s.sub) rise(s.sub, span(t, at + .45, at + 1.25) * stay, 10);
       });
       let lit = null;
       plates.forEach((p, i) => {
@@ -1036,6 +1066,27 @@
     });
   };
   const sheetScale = (t) => 1 + .07 * M * (1 - sine(span(t, T.cut[0], T.fly[0])));
+  // The film's own time from the drawing to the shot from above (OVER), as [score, scene]: the glide down the page,
+  // the ink done by the bar line, the pencil quick, then the brush and its colour at the archive's own pace, the
+  // picture real by PEAK, and the drone's two bars of scene held over the three and a half that are left.
+  const DRAWN = bar(2), PEAK = bar(6) + BAR / 2, OVER = bar(10);
+  const DRAW = [[DRAWN, T.push[0]], [DRAWN + 1.28, T.cut[1]], [beat(8), T.pen[1]], [beat(8) + .6, T.dip[0]], [PEAK, T.fly[0]], [OVER, T.fly[1]]];
+  const retime = (x, from, to) => {
+    const k = DRAW.findIndex((node) => x < node[from]);
+    return k < 1 ? x : mix(DRAW[k - 1][to], DRAW[k][to], span(x, DRAW[k - 1][from], DRAW[k][from]));
+  };
+  const sceneOf = (s) => retime(s, 0, 1), scoreOf = (t) => retime(t, 1, 0);
+  // The drone film pulls away a little slower than it was cut (PACE), so the lift carries the names and the dates,
+  // and comes back to its own speed through its dissolve into the shot from above, which stays on OVER. `LIFT` is
+  // when it starts for that, and `POOL` when the phone's second file does.
+  const PACE = .8, pace = (v) => PACE + (1 - PACE) * sine(span(v, 3.4, 4.4));
+  const taking = (from, to) => { let time = 0; for (let v = from; v < to - 1e-9; v += .01) time += .01 / pace(v + .005); return time; };
+  const LIFT = OVER - taking(0, 4), POOL = OVER - taking(3.5, 4);
+  const ZOOM = 1.6, NEARING = 1.7, FOCUS = [.49, .53];
+  const zoomAt = (t) => { const s = scoreOf(t); return Math.pow(ZOOM, M * (s < PEAK ? sine(span(s, PEAK - NEARING, PEAK)) : 1 - sine(span(s, PEAK, LIFT + .9)))); };
+  const framed = (k) => 'translate3d(' + ((.5 - FOCUS[0]) * (k - 1) * W) + 'px,' + ((.5 - FOCUS[1]) * (k - 1) * H) + 'px,0) scale(' + k + ')';
+  // Where a point of the drawing is on the stage, with the camera's move.
+  const sheetAt = (x, y, t) => { const k = zoomAt(t), s = k * sheetScale(t); return [W / 2 + (x - W / 2) * s + (.5 - FOCUS[0]) * (k - 1) * W, H / 2 + (y - H / 2) * s + (.5 - FOCUS[1]) * (k - 1) * H]; };
   const between = (a, b, p) => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
   const hop = (a, b, p, colour) => [...between(a, b, sine(p)), .9 * Math.sin(Math.PI * p), colour];
 
@@ -1205,7 +1256,19 @@
   for (let i = 0; i < 315; i++) rand();
 
 
+  // The brush comes back for the colour, loaded with paint, as it does in the archive: it touches the drawing at
+  // each of the wash's dabs, the colour blooming out from every touch, and is gone before the camera moves in.
+  const washBrush = t => {
+    if (!strokes || t < T.dip[0] || t >= T.fly[0]) return null;
+    const dabs = washDabs(), last = dabs[dabs.length - 1], away = [1.3 * W, .82 * H];
+    const onSheet = ([x, y, up, colour]) => [...sheetAt(x, y, t), up, colour];
+    if (t < T.dip[1]) { const p = cubic(span(t, T.dip[0], T.dip[1])); return onSheet([...between(away, dabs[0], p), 1 - p, SAGE]); }
+    if (t < last[2] + DAB) return onSheet(dabbing(dabs, t, SAGE, away));
+    const p = Math.pow(span(t, last[2] + DAB, last[2] + DAB + .3), 2);
+    return p >= 1 ? null : onSheet([...between(last, [1.3 * W, .7 * H], p), p, SAGE]);
+  };
   const nib = t => {
+    if (t >= T.dip[0]) return washBrush(t);
     if (t < T.who[0] || t > T.who[1]) return null;
     const row = rows.find(r => t >= r.from && t <= r.to);
     if (!row || !row.box) return null;
@@ -1223,7 +1286,7 @@
     pg.shadowBlur = 0;
     pg.clearRect(0, 0, W, H);
     if (t < T.wash[0] || !wash.naturalWidth) return;
-    bloom(pg, washDabs(), t, .9, 1.25);
+    bloom(pg, washDabs(), t, .55, 1.25);
     pg.shadowBlur = 0;
     pg.globalAlpha = cubic(span(t, T.wash[1] - .3, T.wash[1] + .4));
     pg.fillRect(0, 0, W, H);
@@ -1749,7 +1812,7 @@
 
 
   (function preview(cue) {
-    const poster = $('invited-poster'), controls = $('invited-controls'), status = $('invited-status');
+    const poster = $('invited-poster'), liftEl = $('lift'), controls = $('invited-controls'), status = $('invited-status');
     const music = $('invited-music'), play = $('invited-start'), pause = $('invited-pause'), skip = $('skip');
     const progress = document.querySelector('#invited-progress i');
     const soundText = music.querySelector('span'), pauseText = pause.querySelector('span');
@@ -1759,7 +1822,7 @@
     // sign-in card rises over it. Signed in, it is the full film.
     const gated = intro && new URLSearchParams(location.search).has('gate');
     // Before sign-in the names are written over the film's dusk view of the lake,
-    // making that photo's own slow move in depth. The first shot waits for the film.
+    // making that photo's own slow move in depth. No shot of the villa is seen there.
     const lake = plates.find(plate => plate.el.id === 'p-lake');
     let dusk = gated && !!lake;
     document.documentElement.classList.toggle('invited-dusk', dusk);
@@ -1771,8 +1834,8 @@
     const compact = intro && flight.dataset.phone && (saving || rate < 3.5);
     const low = compact && (saving || rate < 1.35);
     const phone = name => flight.dataset.phone + name + (low ? '-low' : '') + '.mp4';
-    const letter = LATER + T.tell[1][1] + .05;
-    const start = cue === 'letter' ? letter - 1.7 : cue === 'aerial' ? beat(12) - SHOT : 0;
+    const letter = T.tell[1][1] + .05;
+    const start = cue === 'letter' ? letter - 1.7 : cue === 'aerial' ? PEAK : 0;
     const finish = SCORE_END + .55;
     const MUSIC = 'audio/trailer-music.mp3';
     const held = new AbortController();
@@ -1781,19 +1844,21 @@
     let preparing = false;
     const score = () => Math.min(finish, offset + (active && !preparing ? (performance.now() - anchor) / 1000 : 0));
 
-    // The letter is written over the first drone shot, a bar behind the archived
-    // cut, and the paper comes in under its words. The original map keeps its
-    // full travelling time. Shorten the ink and wash to four bars, then rejoin
-    // the same drone at the pool, without repeating the hilltop shot.
+    // The film opens on the letter's paper and writes it as the archive does, and
+    // the map keeps its full travelling time. No picture of the villa is seen until
+    // the drawing. The brush paints its colour, the camera moves right in and the
+    // painting is real by PEAK; the camera draws back and the hilltop shot lifts
+    // away under the names and the dates until OVER, where the estate's other
+    // places follow in their own time (the clock for all of it is DRAW, in film.py).
     function sceneAt(s) {
-      if (cue === 'aerial' || s >= beat(12)) return s + SHOT;
-      if (cue === 'letter' && s < letter) return letter - LATER;
-      if (s < beat(8)) return Math.max(0, s - LATER);
-      return mix(beat(8) - LATER, T.fly[0], span(s, beat(8), beat(12)));
+      // Before sign-in the names are written a bar behind the archived cut.
+      if (dusk) return Math.max(0, s - LATER);
+      if (cue === 'letter' && s < letter) return letter;
+      return sceneOf(s);
     }
     const clock = () => sceneAt(score());
     window.invitedClock = clock;
-    window.trailer = { T, PRE, MUSIC, render, score };
+    window.trailer = { T, PRE, MUSIC, render, score, cues:{ PEAK, LIFT, POOL, OVER } };
     const send = data => window.parent.postMessage(data, location.origin);
     function painted() {
       if (ready || finished) return;
@@ -1820,31 +1885,24 @@
     }
     // The film lands on the night villa once the last chord has lit it and any
     // names have had their fireflies. The page above raises its card over it.
-    const LAND = STAMP - SHOT + (named ? 3.45 : 1.45);
+    const LAND = STAMP + (named ? 3.45 : 1.45);
     let landing = false;
-    // The gate waits until the names are written. The drone flies on to the end
-    // of its shot and comes to rest with the card, whose foot meets the villa's.
-    // The dusk view ends its move as the card comes to rest, the lake's near shore
-    // just above it.
-    const GATE = LATER + T.who[1] + .1, END = 3.3, FOOT = .64, MOVE = 6.2, SHORE = .58;
-    let released = !gated, holding = false, braking = 0;
+    // The gate waits until the names are written. The dusk view ends its move as
+    // the card comes to rest, the lake's near shore just above it.
+    const GATE = LATER + T.who[1] + .1, MOVE = 6.2, SHORE = .58;
+    let released = !gated, holding = false;
     addEventListener('message', event => {
       if (event.source !== window.parent || event.origin !== location.origin) return;
       if (event.data?.type === 'invited-open' && !released && !holding && !finished) {
         released = true;
-        controls.hidden = false;
         send({type:'invited-opened'});
-        if (dusk) restart();
-        else { freeze(); offset = start; waitForPlay(); paintFrame(start); }
+        restart();
       }
       if (event.data?.type !== 'invited-land') return;
       controls.hidden = true;
       tell('');
       // The card carries the names now: the letter gives way as it rises.
-      if (holding) {
-        stage.classList.add('invited-resting');
-        braking = braking || performance.now();
-      }
+      if (holding) stage.classList.add('invited-resting');
     });
     function hold() {
       if (holding || finished || released) return;
@@ -1852,29 +1910,16 @@
       cancelAnimationFrame(frame);
       controls.hidden = true;
       tell('');
-      send({type:'invited-landing', foot:dusk ? SHORE : FOOT});
-      if (dusk) {
-        if (!M) return;
-        let s = GATE, last = performance.now();
-        (function rest(now) {
-          if (finished || !dusk) return;
-          s += Math.min(.05, (now - last) / 1000);
-          last = now;
-          poseLake(s);
-          if (s < MOVE) requestAnimationFrame(rest);
-        })(last);
-        return;
-      }
-      const pace = opening.rate;
-      (function glide(now) {
-        if (finished || flight.paused || !flight.src) return;
-        // Brake with the card, or in time to rest before the shot cuts away.
-        if (!braking && flight.currentTime >= END - pace * .7) braking = now;
-        const p = braking ? (now - braking) / 1400 : 0;
-        if (p >= 1 || flight.currentTime >= END) { flight.pause(); return; }
-        if (braking) flight.playbackRate = Math.max(.07, pace * (1 - sine(p)));
-        requestAnimationFrame(glide);
-      })(performance.now());
+      send(dusk ? {type:'invited-landing', foot:SHORE} : {type:'invited-landing'});
+      if (!dusk || !M) return;
+      let s = GATE, last = performance.now();
+      (function rest(now) {
+        if (finished || !dusk) return;
+        s += Math.min(.05, (now - last) / 1000);
+        last = now;
+        poseLake(s);
+        if (s < MOVE) requestAnimationFrame(rest);
+      })(last);
     }
     // The photo's move from the film, its far layer making less of it, eased to rest at MOVE.
     function poseLake(s) {
@@ -1891,7 +1936,7 @@
 
     // The film plays with its music. A phone allows no sound before a tap, so
     // the whole film waits for one (waitForPlay) and no media is opened for
-    // sound until then. A decoded track lets us start mid-bar exactly where the
+    // sound or picture until then. A decoded track lets us start mid-bar exactly where the
     // guest tapped. Use plain inline MP3 playback when Web Audio is absent,
     // blocked or cannot decode the file.
     let wanted = true, soundToken = 0, loading, deadline, nativeOnly = saving;
@@ -1946,8 +1991,8 @@
       return native;
     }
     // A phone lets an audio element play later only if it was first started inside
-    // the tap itself. The stream may begin seconds after the tap, once the first
-    // shot is ready, so start and stop it now.
+    // the tap itself. The stream may begin a moment after the tap, so start and
+    // stop it now.
     function unlock() {
       if (native || !AudioEngine || nativeOnly || !(compact || (flight.dataset.phone && rate < 7))) return;
       try {
@@ -2031,16 +2076,27 @@
 
     // Timed loads keep an early skip or a motion-free visit small. On a
     // slower connection allow for two overlapping four-second day scenes.
-    // The hilltop shot runs 3.41 s before the source cuts to the pool. Slowed,
-    // it carries the whole letter.
-    const opening = { video:flight, at:0, from:0, to:INTRO, rate:3.41 / INTRO };
-    const aerial = { video:flight, at:beat(12) - SHOT, from:beat(12) - .5, to:beat(16) + .55, rate:1 };
-    if (cue === 'aerial') aerial.from = start;
+    // The painting turns real on the drone film's own first frame, held while the
+    // camera draws back from it. The film starts at LIFT, as that move is still
+    // easing out, so the two are one pull away: the hilltop lifts off for its
+    // 3.6 s at the film's slower pace, and the source dissolves into the pool on
+    // the next place's bar line (OVER). The phone cuts are two files, so there the
+    // lift has an element of its own and the pool comes in over it, at the same
+    // moment of the same take.
+    const aerial = compact
+      ? { video:flight, at:POOL, from:POOL, to:OVER + 2 * DAY + .55, rate:1, lead:3.5 }
+      : { video:flight, at:LIFT, from:LIFT, to:OVER + 2 * DAY + .55, rate:1, lead:0 };
+    const lift = compact ? { video:liftEl, at:LIFT, from:LIFT, to:OVER + .3, rate:1, lead:0 } : null;
+    const takeoff = lift || aerial;
     const days = strip.map((item, i) => {
-      const from = T.strip[i] - SHOT - DISSOLVE;
-      return {video:item.video, at:from, from, to:(T.strip[i + 1] || T.end) - SHOT + DISSOLVE, rate:.915};
+      const from = T.strip[i] - DISSOLVE;
+      return {video:item.video, at:from, from, to:(T.strip[i + 1] || T.end) + DISSOLVE, rate:.915};
     });
-    const clips = [opening, aerial, ...days];
+    const clips = [...(lift ? [lift] : []), aerial, ...days];
+    [flight, liftEl].forEach(video => {
+      video.muted = video.defaultMuted = true;
+      video.playsInline = true;
+    });
     const jobs = [];
     const later = (when, work) => jobs.push({when, work});
     const loadImage = image => {
@@ -2060,60 +2116,30 @@
       lakeIn = Promise.all([lake.el.decode(), deepen(lake)]).then(() => { if (dusk) sub(lake.far.el, true); });
       lakeIn.catch(() => {});
     }
-    function cueOpening() {
-      // Give the decoder the first shot before starting the clock. The original
-      // shot and a visible Skip remain available if a phone cut is missing.
-      return new Promise(resolve => {
-        const limit = setTimeout(ready, low ? 8200 : 5400);
-        function dispose() {
-          clearTimeout(limit);
-          flight.removeEventListener('loadeddata', buffered);
-          flight.removeEventListener('progress', buffered);
-          flight.removeEventListener('canplaythrough', buffered);
-          flight.removeEventListener('error', fallback);
-          held.signal.removeEventListener('abort', ready);
-        }
-        function buffered() {
-          // On thin connections, leave enough in reserve for the requests
-          // that follow the opening, even when music is on.
-          if (flight.readyState < 2) return;
-          if (compact || rate < 5.5) {
-            const reserve = (low ? 2.1 : 1.3) + (wanted ? .7 : 0);
-            // WebKit can report HAVE_ENOUGH_DATA with no exposed time range.
-            if (flight.buffered.length ? flight.buffered.end(0) < reserve : flight.readyState < 4) return;
-          }
-          ready();
-        }
-        function ready() {
-          dispose();
-          anchor = performance.now();
-          preparing = false;
-          resolve();
-        }
-        function fallback() {
-          ready();
-          if (compact && !finished) flight.src = flight.dataset.src;
-        }
-        held.signal.addEventListener('abort', ready, {once:true});
-        flight.addEventListener('loadeddata', buffered, {once:true});
-        flight.addEventListener('progress', buffered);
-        flight.addEventListener('canplaythrough', buffered, {once:true});
-        flight.addEventListener('error', fallback, {once:true});
-        flight.preload = 'auto';
-        flight.src = compact ? phone('welcome') : flight.dataset.src;
+    // A phone lets a silent film start by itself later only if its element was
+    // first started inside a tap. The lift comes twenty seconds after the tap,
+    // so start and stop both elements now, before either has a file.
+    let unlocked = false;
+    function unlockShots() {
+      if (unlocked) return;
+      unlocked = true;
+      [flight, liftEl].forEach(video => {
+        try {
+          const starting = video.play();
+          if (starting) starting.catch(() => {});
+          video.pause();
+        } catch (_) {}
       });
     }
-    function prepareFilm() {
-      flight.muted = flight.defaultMuted = true;
-      flight.playsInline = true;
-      if (dusk) { if (!lakeCued) cueLake(); return; }
-      if (flight.src || preparing) return;
-      if (!intro || !flight.dataset.phone) { flight.src = flight.dataset.src; return; }
-      preparing = true;
-      paintFrame(start);
-      window.sjLeadReady = cueOpening();
+    // The still of the film's first frame, then the film: fetched once the letter
+    // is being written, long before the drawing needs them.
+    function loadShots() {
+      poster.src = poster.dataset.src;
+      const first = takeoff.video;
+      first.preload = 'auto';
+      first.src = compact ? phone('welcome') : flight.dataset.src;
     }
-    // The clock waits for the dusk view as it would for the first shot.
+    // Before sign-in the clock waits for the dusk view to be in.
     function cueLake() {
       lakeCued = preparing = true;
       paintFrame(start);
@@ -2130,12 +2156,18 @@
       });
     }
     if (compact) {
-      aerial.at += 3.5;
+      // The original shot stands in if a phone cut is missing.
+      liftEl.addEventListener('error', () => {
+        if (finished || lift.whole) return;
+        lift.whole = true;
+        liftEl.src = flight.dataset.src;
+      }, {signal:held.signal});
       later(INTRO + .06, () => {
         flight.preload = 'auto';
         flight.src = phone('pool');
       });
     }
+    later(cue === 'aerial' ? start : compact ? 2.5 : 6, loadShots);
     function rerender() {
       if (finished) return;
       fit();
@@ -2154,13 +2186,12 @@
         wash.src = $('tint').src;
       });
     }
-    if (!intro) later(start, prepareFilm);
-    plates.forEach((plate, i) => later(plate.from - SHOT - (low ? 13 : 8), () => {
+    plates.forEach((plate, i) => later(plate.from - (low ? 13 : 8), () => {
       loadImage(plate.el);
       loadImage(plate.far.el);
       deepen(plate).catch(() => {});
     }));
-    later(T.names - SHOT - 8, () => document.querySelectorAll('.print img').forEach(loadImage));
+    later(T.names - 8, () => document.querySelectorAll('.print img').forEach(loadImage));
     days.forEach(clip => {
       const v = clip.video;
       const poster = () => {
@@ -2182,11 +2213,11 @@
         later(clip.from - 1.25, () => { if (v.readyState < 2) poster(); });
       }
     });
-    later(T.end - SHOT - 9, () => loadImage($('end-back')));
+    later(T.end - 9, () => loadImage($('end-back')));
     jobs.sort((a,b) => a.when - b.when);
 
     function cover(clip) {
-      if (clip.video === flight) flight.style.opacity = 0;
+      if (clip.video === flight || clip.video === liftEl) clip.video.style.opacity = 0;
       else clip.video.classList.remove('moving');
     }
     function stopClips() {
@@ -2199,18 +2230,11 @@
     }
     function rejectClip(clip, error) {
       if (finished || !active || !clip.live || error?.name === 'AbortError') return;
+      // A shot the phone will not play leaves its still: the film and its music go on.
       cover(clip);
-      if (error?.name === 'NotAllowedError' && clip === opening && !clip.retried) {
-        clip.retried = true;
-        freeze();
-        // Before sign-in there is nothing to start: the names rest on the first frame.
-        if (!released) { paintFrame(GATE); hold(); return; }
-        waitForPlay();
-      } else {
-        clip.failed = true;
-        clip.backup?.();
-        clip.video.pause();
-      }
+      clip.failed = true;
+      clip.backup?.();
+      clip.video.pause();
     }
     function sync(clip, position) {
       const video = clip.video;
@@ -2218,8 +2242,11 @@
         if (clip.live) {
           clip.live = false;
           video.pause();
-          if (clip === opening) cover(clip);
         }
+        // The painting turns real on the film's own first frame, held, so the lift
+        // starts from the very picture. Its still lies under it until it is in.
+        if (clip === takeoff && position >= clip.from - 4.5 && position < clip.from && !clip.failed && !video.error &&
+            video.readyState >= 2 && video.currentTime < .05) video.style.opacity = 1;
         return;
       }
       if (clip.failed || video.error) { cover(clip); return; }
@@ -2227,7 +2254,7 @@
       // Always let the first frames arrive. Chasing the clock with seeks before
       // buffering finishes leaves a perfectly playable shot behind its poster.
       // Only the full source needs a seek. The short pool clip starts there.
-      if (clip === aerial && !compact && cue !== 'aerial' && !clip.cued && video.readyState >= 1) {
+      if (clip === aerial && !compact && !clip.cued && video.readyState >= 1) {
         clip.cued = true;
         if (Math.abs(video.currentTime - target) > .2) {
           try { video.currentTime = target; } catch (_) {}
@@ -2236,34 +2263,38 @@
       if (!clip.live) {
         clip.live = true;
         try {
-          video.playbackRate = clip.rate;
+          video.playbackRate = clip.lead === undefined ? clip.rate : pace(clip.lead);
           video.play().catch(error => rejectClip(clip, error));
         } catch (error) { rejectClip(clip, error); }
       }
-      // The source dissolves from the pool to the big house at 7.62 to 8.42 s.
-      // Ease through it at up to twice the speed: the same shot, less of the blur.
-      if (clip === aerial && video.readyState >= 2) {
-        const source = video.currentTime + (compact ? 3.5 : 0);
-        const want = clip.rate * (1 + Math.sin(Math.PI * span(source, 7.45, 8.6)));
-        if (Math.abs(video.playbackRate - want) > .04) video.playbackRate = want;
+      // The lift keeps the film's slower pace. The source dissolves from the pool
+      // to the big house at 7.62 to 8.42 s: ease through that at up to twice the
+      // speed, the same shot with less of the blur.
+      if (clip.lead !== undefined && video.readyState >= 2) {
+        const source = video.currentTime + clip.lead;
+        const want = pace(source) * (1 + Math.sin(Math.PI * span(source, 7.45, 8.6)));
+        if (Math.abs(video.playbackRate - want) > .02) video.playbackRate = want;
       }
       if (video.readyState >= 2 && !video.paused && !video.seeking) {
-        if (video === flight) {
-          flight.style.opacity = clip === opening || cue === 'aerial' ? 1 : sine(span(position, aerial.from, aerial.from + .75));
-          painted();
-        } else video.classList.add('moving');
+        if (video === flight) flight.style.opacity = compact ? sine(span(position, aerial.from, aerial.from + .75)) : 1;
+        else if (video === liftEl) liftEl.style.opacity = 1;
+        else video.classList.add('moving');
       }
     }
     function paintFrame(position) {
-      const arriving = intro && position < INTRO;
+      // Before sign-in the letter is written over the dusk view. Signed in, it is on its paper.
+      const arriving = dusk && position < INTRO;
+      // The title waits on the letter with the button, and gives way as the brush starts to write.
+      const cover = intro && !dusk && position < 1.2;
       stage.classList.toggle('invited-intro', arriving);
-      // The brush writes the letter over the drone, as it does on the paper; the title has the shot to itself until then.
+      stage.classList.toggle('invited-cover', cover);
+      // The brush writes the letter over the view, as it does on the paper; the title has the view to itself until then.
       stage.classList.toggle('invited-writing', arriving && !still && position >= LATER);
       if (!fitted) { fit(); fitted = true; }
       if (arriving) {
         // Held at the gate, the letter rests on the names.
         const at = released ? position : Math.min(position, GATE);
-        if (dusk) poseLake(at);
+        poseLake(at);
         // The title gives way as the letter says the same; the paper comes in under the words.
         const dissolve = sine(span(at, INTRO - .7, INTRO));
         stage.style.setProperty('--opening', String(1 - dissolve));
@@ -2271,8 +2302,11 @@
         stage.style.setProperty('--title', String(1 - (M ? sine(span(at, 3.85, 4.45)) : +(at >= 4.15))));
         render(still ? Math.max(sceneAt(at), T.who[1] + .05) : sceneAt(at));
       } else {
-        shown = sceneAt(position);
+        if (cover) stage.style.setProperty('--title', String(1 - (M ? sine(span(position, .1, .9)) : +(position >= .5))));
+        // Without motion the names are on the letter while it waits.
+        shown = still ? Math.max(sceneAt(position), T.who[1] + .05) : sceneAt(position);
         render(shown);
+        document.documentElement.classList.toggle('invited-real', shown >= T.real[0]);
         if (shown >= T.end) document.body.classList.add('last-picture');
       }
       progress.style.transform = 'scaleX(' + clamp(position / SCORE_END) + ')';
@@ -2286,7 +2320,7 @@
       if (!released && position >= GATE) { hold(); return; }
       if (!landing && position >= LAND) { landing = true; send({type:'invited-landing'}); }
       if (position >= finish) { done('finish'); return; }
-      clips.forEach(clip => { if (!dusk || clip !== opening) sync(clip, position); });
+      if (!dusk) clips.forEach(clip => sync(clip, position));
       if (active) frame = requestAnimationFrame(tick);
     }
     function reflect() {
@@ -2315,7 +2349,8 @@
       active = true;
       anchor = performance.now();
       reflect();
-      if (intro && offset < INTRO) prepareFilm();
+      if (dusk) { if (!lakeCued) cueLake(); }
+      else if (released) unlockShots();
       // The opening before sign-in starts by itself, so it has no sound to ask for.
       if (wanted && released) playMusic();
       tick();
@@ -2353,28 +2388,31 @@
     addEventListener('pagehide', () => { if (active) freeze(); });
     addEventListener('resize', () => { if (fitted) rerender(); });
     document.fonts.ready.then(() => { if (fitted) rerender(); });
-    // The first shot's still holds the frame until the film paints.
-    function showPoster(then) {
-      poster.addEventListener('load', then, {once:true});
-      poster.addEventListener('error', () => { poster.hidden = true; then(); }, {once:true});
-      poster.src = poster.dataset.src;
-    }
-    // Signed in before the names are written, the whole film waits on its first
-    // shot for the tap. The dusk view stays until that shot's still is in.
+    // Signed in before the names are written, the whole film waits on the letter
+    // for the tap. The dusk view dims away and the letter's paper comes up in its place.
     function restart() {
       freeze();
-      offset = 0;
+      offset = start;
       preparing = false;
-      showPoster(() => {
-        if (finished || !dusk) return;
+      const show = () => {
+        if (finished) return;
         dusk = false;
         document.documentElement.classList.remove('invited-dusk');
+        controls.hidden = false;
         waitForPlay();
-        paintFrame(0);
-      });
+        paintFrame(start);
+      };
+      if (!dusk || !stage.animate) { show(); return; }
+      const dim = stage.animate([{opacity:1}, {opacity:0}], {duration:420, easing:'ease', fill:'forwards'});
+      const rise = () => {
+        show();
+        dim.cancel();
+        // The button and its paper come up with the letter, not ahead of it.
+        if (!finished) [stage, controls].forEach(part => part.animate([{opacity:0}, {opacity:1}], {duration:700, easing:'ease'}));
+      };
+      dim.finished.then(rise, rise);
     }
     if (dusk) lakeIn.then(painted, painted);
-    else showPoster(painted);
     setTimeout(painted, 1100);
     stage.classList.add('playing');
     if (gated) controls.hidden = true;
@@ -2386,8 +2424,10 @@
     } else if (gated && document.hidden) paintFrame(start);
     else if (gated) run();
     else {
+      // The letter is painted in the page, so the film is ready as soon as it is drawn.
       waitForPlay();
       paintFrame(start);
+      painted();
     }
   })("first");
 

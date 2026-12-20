@@ -894,9 +894,12 @@
     },
     // The Weekend screen: four days, each with a short intro, the parts of the day and a few lines, all chosen by Joe.
     // A day's wear, bring, food and where are optional: a line that is not there is not shown.
+    // The days' `about` lines, each part's `more` line, Monday's second part and `timings`: written as Sophie and Joe
+    // speaking. Joe approved these words on 20 Dec 2026 ("go for all the friendliest versions"). No clock times here.
     weekend: {
       title: 'The weekend',
       vibe: 'Drinks flowing all weekend',
+      timings: 'We’ll share detailed timings nearer the time',
       guide: {
         before: 'Weekend, costs & dress codes',
         after: 'What to wear & where to stay',
@@ -922,23 +925,33 @@
       days: [
         {
           date: 'Fri 28 May', name: 'Welcome night', intro: 'Arrive, unpack, then pizza and drinks till late',
-          parts: [{ when: 'Afternoon', what: 'Arrive and settle in' }, { when: 'Evening', what: 'Pizza and drinks' }],
+          about: ['We can’t wait to have you all in one place', 'Come and say hello, we’ll get a drink in your hand, and the pizza’s on its way'],
+          parts: [
+            { when: 'Afternoon', what: 'Arrive and settle in', more: 'Drop your bags, then come and find us' },
+            { when: 'Evening', what: 'Pizza and drinks', more: 'Nothing formal, just all of us together till late' }
+          ],
           wear: 'Italian summer: smart casual, linen and shades', food: 'Pizza, and plenty of it'
         },
         {
           date: 'Sat 29 May', name: 'The wedding', intro: 'Dressed up, outdoors and dancing till late',
-          parts: [{ when: 'Afternoon', what: 'The wedding' }, { when: 'Evening', what: 'Dinner and dancing' }],
+          about: ['The big one, and we want you right in the middle of it', 'We get married outside in the afternoon, then it’s dinner, drinks and dancing with all of you till late'],
+          parts: [
+            { when: 'Afternoon', what: 'The wedding', more: 'Outside at La Conca, with all of you around us' },
+            { when: 'Evening', what: 'Dinner and dancing', more: 'We’ll feed you well, then see you on the dance floor' }
+          ],
           wear: 'Dress to impress, ties optional, colour encouraged',
           bring: ['Dancing shoes that cope with grass', 'A layer for after dark']
         },
         {
           date: 'Sun 30 May', name: 'Pool day & BBQ', intro: 'Recovery mode: pool, cold drinks and a BBQ',
-          parts: [{ when: 'All day', what: 'Pool day and a BBQ' }],
+          about: ['A slow one, and you’ve earned it', 'Join us in the pool or flat out beside it, cold drink in hand, with a big BBQ on the go'],
+          parts: [{ when: 'All day', what: 'Pool day and a BBQ', more: 'Come down whenever you surface' }],
           wear: 'Swimwear, shades and flip-flops', food: 'A big BBQ'
         },
         {
           date: 'Mon 31 May', name: 'Breakfast and goodbyes', intro: 'Coffee, breakfast, then the road home',
-          parts: [{ when: 'Morning', what: 'One last breakfast' }],
+          about: ['One last breakfast together and a proper goodbye before you head home'],
+          parts: [{ when: 'Morning', what: 'One last breakfast' }, { when: 'Then', what: 'Goodbyes and safe travels home' }],
           food: 'A proper breakfast'
         }
       ]

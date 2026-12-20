@@ -16,11 +16,16 @@
 
   // ---------- the rules: what each of the four days shows ----------
   // A day's picture is named by its position (fri, sat, sun, mon). A line that is missing, empty or not text is left
-  // out, never shown empty. A part of the day may have no part-of-day tag; it is kept, without one.
+  // out, never shown empty. A part of the day may have no part-of-day tag; it is kept, without one. A part may carry
+  // one more line saying what it is like (`more`); a part without one has no such key.
   function partsOf(day) {
     return (Array.isArray(day.parts) ? day.parts : [])
       .filter(isObject)
-      .map(p => ({ when: text(p.when), what: text(p.what) }))
+      .map(p => {
+        const part = { when: text(p.when), what: text(p.what) }, more = text(p.more);
+        if (more) part.more = more;
+        return part;
+      })
       .filter(p => p.what)
       .slice(0, MAX_PARTS);
   }
@@ -37,10 +42,10 @@
     const days = Array.isArray(wk.days) ? wk.days : [];
     return {
       title: text(wk.title), vibe: text(wk.vibe), hint: text(wk.hint), swipe: text(wk.swipe), back: text(wk.back), open: text(wk.open),
-      see: text(wk.see), unsee: text(wk.unsee),
+      see: text(wk.see), unsee: text(wk.unsee), timings: text(wk.timings),
       days: KEYS.map((key, i) => {
         const d = isObject(days[i]) ? days[i] : {};
-        return { key, img: key, date: text(d.date), name: text(d.name), intro: text(d.intro), parts: partsOf(d), rows: rowsOf(d, labels) };
+        return { key, img: key, date: text(d.date), name: text(d.name), intro: text(d.intro), about: textList(d.about), parts: partsOf(d), rows: rowsOf(d, labels) };
       }).filter(d => d.name)
     };
   }
