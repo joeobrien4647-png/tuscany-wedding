@@ -2,18 +2,41 @@
 const rawURL=new URL(location.href);
 const params=rawURL.searchParams;
 const valid=/^([A-Za-z0-9_-]{16,64})\.([A-Za-z0-9_-]{43})$/;
+// A short link carries a code in place of the long invitation: #k7Qm-Xp2R-9hTw-Lc4d
+const brief=/^#((?:[A-Za-z0-9]{4}-?){3}[A-Za-z0-9]{4})$/;
 const temporary='sj-joining-';
 const attempt=params.get('attempt')||'';
 const supplied=rawURL.hash.startsWith('#invite=');
-const recalled=!supplied && !attempt && history.state?.pending;
+const code=supplied?'':(brief.exec(rawURL.hash)?.[1]||'').replaceAll('-','');
+const recalled=!supplied && !code && !attempt && history.state?.pending;
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+const utf8=text=>new TextEncoder().encode(text);
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+const digest=async text=>hex(await crypto.subtle.digest('SHA-256',utf8(text)));
 function recover(id){
   try{
     const item=JSON.parse(sessionStorage.getItem(temporary+id));
     return item?.until>Date.now()?item.invite:'';
   }catch{return '';}
 }
+// seal_links.py sealed each long invitation under its short code, stretched the same way.
+async function openShort(short){
+  const base=await crypto.subtle.importKey('raw',utf8(short),'PBKDF2',false,['deriveBits']);
+  const seed=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf8('sj-short-link-v1'),iterations:150000},base,256));
+  const ref=await digest('sj-link-id\n'+seed);
+  const response=await fetch('/links/'+ref[0]+'.json',{cache:'no-store'});
+  const box=response.ok?(await response.json())[ref]:null;
+  if(typeof box!=='string')return '';
+  const bytes=Uint8Array.from(atob(box),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',utf8('sj-link-key\n'+seed)),'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:utf8(ref)},key,bytes.slice(12));
+  return new TextDecoder().decode(plain).trim();
+}
 let value=supplied?rawURL.hash.slice(8):recalled?recover(recalled):'';
+if(code){
+  history.replaceState(null,'',rawURL.pathname);  // the code leaves the address bar before anything waits
+  value=await openShort(code).catch(()=>'');
+}
 const match=valid.exec(value);
 const slot=match ? (recalled||nonce()) : null;
 if(match){
@@ -23,14 +46,9 @@ if(match){
 }
 history.replaceState(slot?{pending:slot}:null,'',rawURL.pathname);
 
-async function digest(text){
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
-}
 const tag=match?await digest(value):'';
 // The household's names, sealed under this link by seal_names.py. Only the
 // link's own proof opens them; anything else greets "friends".
-const utf8=text=>new TextEncoder().encode(text);
 const named=text=>typeof text==='string' && !!text.trim() && text===text.trim();
 async function openNames(link){
   const ref=await digest('sj-names-id\ninvite='+link);
@@ -48,7 +66,7 @@ async function openNames(link){
 }
 let sealed=null;
 const sealing=(match?openNames(value).catch(()=>null):Promise.resolve(null)).then(found=>sealed=found);
-const invalid=(supplied||!!recalled) && !match;
+const invalid=(supplied||!!code||!!recalled) && !match;
 const seenKey=tag?'sj-invite-seen-'+tag:'sj-invitation-played';
 const emailPrefix='sj-request-';
 function clearOldRequests(){
