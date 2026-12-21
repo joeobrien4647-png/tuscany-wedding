@@ -535,9 +535,13 @@
     const asMap = (v) => safeObj(v, {});
 
     function useStorage(key, def, normalize = (v) => v, { noCache = false } = {}) {
+      // Callers pass a fresh default and normaliser on every draw. Keep the newest in a ref,
+      // so a redraw never restarts the listener (that loop downloaded 219 GB in a day).
+      const shape = React.useRef({ def, normalize });
+      shape.current = { def, normalize };
       const applyNorm = useCallback((v) => {
-        try { return normalize(v); } catch { return def; }
-      }, [normalize, def]);
+        try { return shape.current.normalize(v); } catch { return shape.current.def; }
+      }, []);
       const [d, setD] = useState(() => {
         if (noCache) return def;
         try {
@@ -557,7 +561,7 @@
           fbOk.current = true;
           setFailed(false);
           setLoaded(true);
-          const incoming = snap.exists() ? snap.val() : def;
+          const incoming = snap.exists() ? snap.val() : shape.current.def;
           const val = applyNorm(incoming);
           // no seed for no-cache keys: set({}) deletes the node and could wipe another admin's first write
           if (!snap.exists() && !noCache) ref.set(val);
@@ -565,7 +569,7 @@
           if (!noCache) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
         }, () => { fbOk.current = false; setFailed(true); setLoaded(true); });
         return () => ref.off("value", handler);
-      }, [key, applyNorm, def, noCache]);
+      }, [key, applyNorm, noCache]);
       const save = useCallback((n) => {
         const next = applyNorm(n);
         setD(next);
