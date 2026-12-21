@@ -31,11 +31,11 @@ export function frame({pane,hero,page,form,progress,stage,el}){
     const group=bad.closest('fieldset');
     let text=bad.validationMessage;
     if(bad.type==='radio'){
-      if(bad.name.startsWith('attend'))text='Please tell us if '+group.querySelector('legend').textContent+' is coming.';
-      else if(bad.name==='stay')text='Please choose where you’ll stay.';
-      else text='Please choose a dietary answer for '+group.querySelector('legend').textContent+'.';
-    }else if(bad.type==='email')text='Enter '+(bad.name==='email'?'your':'their')+' email address, including the @ and the part after it.';
-    else if(bad.name==='name')text='Please choose who’s replying.';
+      if(bad.name.startsWith('attend'))text='Please tell us if '+group.querySelector('legend').textContent+' is coming';
+      else if(bad.name==='stay')text='Please choose where you’ll stay';
+      else text='Please tell us about food needs for '+group.querySelector('legend').textContent;
+    }else if(bad.type==='email')text='Enter '+(bad.name==='email'?'your':'their')+' email address, including the @ and the part after it';
+    else if(bad.name==='name')text='Please choose who’s replying';
     const holder=bad.type==='radio'?group:bad.closest('label');
     const hint=el('span','gp-inline-error',text);
     hint.id='gp-explain';
@@ -138,7 +138,7 @@ export function receipt(main,{draft,people,foodLine,el,action,reply,details,food
   }
   row('Reply from',draft.name);
   people.forEach((name,i)=>row(name,draft.coming[i]?'Coming':'Can’t make it',draft.coming[i] && draft.food[i]?foodLine(draft.food[i]):'',i));
-  if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Off site',draft.stay==='villa'?total+' in total':'Your own accommodation','stay');
+  if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Nearby',draft.stay==='villa'?total+' in total':'Your own accommodation','stay');
   main.append(list);
   if(!reply)return;
   const edit=el('div','gp-change');

@@ -3,7 +3,7 @@
   const sj=window.sjFirst, access=window.sjAccess;
   const host=document.getElementById('first');
   if(!access){
-    host.textContent='Please reconnect and reload your invitation.';
+    host.textContent='Please reconnect and reload your invitation';
     return;
   }
   const {cue,seenKey,request,essentials}=access;
@@ -23,7 +23,7 @@
   const copy = reply => reply ? JSON.parse(JSON.stringify(reply)) : null;
   const stays = {villa:'With us at La Conca',own:'Somewhere nearby',later:'Deciding later'};
   const modes = {flight:'Flying',drive:'Driving',train:'Train',later:'Deciding later'};
-  const choices = {none:'No dietary needs',vegetarian:'Vegetarian',vegan:'Vegan',other:'Allergy or another need'};
+  const choices = {none:'No food needs',vegetarian:'Vegetarian',vegan:'Vegan',other:'Allergy or another need'};
   const support = {no:'No, thanks',contact:'Please contact me'};
   let draft, base=null, merged=false, revision, state, frame, disposeReveal = () => {}, pending = false;
   const setView = pane => {
@@ -42,6 +42,9 @@
     button.addEventListener('click', () => { if (!pending) run(); });
     return button;
   }
+  // Our own messages are plain Errors with no code. Anything else is a fault a guest can do nothing about.
+  const said = error => error?.name==='Error' && !error.code && error.message ? error.message :
+    'Something went wrong. Please try again, or message Sophie or Joe';
   function fail(message) {
     const notice = $('.gp-error');
     if (notice) {
@@ -134,8 +137,8 @@
     hero.setAttribute('aria-label','La Conca in Tuscany');
     hero.append(el('div','gp-couple','Sophie & Joe'),el('p','gp-place','La Conca, 28–31 May 2027'));
     const page=el('section','gp-panel'), feed=el('div','gp-page'), progress=el('div','gp-progress');
-    const seq=essentials?(stage===5&&!count(draft)?['Login','RSVP','Review']:['Login','RSVP','Stay','Food','Review']):
-      ['Your login','Your reply','The details','Check & save'];
+    const seq=essentials?(stage===5&&!count(draft)?['Sign in','Reply','Check']:['Sign in','Reply','Stay','Food','Check']):
+      ['Sign in','Your reply','The details','Check & save'];
     const stepIndex=Math.min(stage,seq.length)-1;
     // The steps belong to the reply: none on the sign-in card.
     if(stage>1){
@@ -167,12 +170,12 @@
         },300);
         const stillWaiting=setTimeout(()=>{
           if(form.isConnected){
-            error.textContent='Still waiting for confirmation. Please check your connection and keep this page open.';
+            error.textContent='Still waiting for confirmation. Please check your connection and keep this page open';
             error.hidden=false;
           }
         },7000);
         try{await next(data);}
-        catch(e){if(form.isConnected)fail(e.message||'Please try again.');}
+        catch(e){if(form.isConnected)fail(said(e));}
         finally{
           clearTimeout(feedback);clearTimeout(stillWaiting);
           form.removeAttribute('aria-busy');
@@ -209,7 +212,7 @@
   function login(){
     access.preview?.reset();
     if(state?.reconnect){
-      const box=show(0,'Let’s reconnect','We couldn’t check your invitation. When you’re back online, try again.','Try again',boot);
+      const box=show(0,'Let’s reconnect','We couldn’t check your invitation. When you’re back online, try again','Try again',boot);
       box.append(el('p','gp-small','If you’re on work or public Wi-Fi, try mobile data'));
       box.closest('form').append(action('Sign out','gp-signout',signOut));
       return;
@@ -231,7 +234,7 @@
       state=latest;
       if(!state.profile)return afterLogin();
       begin(section);
-    }catch{if(invite===before)sj.home.toast('Please check your connection and try again.');}
+    }catch{if(invite===before)sj.home.toast('Please check your connection and try again');}
   }
   function begin(section){
     if(!sj.repliesOpen(now()))return afterLogin();
@@ -245,8 +248,8 @@
   }
   function reply(editing=false){
     const main=show(2,'Who’s coming?',people.length===1?
-      'We’d love to have you with us. Please reply by 28 February 2027.':
-      'Please reply for everyone on your invitation by 28 February 2027.','Continue',data=>{
+      'We’d love to have you with us. Please reply by 28 February 2027':
+      'Please reply for everyone on your invitation by 28 February 2027','Continue',data=>{
       draft.name=data.get('name');draft.coming=people.map((n,i)=>data.get('attend'+i)==='yes');
       draft.food=draft.food.map((s,i)=>draft.coming[i]?(s==='declined'?'':s):'declined');
       if(count(draft)) details(); else review();
@@ -256,7 +259,7 @@
       who.value=people[0];who.parentElement.hidden=true;
     }
     if(essentials && !state.profile){
-      main.closest('form').append(el('p','gp-small gp-summary','Once you’ve replied, you can explore the weekend, plan your journey and choose your songs.'));
+      main.closest('form').append(el('p','gp-small gp-summary','Once you’ve replied, you can explore the weekend, plan your journey and choose your songs'));
     }
     people.forEach((n,i)=>{
       const line=el('fieldset','gp-who');line.append(el('legend','',n));
@@ -284,7 +287,7 @@
         next:editing?()=>{draft=working;review(fromStay?'stay':null);}:()=>food(),
         back:fromStay?()=>afterLogin():editing?review:reply});
     }
-    const main=show(3,'A few details','Tell us what you know so far. We’ll be in touch about anything you need.','Check my reply',review,reply);
+    const main=show(3,'A few details','Tell us what you know so far. We’ll be in touch about anything you need','Check my reply',review,reply);
     const select=(id,label,options,obj,key)=>{
       const e=field(main,id,label,options,obj[key]);
       e.onchange=()=>{obj[key]=e.value;};
@@ -296,7 +299,7 @@
     for(const [i,n] of people.entries()) if(draft.coming[i])select('food'+i,'Food needs for '+n,choices,draft.food,i);
     select('access','Should we contact you about access?',support,draft,'access');
     select('travel','How are you getting to Italy?',modes,draft,'travel');
-    main.append(el('p','gp-small','This helps us plan. No travel or accommodation is booked here.'));
+    main.append(el('p','gp-small','This helps us plan. No travel or accommodation is booked here'));
   }
   function compareReply(result,section){
     const saved={signedIn:true,profile:result.profile,partial:result.partial,revision:result.revision};
@@ -304,17 +307,17 @@
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const separate=(section==='stay'||section==='food') && saved.profile && base &&
       same(saved.profile.coming,draft.coming) && same(saved.profile[section],base[section]);
-    const choice=section==='food'?'food changes':draft.stay==='villa'?'villa choice':'off-site stay';
-    const main=show(5,'Your household has a newer reply',separate?
-      'We’ve kept the reply below. You can review your '+choice+' with the latest answers before saving.':
-      'We haven’t changed it. Compare the saved reply with your answers on this device.',
+    const choice=section==='food'?'food changes':draft.stay==='villa'?'villa choice':'nearby stay';
+    const main=show(5,'Your invitation has a newer reply',separate?
+      'We’ve kept the reply below. You can review your '+choice+' with the latest answers before saving':
+      'We haven’t changed it. Compare the saved reply with your answers on this phone',
       'Keep saved reply',async()=>{state=saved;await afterLogin();});
     const comparison=el('div','gp-conflict');
     const changed=!separate && saved.profile?essentials.merge.differences(saved.profile,draft,people):null;
     const render=(heading,profile)=>{
       comparison.append(el('h3','',heading));
       if(!profile){
-        comparison.append(el('p','gp-small','This reply is incomplete. Please check the details with the other people on your invitation.'));
+        comparison.append(el('p','gp-small','This reply is incomplete. Please check the details with the other people on your invitation'));
         return;
       }
       const total='£'+(sj.SHARE_GBP*count(profile)).toLocaleString('en-GB');
@@ -328,7 +331,7 @@
       }));
       return;
     }
-    render('Your answers on this device',draft);
+    render('Your answers on this phone',draft);
     main.append(comparison,action('Add my changes','gp-revise gp-resume',()=>{
       combine(saved);merged=true;
       const step=essentials.unanswered(draft);
@@ -355,12 +358,12 @@
   function review(section){
     const attending=count(draft)>0;
     const direct=section==='food'||section==='stay';
-    const prompt=direct?'Check your '+(section==='stay'?'stay':'dietary answers')+'. We’ll keep the rest of your answers as shown below.':attending?'Check your plans before opening the weekend.':'We’ll miss you. You can still change your answer until 28 February.';
+    const prompt=direct?'Check your '+(section==='stay'?'stay':'food needs')+'. We’ll keep the rest of your answers as shown below':attending?'Check your plans before opening the weekend':'We’ll miss you. You can still change your answer until 28 February';
     const submit=direct||merged?'Save my changes':attending?'Save & open the weekend':'Send my regrets';
-    const main=show(essentials?5:4,'Your reply',merged?'We’ve added your changes to the saved reply. Please check everyone’s food needs.':prompt,
+    const main=show(essentials?5:4,'Your reply',merged?'We’ve added your changes to the saved reply. Please check everyone’s food needs':prompt,
       submit,async()=>{
       const owner=invite;
-      if(!sj.repliesOpen(now()))return fail('Replies closed on 28 February. These changes haven’t been sent. Please message Sophie or Joe directly.');
+      if(!sj.repliesOpen(now()))return fail('Replies closed on 28 February. These changes haven’t been sent. Please message Sophie or Joe directly');
       const result=await request('save',{profile:draft,revision});
       if(owner!==invite||!state?.signedIn)return;
       if(result.conflict)return compareReply(result,section);
@@ -374,7 +377,7 @@
       essentials.forms.receipt(main,{draft,people,foodLine:essentials.foodLine,el,action,reply,details,food,total});
       confirmLost(main);
       if(attending)main.append(el('p','gp-small gp-summary',essentials.stayNote(draft.stay)));
-      else if(state.profile && count(state.profile))main.append(el('p','gp-small','If nobody can come, we’ll also remove any songs you’ve requested.'));
+      else if(state.profile && count(state.profile))main.append(el('p','gp-small','If nobody can come, we’ll also remove any songs you’ve requested'));
       return;
     }
     const list=el('dl','gp-review');
@@ -386,7 +389,7 @@
     }
     main.append(list);
     if(attending && draft.stay==='villa')main.append(el('p','gp-small',sj.shareLine(sj.words.weekend.guide.cost,1)));
-    if(draft.food.includes('other'))main.append(el('p','gp-small','Please add the full details in Reply once your weekend opens.'));
+    if(draft.food.includes('other'))main.append(el('p','gp-small','Please add the full details in Reply once your weekend opens'));
   }
   // Signing in opens the film. It plays in full once, then the next card rises
   // over its last shot. Skip goes straight to that card.
@@ -409,13 +412,13 @@
     invite=access.invitation();
     people=invite.people;
     if(!state.profile && !sj.repliesOpen(now())) {
-      show(0,'Replies have closed','Please get in touch with Sophie or Joe if your plans have changed.');
+      show(0,'Replies have closed','Please get in touch with Sophie or Joe if your plans have changed');
       return;
     }
     if(!state.profile){revision=state.revision;merged=false;base=copy(state.partial);draft=copy(state.partial);return draft ? reply() : begin();}
     if(!count(state.profile)){
       const open=sj.repliesOpen(now());
-      show(0,'We’ll miss you',open?'Your reply has been saved. You can come back to this invitation if your plans change.':'Your reply has been saved. Please contact Sophie or Joe if your plans change.',open?'Change my reply':null,begin);
+      show(0,'We’ll miss you',open?'Your reply has been saved. You can come back to this invitation if your plans change':'Your reply has been saved. Please contact Sophie or Joe if your plans change',open?'Change my reply':null,begin);
       return;
     }
     const home=()=>openHome(options?.replied===true);
@@ -431,13 +434,13 @@
     if(!others.length)return home();
     const one=others.length===1?others[0]:'', inputs=[];
     const main=show(0,one?'Add '+one+'’s email':'Add their emails',
-      (one?one+' can open the same link and sign in with their own email. Add it here to keep their place.':'Everyone on your invitation can open the same link and sign in with their own email. Add an email here to keep that person’s place.'),
+      (one?one+' can open the same link and sign in with their own email. Add it here to keep their place':'Everyone on your invitation can open the same link and sign in with their own email. Add an email here to keep that person’s place'),
       one?'Add '+one:'Add them',async()=>{
         const filled=inputs.filter(input=>!input.disabled&&input.value.trim());
-        if(!filled.length&&!inputs.some(input=>input.disabled))throw new Error('Add an email, or choose Not now.');
+        if(!filled.length&&!inputs.some(input=>input.disabled))throw new Error('Add an email, or choose Not now');
         for(const input of filled){
           try{await request('share',{email:input.value});}
-          catch(error){throw new Error(/permission|network|offline/i.test(error.message)?'We couldn’t add that. Please check your connection and try again.':error.message);}
+          catch(error){throw new Error(/permission|network|offline/i.test(error.message)?'We couldn’t add that. Please check your connection and try again':said(error));}
           if(owner!==invite||!state?.signedIn)return;
           input.disabled=true;
         }
@@ -451,7 +454,7 @@
       input.autocapitalize='none';input.spellcheck=false;
       inputs.push(input);label.append(input);main.append(label);
     });
-    main.append(el('p','gp-small','You can also do this later, under Your invitation.'));
+    main.append(el('p','gp-small','You can also do this later, under Your invitation'));
   }
   let current=null;
   let connected=false;
@@ -501,29 +504,29 @@
       if(invite!==before||!state?.signedIn)return;
       state=latest;
     }catch{
-      sj.home.toast('Please check your connection and try again.');return;
+      sj.home.toast('Please check your connection and try again');return;
     }
     if(!state.profile || !count(state.profile))return afterLogin();
-    const main=show(0,'Access & preferences','Both answers are optional. If you need a hand with access, please let us know before booking.','Save preferences',async data=>{
+    const main=show(0,'Access & preferences','Both answers are optional. If you need a hand with access, please let us know before booking','Save preferences',async data=>{
       state=await request('preferences',{travel:data.get('travel'),access:data.get('access')});
       await afterLogin();
       sj.home.toast('Preferences saved');
     },afterLogin);
     field(main,'access','Would you like us to contact you about access?',support,state.profile.access,'Leave unanswered').required=false;
     field(main,'travel','How are you getting to Italy?',modes,state.profile.travel,'Leave unanswered').required=false;
-    main.append(el('p','gp-small','These answers help us plan. To share your route and dates, choose Confirm your travel on the home screen.'));
+    main.append(el('p','gp-small','These answers help us plan. To share your route and dates, choose Confirm your travel on the home screen'));
   }
   function addTools(){
     const inner=$('.fh-inner');
     if(!inner || $('.gp-tools',inner))return;
     const toolbar=el('div','gp-tools');
     const editable=sj.repliesOpen(now());
-    if(editable)toolbar.append(action(essentials?'Edit RSVP':'Your details','gp-edit',edit));
+    if(editable)toolbar.append(action(essentials?'Change my reply':'Your details','gp-edit',edit));
     if(essentials){
       essentials.guide({
         inner,el,action,profile:state.profile,ctx:current,
         edit:editable?edit:null,preferences:editable?preferences:null,
-        sharing:people.length>1?request:null
+        sharing:people.length>1?request:null,said
       });
       const passState=record=>JSON.stringify([record?.reply?.coming,record?.stay?.choice,sj.roomsOf(record)]);
       const journeyState=record=>JSON.stringify([record?.reply?.coming,record?.stay?.choice,invite.remoteTravelAt]);
@@ -533,7 +536,7 @@
         const route=journeyState(household);
         if(route!==journey && sj.cards.openKey()==='travel'){
           sj.cards.close();
-          sj.home.toast('Your plans have changed. Reopen Arrival to check the latest details.');
+          sj.home.toast('Your plans have changed. Reopen Arrival to check the latest details');
         }
         journey=route;
         const fresh=passState(household);
@@ -541,7 +544,7 @@
         issued=fresh;
         if($('.sj-visit[data-visit=pass]')){
           window.sjVisit.close(true);
-          sj.home.toast('Please reopen your travel pass and save a fresh copy.');
+          sj.home.toast('Please reopen your travel pass and save a fresh copy');
         }
         disposeReveal.refresh?.();
       };
@@ -558,7 +561,7 @@
   }
   function savedGuide(retry){
     draft=null;
-    show(0,'Your reply is saved','We couldn’t open the weekend guide. Check your connection and try again.','Open the guide',retry);
+    show(0,'Your reply is saved','We couldn’t open the weekend guide. Check your connection and try again','Open the guide',retry);
   }
   async function openHome(replied=false){
     const opening=invite;
@@ -585,8 +588,8 @@
       state=await request('state');
       return await afterLogin();
     }catch(e){
-      show(0,'One moment','We couldn’t open the invitation. Please try again.','Try again',boot);
-      fail(e.message);
+      show(0,'One moment','We couldn’t open the invitation. Please try again','Try again',boot);
+      fail(said(e));
     }
   }
   access.onRefresh?.(fresh=>{
@@ -598,7 +601,7 @@
       // Part way through a reply: say so now. Saving still compares the two.
       const main=$('.gp-progress')?.hasChildNodes() && !$('.gp-conflict') && $('.gp-fields');
       if(main && fresh.revision!==revision && !$('.gp-newer')){
-        const notice=el('p','gp-small gp-newer','Someone in your household has just updated this reply. You can compare the two before you save.');
+        const notice=el('p','gp-small gp-newer','Someone on your invitation has just updated this reply. You can compare the two before you save');
         notice.setAttribute('role','status');main.prepend(notice);
       }
       return;

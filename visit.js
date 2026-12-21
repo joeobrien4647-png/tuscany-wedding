@@ -6,8 +6,8 @@
   const date = new Intl.DateTimeFormat('en-GB', { ...italy, day: '2-digit', month: '2-digit', year: 'numeric' });
   const clock = new Intl.DateTimeFormat('en-GB', { ...italy, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const firstDay = Date.UTC(2027, 4, 28);
-  const delay = 'If you’re running late, message Sophie or Joe directly. Please use Italian time so we know when to expect you.';
-  const direction = 'Exact times and the entrance to La Conca are still to be confirmed. Please check with Sophie or Joe before you set off.';
+  const delay = 'If you’re running late, message Sophie or Joe directly. Please use Italian time so we know when to expect you';
+  const direction = 'Exact times and the entrance to La Conca are still to be confirmed. Please check with Sophie or Joe before you set off';
   const el = (tag, cls, text) => {
     const item = document.createElement(tag);
     item.className = 'visit-' + cls;
@@ -30,10 +30,10 @@
   function estate(body, words, resident) {
     const { guide, days } = words.weekend;
     const photos = [
-      ['hero-drone', 'An aerial view of La Conca', guide.place, 'Four days together in the Tuscan hills, from Friday 28 to Monday 31 May.'],
-      ['friday-pool', 'The pool at La Conca', days[0].name, arrivalFor(words, resident).when + '.'],
-      ['saturday-night', 'La Conca in the evening', days[1].name, 'Saturday’s wedding is outdoors in the afternoon. Bring shoes that work on grass and a layer for the evening.'],
-      ['sunday-pool', 'The pool and its surroundings', days[2].name, 'Keep Sunday free for the pool and a BBQ. Bring swimwear, shades and flip-flops.'],
+      ['hero-drone', 'An aerial view of La Conca', guide.place, 'Four days together in the Tuscan hills, from Friday 28 to Monday 31 May'],
+      ['friday-pool', 'The pool at La Conca', days[0].name, arrivalFor(words, resident).when],
+      ['saturday-night', 'La Conca in the evening', days[1].name, 'Saturday’s wedding is outdoors in the afternoon. Bring shoes that work on grass and a layer for the evening'],
+      ['sunday-pool', 'The pool and its surroundings', days[2].name, 'Keep Sunday free for the pool and a BBQ. Bring swimwear, shades and flip-flops'],
       ['valley', 'A view across the valley', 'The way to La Conca', direction]
     ];
     const figure = el('figure', 'figure'), frame = el('div', 'frame'), caption = el('figcaption', 'caption');
@@ -83,7 +83,7 @@
     const arrival = words.travel.arrival;
     return resident ? arrival : { ...arrival,
       when: 'Settle into your own accommodation on Friday afternoon. Join us at La Conca for pizza and drinks in the evening',
-      leave: 'We’ll say goodbye on Monday morning. Please arrange breakfast where you’re staying'
+      leave: 'We’ll say our goodbyes on Sunday. On Monday, please arrange your own breakfast and journey home'
     };
   }
 
@@ -107,7 +107,7 @@
       d.parts.forEach(part => list.append(el('dt', 'when', part.when), el('dd', 'what', part.what)));
       target.append(list);
       if (d.wear) target.append(el('p', 'label', 'What to wear'), el('p', 'copy', d.wear));
-      if (d.bring) target.append(el('p', 'copy', d.bring.join('. ') + '.'));
+      if (d.bring) target.append(el('p', 'copy', d.bring.join('. ')));
     }
     function update() {
       const ms = now();
@@ -122,14 +122,14 @@
       summary.replaceChildren();
       body.scrollTop = 0;
       if (index >= days.length) {
-        summary.append(el('h3', 'feature', 'Thank you for joining us'), el('p', 'copy', 'Our four days in Tuscany have come to an end.'));
+        summary.append(el('h3', 'feature', 'Thank you for joining us'), el('p', 'copy', 'Our four days in Tuscany have come to an end'));
         return;
       }
       const d = days[Math.max(0, index)];
       const label = index < 0 ? 'First up' : 'Today';
       summary.append(el('p', 'label', label + ': ' + d.date), el('h3', 'feature', d.name));
       itinerary(summary, d);
-      if (index < 3) summary.append(el('p', 'note', 'Please check with Sophie or Joe for exact times and where to meet.'));
+      if (index < 3) summary.append(el('p', 'note', 'Please check with Sophie or Joe for exact times and where to meet'));
       if (index >= 0 && days[index + 1]) {
         const next = days[index + 1];
         const tomorrow = el('details', 'tomorrow');
@@ -170,16 +170,16 @@
     const rows = [];
     if (names.length) rows.push(['Joining us', names.join(', ')]);
     if (resident) {
-      rows.push(['Staying at La Conca', 'Friday to Monday, three nights. Breakfast before you leave on Monday morning.',
-        ...(rooms.length ? rooms : ['Please check your room details with Sophie or Joe.'])]);
+      rows.push(['Staying at La Conca', 'Friday to Monday, three nights. Breakfast before you leave on Monday morning',
+        ...(rooms.length ? rooms : ['Please check your room details with Sophie or Joe'])]);
     } else {
-      rows.push([words.weekend.guide.nearby, words.weekend.guide.alternative + '.']);
+      rows.push([words.weekend.guide.nearby, words.weekend.guide.alternative]);
     }
-    rows.push(['Getting there', 'Please arrange your own journey to La Conca.', direction]);
+    rows.push(['Getting there', 'Please arrange your own journey to La Conca', direction]);
     daysFor(words, resident).forEach(day => {
       const lines = day.parts.map(part => part.when + ': ' + part.what);
       if (day.wear) lines.push(day.wear);
-      if (day.bring) lines.push(day.bring.join('. ') + '.');
+      if (day.bring) lines.push(day.bring.join('. '));
       rows.push([day.date + ': ' + day.name, ...lines]);
     });
     rows.push(['Need a hand?', delay]);
@@ -203,7 +203,7 @@
       a.href = URL.createObjectURL(new Blob([content], { type: mime + ';charset=utf-8' }));
       urls.push(a.href);
       a.addEventListener('click', () => {
-        status.textContent = 'Check your downloads and open the file before you travel. Save a fresh copy if your plans change.';
+        status.textContent = 'Check your downloads and open the file before you travel. Save a fresh copy if your plans change';
       });
       return a;
     }
@@ -234,8 +234,8 @@
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'">' +
         '<title>Sophie &amp; Joe in Tuscany</title><style>' + paperStyle + '</style></head><body>' + offline.innerHTML + '</body></html>';
       const text = [label, title, dates, '', ...rows.map(lines => lines.join('\n') + '\n')].join('\n');
-      privacy.textContent = rooms.length ? 'Your room is on this pass. Please keep it private.' :
-        'Save a copy before you go. You can open it without a signal.';
+      privacy.textContent = rooms.length ? 'Your room is on this pass. Please keep it private' :
+        'Save a copy before you go. You can open it without a signal';
       const formats = el('div', 'formats');
       const image = el('img', 'image');
       image.alt = 'A pocket copy of the stay and weekend details below';
@@ -248,8 +248,8 @@
         try {
           if (!picture) {
             const stay = resident ?
-              {title: 'Staying at La Conca', notes: rooms.length ? rooms : ['Check your room with Sophie or Joe.']} :
-              {title: sj.words.weekend.guide.nearby, notes: ['Settle in nearby before joining us for pizza and drinks.']};
+              {title: 'Staying at La Conca', notes: rooms.length ? rooms : ['Check your room with Sophie or Joe']} :
+              {title: sj.words.weekend.guide.nearby, notes: ['Settle in nearby before joining us for pizza and drinks']};
             const blob = await root.sjVisit.picture({
               place: title, dates: sj.words.home.launch.dates, stay, direction, days: daysFor(sj.words, resident)
             });
@@ -260,7 +260,7 @@
             image.src = picture;
             preview.hidden = false;
           }
-          status.textContent = 'Picture ready. You can also open it below, then press and hold to save it.';
+          status.textContent = 'Picture ready. You can also open it below, then press and hold to save it';
           const a = document.createElement('a');
           a.href = picture;
           a.download = 'Sophie and Joe - Tuscany travel pass.png';
@@ -268,14 +268,14 @@
           a.click();
           a.remove();
         } catch {
-          status.textContent = picture ? 'Open the picture below and press and hold to save.' :
-            'We couldn’t make the picture. You can still save the full pass as a web page or text.';
+          status.textContent = picture ? 'Open the picture below and press and hold to save' :
+            'We couldn’t make the picture. You can still save the full pass as a web page or text';
         } finally { snap.removeAttribute('aria-busy'); }
       });
       formats.append(el('span', 'full', 'Full pass'), link('download', 'Web page', 'html', 'text/html', html),
         link('text', 'Plain text', 'txt', 'text/plain', text));
       save.append(snap, formats);
-      status.textContent = 'Your picture shows the stay and four days. The full pass adds names and what to wear. Save a fresh copy if plans change.';
+      status.textContent = 'Your picture shows the stay and four days. The full pass adds names and what to wear. Save a fresh copy if plans change';
     }
     if (resident && options.household?.stay?.choice === 'villa' && !sj.plansData && sj.roomsOf(options.household).length) {
       loader = document.createElement('script');

@@ -18,7 +18,7 @@
     next: 'Next room',
     mine: 'Your room',
     credit: 'Photo: La Conca',
-    photoLink: 'See this room on La Conca\'s plan',
+    photoLink: 'See this room on La Conca’s plan',
     sleeps: n => 'Sleeps ' + n,
     joined: 'The single beds can be pushed together'
   };

@@ -31,7 +31,7 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
   const dialog=el('dialog','gp-record');
   dialog.setAttribute('aria-labelledby','gp-record-heading');
   const head=el('header','gp-record-head');
-  const heading=el('h2','','Your saved RSVP');
+  const heading=el('h2','','Your saved reply');
   heading.id='gp-record-heading';
   const dismiss=()=>{
     dialog.close();
@@ -43,7 +43,7 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
   const body=el('div','gp-record-body');
   body.tabIndex=0;
   body.setAttribute('role','region');
-  body.setAttribute('aria-label','Household answers');
+  body.setAttribute('aria-label','Your saved answers');
   const foot=el('footer','gp-record-foot');
   function paint(){
     const draft=read();
@@ -66,11 +66,11 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
     const restore=foot.contains(document.activeElement);
     foot.replaceChildren();
     if(enabled){
-      foot.append(el('p','','Changes welcome until 28 February.'),action('Edit RSVP','gp-amend',()=>{
+      foot.append(el('p','','Changes welcome until 28 February'),action('Change my reply','gp-amend',()=>{
         dismiss();
         edit();
       }));
-    }else foot.append(el('p','','If your plans change, please get in touch with Sophie or Joe.'));
+    }else foot.append(el('p','','If your plans change, please get in touch with Sophie or Joe'));
     if(restore)head.querySelector('button').focus({preventScroll:true});
   }
   updateControls();
@@ -91,7 +91,7 @@ function panorama(inner,el){
   const cover=el('div','gp-view');
   const count=inner.querySelector('.fh-count');
   const label=el('div','gp-view-text');
-  const thanks=el('p','gp-thanks','Thank you for being there with us.');
+  const thanks=el('p','gp-thanks','Thank you for being there with us');
   const where=el('p','gp-where');
   where.append(el('span','','La Conca, Tuscany'),' ',el('span','','28–31 May 2027'));
   label.append(el('p','gp-signature','Sophie & Joe'),where,count,thanks);
@@ -115,10 +115,10 @@ function todayTicket(feature,el,key,index,resident){
   const day=window.sjFirst.words.weekend.days[index];
   const title=key==='mon'&&!resident?'Goodbyes':day.name;
   const notes={
-    fri:resident?'Settle in this afternoon. Pizza and drinks this evening.':'Join us for pizza and drinks this evening.',
-    sat:'This afternoon, then dinner and dancing. Bring a layer for later.',
-    sun:'Swimwear, shades and flip-flops.',
-    mon:resident?'One last breakfast before the journey home.':'Safe travels home.'
+    fri:resident?'Settle in this afternoon. Pizza and drinks this evening':'Join us for pizza and drinks this evening',
+    sat:'This afternoon, then dinner and dancing. Bring a layer for later',
+    sun:'Swimwear, shades and flip-flops',
+    mon:resident?'One last breakfast before the journey home':'Safe travels home'
   };
   const copy=el('span','gp-day-copy');
   copy.append(el('span','gp-day-date','Today, '+day.date),el('span','gp-day-title',title),el('span','gp-day-note',notes[key]));
@@ -156,7 +156,7 @@ function travelRequest({el,action,ctx}){
 
 // Everyone invited can open the same link and sign in with their own email. Whoever is in can
 // also add an email for another person, which keeps that person's place for them.
-function shareAccess({el,action,sharing}){
+function shareAccess({el,action,sharing,said}){
   const box=el('details','gp-sharing'), list=el('ul','gp-sharers'), says=el('p','gp-share-says');
   const form=el('form','gp-share-form'), label=el('label','','Their email'), input=el('input'), add=el('button','gp-share-add','Add email');
   says.setAttribute('role','status');
@@ -181,20 +181,20 @@ function shareAccess({el,action,sharing}){
     if(busy)return;
     busy=true;add.disabled=true;says.textContent='';
     try{paint(await work());says.textContent=done||'';return true;}
-    catch(error){says.textContent=/permission|network|offline/i.test(error.message)?'We couldn’t change that. Please check your connection and try again.':error.message;}
+    catch(error){says.textContent=/permission|network|offline/i.test(error.message)?'We couldn’t change that. Please check your connection and try again':said(error);}
     finally{busy=false;add.disabled=false;}
   }
   form.addEventListener('submit',async event=>{
     event.preventDefault();event.stopPropagation();
-    if(await run(()=>sharing('share',{email:input.value}),'Added. They can now open your invitation link and sign in with it.'))input.value='';
+    if(await run(()=>sharing('share',{email:input.value}),'Added. They can now open your invitation link and sign in with it'))input.value='';
   });
   box.addEventListener('toggle',()=>{if(box.open)run(()=>sharing('sharers'));});
   box.append(el('summary','','Add another email'),
-    el('p','gp-share-lead','Everyone on your invitation can sign in on their own phone. They open the same link you were sent and use their own email. Adding an email here keeps a place for that person.'),list,form,says);
+    el('p','gp-share-lead','Everyone on your invitation can sign in on their own phone. They open the same link you were sent and use their own email. Adding an email here keeps a place for that person'),list,form,says);
   return box;
 }
 
-export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,stayNote,sharing}){
+export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,stayNote,sharing,said}){
   const find=selector=>inner.querySelector(selector);
   const grid=find('.fh-ready-list');
   if(!grid)return;
@@ -264,7 +264,7 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
   function showRecord(from){
     record=savedReply({ctx,el,action,from,edit,read:()=>profile,foodLine,stayNote});
   }
-  const view=action('View saved RSVP','gp-read-reply',()=>showRecord(view));
+  const view=action('View saved reply','gp-read-reply',()=>showRecord(view));
   view.setAttribute('aria-haspopup','dialog');
   view.prepend(ink('reply'));
   stay.dataset.account='stay';
@@ -285,7 +285,7 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
   try{still=localStorage.getItem('sj-still-rings')==='true';}catch{}
   setStill(still);
   foot.append(calendar,pause);
-  if(sharing)foot.append(shareAccess({el,action,sharing}));
+  if(sharing)foot.append(shareAccess({el,action,sharing,said}));
   account.append(toggle,foot);
   account.addEventListener('toggle',()=>{
     if(account.open)account.scrollIntoView({block:'nearest'});
@@ -327,8 +327,8 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
     if(!fresh || !account.isConnected)return;
     profile=fresh;
     const count=profile.coming.filter(Boolean).length;
-    const stay=profile.stay==='villa'?'staying at La Conca':'staying off site';
-    status.replaceChildren(ink('tick'),'RSVP saved, '+count+' coming, '+stay);
+    const stay=profile.stay==='villa'?'staying at La Conca':'staying nearby';
+    status.replaceChildren(ink('tick'),'Reply saved, '+count+' coming, '+stay);
     status.dataset.stay=profile.stay;
     if(record?.dialog.open)record.paint();
   };

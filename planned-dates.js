@@ -66,9 +66,9 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
-        note.textContent = 'Open the .ics file to add the planned dates. Check back here for changes.';
+        note.textContent = 'Open the downloaded file to add the dates to your calendar. Dates may change, so check back here';
       } catch {
-        note.textContent = 'Couldn’t save the calendar. You can still see all the dates here.';
+        note.textContent = 'Couldn’t save the calendar. You can still see all the dates here';
       }
     };
   };

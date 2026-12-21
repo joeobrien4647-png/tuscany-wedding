@@ -103,7 +103,7 @@ function play(url,{gated=false}={}){
   function fallback(failed=false){
     if(!alive||shown)return;
     const message=host().querySelector('#opening-status');
-    if(message)message.textContent=failed?'The film isn’t available right now.':'The film is taking a little longer.';
+    if(message)message.textContent=failed?'The film isn’t available right now':'The film is taking a little longer';
     stage.classList.add('is-slow');
     direct.focus({preventScroll:true});
   }

@@ -38,7 +38,7 @@
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
-    const villa = root.sjCalendar.villaCost(now(), !!resident);
+    const villa = root.sjCalendar.villaCost(now(), !!resident) + '.';
     const assigned = resident && !!roomReady?.();
     const away = guide.alternative + '.';
     const deadline = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' })
@@ -48,7 +48,7 @@
     const filmDate=calendar.dates.film;
     const filmPlanned = Number.isFinite(filmDate) && now() < filmDate;
     const ask = 'Please message Sophie or Joe directly, the way you normally would.';
-    const edit = site.repliesOpen(now()) ? ['onEdit', 'Edit my RSVP'] : null;
+    const edit = site.repliesOpen(now()) ? ['onEdit', 'Change my reply'] : null;
     const canPlan = now() < calendar.dates.today;
     const during = calendar.today(now());
     const over = now() >= calendar.end;
@@ -56,9 +56,9 @@
     const menu = now() < calendar.dates.menu ?
       'We’re aiming to share the food and drinks on '+plan('menu')+'.' :
       'We’ll share the menu here as soon as it’s confirmed.';
-    const journeyAction = canPlan ? ['onConfirm', journey?.button || 'Open my travel plan'] : ['onTravel','See arrival details'];
-    const journeyTip = journey?.state==='changing' ? 'We’ve got your earlier plan. The changes on this device are still a draft.' :
-      journey?.sent ? journey.help : journey?.state==='draft' ? 'Your plan is on this device. We’ll get it once you share it.' :
+    const journeyAction = canPlan ? ['onConfirm', journey?.button || 'Open my travel plan'] : ['onTravel','See travel details'];
+    const journeyTip = journey?.state==='changing' ? 'We’ve got your earlier plan. The changes on this phone are still a draft.' :
+      journey?.sent ? journey.help + '.' : journey?.state==='draft' ? 'Your plan is on this phone. We’ll get it once you share it.' :
       'Once you know your route and dates, tap Confirm your travel. Check the ticket and choose Share my travel plan. Knowing how everyone will get here gives us peace of mind.';
     const packing = days.slice(0, 3).map(({ date, wear, bring }) => [
       date, wear + '.' + (bring?.length ? ' Bring ' + bring.join(' and ').toLowerCase() + '.' : '')
@@ -81,7 +81,7 @@
       },
       {
         id: 'wear', topic: 'weekend', title: 'What should I wear each day?',
-        body: [], packing, action: ['onWear', 'Open the packing guide'],
+        body: [], packing, action: ['onWear', 'See what to wear'],
         keywords: 'dress code dresscode clothes outfits themes attire shoes weather grass heels tie sunshine pack bring pool party Friday Saturday Sunday'
       },
       {
@@ -107,7 +107,7 @@
       },
       {
         id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
-        body: site.songsOpen(now())?['Each household can suggest one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
+        body: site.songsOpen(now())?['Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
           'Choose Songs to make your picks. You can change them until the end of 1 May, UK time.',
           'We’ll put the playlists together, so we can’t promise every request will be played.']:
           ['Requests closed on 1 May. Open Songs to see any requests you sent and save a picture of your list.'],
@@ -115,7 +115,7 @@
       },
       {
         id: 'pass', topic: 'travel', title: 'Can I save my travel details offline?',
-        body:[canPlan?'From 21 May you can save your household’s travel pass from Arrival or the calendar. Download it before you set off and save it again if your plans change.':
+        body:[canPlan?'From 21 May you can save your travel pass from Arrival or from What’s to come. Download it before you set off and save it again if your plans change.':
           'Open your travel pass to save a picture, a web page or a text copy on this phone.'],
         action:now()>=calendar.dates.pass?['onPass','Open travel pass']:['onReveals','Find the travel pass','pass'],
         keywords:'offline phone pass directions download internet signal wifi'
@@ -147,17 +147,17 @@
         id: 'later', topic:'travel', title:'What if I haven’t booked yet?',
         body:['Come back once you know how and when you’re getting here. You can still explore the rest of the weekend.',
           'Please arrange your own journey. Sharing a plan here doesn’t book anything.'],
-        action:['onTravel','See arrival details'],keywords:'wait later not booked yet transport dates route unknown tickets'
+        action:['onTravel','See travel details'],keywords:'wait later not booked yet transport dates route unknown tickets'
       }] : []),
       ...(canPlan && multiple ? [{
         id:'separate',topic:'travel',title:'Can we travel separately?',
-        body:journey?.state==='separate'?[journey.help]:['Yes. Share the first plan, then choose “Someone travelling separately?” on that ticket. Pick who’s taking a different route and share their plan too.',
-          'Use the device you shared the first ticket from. Everyone else stays on that first plan.'],
+        body:journey?.state==='separate'?[journey.help + '.']:['Yes. Share the first plan, then choose “Someone travelling separately?” on that ticket. Pick who’s taking a different route and share their plan too.',
+          'Use the phone you shared the first ticket from. Everyone else stays on that first plan.'],
         action:journeyAction,keywords:'two flights airports separately separate arrival different days partner another ticket'
       }] : []),
       {
         id:'rooms',topic:'stay',title:resident?(assigned?'Where is our room?':'When will we know our room?'):'Can we join everyone at the villa?',
-        body:resident ? [calendar.roomNote(now(),assigned),'Choose Your invitation, then Your stay to check the details.'] :
+        body:resident ? [calendar.roomNote(now(),assigned) + '.','Choose Your invitation, then Your stay to check the details.'] :
         ['Yes, please join us for pizza, the wedding and the BBQ. We’re covering food and drinks at all three. Please arrange your own accommodation, breakfasts, other lunches and travel back each evening.'],
         action:assigned?['onRoom','See your room']:resident?['onStay','View your stay']:['onWeekend','See all four days'],keywords:'villa room find who allocation beds assigned stay onsite offsite hotel nearby'
       },
@@ -186,15 +186,15 @@
       {
         id: 'menu', topic: 'weekend', title: 'What will we be eating?',
         body: ['Pizza and drinks on Friday evening, the wedding meal on Saturday and a BBQ by the pool on Sunday.',menu,
-          edit?'Please add any allergies to your RSVP now, even if you’re waiting for the menu.':
-            'Please message us directly if anyone’s dietary needs have changed.'],
+          edit?'Please add any allergies to your reply now, even if you’re waiting for the menu.':
+            'Please message us directly if anyone’s food needs have changed.'],
         action:['onReveals','Find the menu date','menu'], keywords:'menu food drinks meals wine out vegetarian vegan barbecue bbq pizza catering'
       },
       {
         id: 'food', topic: 'reply', title: 'How do I tell you about an allergy?',
-        body: [edit ? 'Add allergies and dietary needs to the reply for each person coming. If someone has none, please say so for them too.' :
-          'If anyone’s dietary needs have changed, please message us directly so we can check the details with you.'],
-        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved dietary answers'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
+        body: [edit ? 'Add allergies and food needs to the reply for each person coming. If someone has none, please say so for them too.' :
+          'If anyone’s food needs have changed, please message us directly so we can check the details with you.'],
+        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved food needs'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
       },
       {
         id: 'plus-one', topic: 'reply', title: 'Can I bring someone else?',
@@ -203,8 +203,8 @@
       },
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
-        body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          'Any login looks after everyone named on your invitation. For a login of their own, anyone else named on it opens the same invitation link and uses their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+        body: ['There’s no password to remember. Open your personal invitation and use the email you signed in with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
+          'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
@@ -214,13 +214,13 @@
       },
       {
         id: 'saved', topic: 'reply', title: 'Where can I check what we’ve sent?',
-        body: ['Open Your invitation and choose View saved RSVP. You can check attendance, food and where you’re staying without changing anything.',
-          edit ? 'To make a change, choose Edit RSVP and save your answers on the last page.' : 'If something has changed, please message us directly.'],
-        action:['onSaved','View saved RSVP'],keywords:'confirmation receipt confirmed submitted saved answers food allergy change update edit rsvp'
+        body: ['Open Your invitation and choose View saved reply. You can check attendance, food and where you’re staying without changing anything.',
+          edit ? 'To make a change, choose Change my reply and save your answers on the last page.' : 'If something has changed, please message us directly.'],
+        action:['onSaved','View saved reply'],keywords:'confirmation receipt confirmed submitted saved answers food allergy change update edit rsvp'
       },
       {
         id: 'contact', topic: 'reply', title: during?'What if I’m running late?':'How do I get in touch?',
-        body: during?[root.sjVisit.delay]:over?[ask]:[ask,root.sjVisit.delay],
+        body: during?[root.sjVisit.delay + '.']:over?[ask]:[ask,root.sjVisit.delay + '.'],
         keywords: 'contact phone email help ask questions flight delay delayed missed train cancelled late running im tell let know'
       }
     ];
@@ -277,7 +277,7 @@
     choices.setAttribute('role','group');
     choices.setAttribute('aria-label','Browse by topic');
     const quick = ['cost','confirm','saved','dates'];
-    const names = {weekend:'Weekend',stay:'Stay',travel:'Travel',reply:'RSVP'};
+    const names = {weekend:'Weekend',stay:'Stay',travel:'Travel',reply:'Reply'};
     let selected = 'quick';
     function select(value) {
       selected=value;
@@ -308,10 +308,10 @@
     }
     const reset = make('button', 'reset', 'Show all questions');
     const noMatch = make('div', 'empty');
-    noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic.'), reset);
+    noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic'), reset);
     const footer = make('div', 'footer');
     if (typeof options.onAsk === 'function') footer.append(...question());
-    else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly.'));
+    else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly'));
     content.append(noMatch, footer);
     dialog.append(header, filters, count, content);
 

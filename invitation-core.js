@@ -1683,20 +1683,20 @@
   const weddingMs=dates.today+86400000;
   const afterPayment=Date.UTC(2027,2,31,23); // Midnight in the UK, after 31 March.
   function paymentDue(now){
-    return sj.shareLine(now<afterPayment?'Please send your share by {due}.':'The payment date was {due}.',1);
+    return sj.shareLine(now<afterPayment?'Please send your share by {due}':'The payment date was {due}',1);
   }
   // The bank details themselves are only ever read from the database, by a household with a saved villa stay.
   function paymentNote(now,resident=true){
-    return paymentDue(now)+(resident?' Our bank details are with your saved stay.':
-      ' If you choose the villa, our bank details show with your saved stay.');
+    return paymentDue(now)+(resident?'. Our bank details are with your saved stay':
+      '. If you choose the villa, our bank details show with your saved stay');
   }
   function villaCost(now,resident){
     return sj.shareLine('{share} per person covers all three nights, food and drinks.',1)+' '+paymentNote(now,resident);
   }
   function roomNote(now,ready){
-    if(ready)return 'Your room details are ready to view.';
-    return now<dates.room?'We’re aiming to share confirmed rooms on '+label('room')+'.':
-      'We’ll show your room here once it’s confirmed.';
+    if(ready)return 'Your room details are ready to view';
+    return now<dates.room?'We’re aiming to share confirmed rooms on '+label('room'):
+      'We’ll show your room here once it’s confirmed';
   }
   const localDay=ms=>Math.floor((ms-dates.today)/86400000);
   const format=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'Europe/London'});
@@ -1704,16 +1704,16 @@
     format.format(dates[key]-(key==='closing'?1:0));
   const today=ms=>ms>=dates.today && ms<end;
   const rows=resident=>[
-    ['estate','The estate','Come and look around La Conca, from the hills to the pool.'],
-    ['songs','Tuscany soundtrack','Pick one song for pizza night, one for the dance floor and one for the pool.'],
-    resident?['room','Your room','We’ll show your room here once it’s confirmed.']:
-      ['room','Getting there','Plan your journey to La Conca. We’ll confirm the entrance before you set off.'],
-    ['menu','Food & drinks','We’ll share the menu once it’s confirmed. Please tell us about any allergies in your RSVP.'],
-    ['film','Weekend trailer','A little taste of our four days together. Popcorn optional.'],
-    ['closing','Last song requests','Add or change your picks by the end of 1 May, UK time.'],
-    ['pass','Travel pass','Save your arrival details on your phone to use without a signal.'],
-    ['today','Today at La Conca','See what’s happening each day, in local Italian time.'],
-    ['photos','The photos','We’ll share the album here when the photographs are ready.']
+    ['estate','The estate','Come and look around La Conca, from the hills to the pool'],
+    ['songs','Tuscany soundtrack','Pick one song for pizza night, one for the dance floor and one for the pool'],
+    resident?['room','Your room','We’ll show your room here once it’s confirmed']:
+      ['room','Getting there','Plan your journey to La Conca. We’ll confirm the entrance before you set off'],
+    ['menu','Food & drinks','We’ll share the menu once it’s confirmed. Please tell us about any allergies in your reply'],
+    ['film','Weekend trailer','A little taste of our four days together. Popcorn optional'],
+    ['closing','Last song requests','Add or change your picks by the end of 1 May, UK time'],
+    ['pass','Travel pass','Save your arrival details on your phone to use without a signal'],
+    ['today','Today at La Conca','See what’s happening each day, in local Italian time'],
+    ['photos','The photos','We’ll share the album here when the photographs are ready']
   ];
   const highlights=['estate','songs','room','menu','film','pass'];
   function action(key,now,resident,roomReady){
@@ -1735,8 +1735,8 @@
   function status(key,now){
     if(key==='photos')return label(key);
     if(key==='closing')return sj.songsOpen(now)?'Deadline '+label(key):'Requests closed';
-    if(key==='today')return today(now)?'Today in Tuscany':now>=end?'Weekend complete':label(key);
-    if(key==='songs')return !sj.songsOpen(now)?'Requests closed':now<dates.songs?'Open now, featured 1 March':'Open until 1 May';
+    if(key==='today')return today(now)?'Today in Tuscany':now>=end?'Thank you for joining us':label(key);
+    if(key==='songs')return !sj.songsOpen(now)?'Requests closed':now<dates.songs?'Open now':'Open until 1 May';
     if(dates[key]>now)return 'Planned for '+label(key);
     return ({film:'Premiere to follow',menu:'Menu to follow',room:'Details to follow'})[key]||label(key);
   }
@@ -1773,7 +1773,7 @@
     photos:'M12 14h8l5-7h14l5 7h9a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V19a5 5 0 0 1 6-5ZM19 29a13 13 0 1 0 26 0 13 13 0 0 0-26 0M24 29q0-8 8-8M48 20h4M10 9h6'
   };
   function arrange(list,{time,resident,next,expanded,answered}){
-    const names=['Coming next',answered?'Open now':'After your RSVP','Still to come','Earlier dates'];
+    const names=['Coming next',answered?'Open now':'After your reply','Still to come','Earlier dates'];
     const focus=next || (today(time)?'today':'photos');
     if(focus==='today' && today(time))names[0]='At La Conca';
     if(focus==='songs'||focus==='closing')names[0]=focus==='songs'?'In the spotlight':'Last call';
@@ -1782,7 +1782,7 @@
     for(const row of Array.from(list.children)){
       const key=row.dataset.reveal;
       if(key==='menu'&&!sj.repliesOpen(time)){
-        row.querySelector('.srj-copy').textContent='We’ll share the menu once it’s confirmed. Please message us directly about changes to allergies or dietary needs.';
+        row.querySelector('.srj-copy').textContent='We’ll share the menu once it’s confirmed. Please message us directly about changes to allergies or food needs';
       }
       const open=row.querySelector('.srj-open,.srj-room');
       const done=(key==='closing' && time>=dates.closing)||(key==='today' && time>=end);
@@ -1792,9 +1792,9 @@
       row.dataset.section=['next','open','later','earlier'][group];
       const stamp=row.querySelector('.srj-stamp');
       const body=row.querySelector('.srj-body');
-      if(!answered && key==='songs' && sj.songsOpen(time))body.querySelector('.srj-kicker').textContent='Choose after your RSVP';
+      if(!answered && key==='songs' && sj.songsOpen(time))body.querySelector('.srj-kicker').textContent='Choose after your reply';
       if(open && group===1 && key==='songs' && sj.songsOpen(time)){
-        body.querySelector('.srj-copy').textContent='One song for each of the three days.';
+        body.querySelector('.srj-copy').textContent='One song for each of the three days';
       }
       const line=etched[key==='room'&&!resident?'arrival':key];
       if(line){
@@ -1954,13 +1954,13 @@
     const ready = () => options.resident && at('room') !== null && now() >= at('room') &&
       typeof options.openRoom === 'function' && options.roomReady?.() === true;
     const rows = plan ? plan.rows(options.resident) : [
-      ['estate', 'The estate', 'A first look at the villas, the courtyard and the view from the pool.'],
+      ['estate', 'The estate', 'A first look at the villas, the courtyard and the view from the pool'],
       options.resident
-        ? ['room', 'Your room', 'We’ll show you where you’re staying once your room is confirmed.']
-        : ['room', 'Getting there', 'Please arrange your journey to La Conca. We’ll confirm the meeting point before you travel.'],
-      ['film', 'Weekend trailer', 'A sneak peek at our four days in Tuscany. Popcorn optional.'],
-      ['menu', 'Menu & tables', 'What’s for dinner and who you’ll be sitting next to.'],
-      ['photos', 'The photos', 'We’ll share the album here when the photographs are ready.']
+        ? ['room', 'Your room', 'We’ll show you where you’re staying once your room is confirmed']
+        : ['room', 'Getting there', 'Please arrange your journey to La Conca. We’ll confirm the meeting point before you travel'],
+      ['film', 'Weekend trailer', 'A sneak peek at our four days in Tuscany. Popcorn optional'],
+      ['menu', 'Menu & tables', 'What’s for dinner and who you’ll be sitting next to'],
+      ['photos', 'The photos', 'We’ll share the album here when the photographs are ready']
     ].sort(([a], [b]) => (at(a) ?? Infinity) - (at(b) ?? Infinity));
     const teaser = node('button', 'teaser');
     teaser.setAttribute('aria-haspopup', 'dialog');
@@ -2156,7 +2156,7 @@
       list = node('ol', 'list');
       list.tabIndex = 0;
       list.setAttribute('aria-label', 'Planned reveals');
-      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time.');
+      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time');
       modal.append(head, intro, list);
       first.append(modal);
       teaser.setAttribute('aria-expanded', 'true');

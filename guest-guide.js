@@ -5384,9 +5384,9 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
-        note.textContent = 'Open the .ics file to add the planned dates. Check back here for changes.';
+        note.textContent = 'Open the downloaded file to add the dates to your calendar. Dates may change, so check back here';
       } catch {
-        note.textContent = 'Couldn’t save the calendar. You can still see all the dates here.';
+        note.textContent = 'Couldn’t save the calendar. You can still see all the dates here';
       }
     };
   };
@@ -5536,12 +5536,12 @@
   'use strict';
   const first=root.sjFirst, api=first.songsCard, lib=first.songs, {days,manual}=root.sjPicks;
   const messages={
-    changed:'That choice changed on another device. Check the latest picks before trying again.',
-    repeat:'You’ve already picked that song. Choose a different track for this day.',
-    invalid:'Enter both a song title and an artist.',
-    full:'Give your earlier songs a day or remove one before adding another.',
-    closed:'Song requests closed on 1 May.',
-    failed:'We couldn’t save your choice. Check your connection and try again.'
+    changed:'That choice changed on another phone. Check the latest picks before trying again',
+    repeat:'You’ve already picked that song. Choose a different track for this day',
+    invalid:'Enter both a song title and an artist',
+    full:'Give your earlier songs a day or remove one before adding another',
+    closed:'Song requests closed on 1 May',
+    failed:'We couldn’t save your choice. Check your connection and try again'
   };
   function build(card){
     const {ctx,el,button}=card, token=ctx.invite.token;
@@ -5639,8 +5639,8 @@
         if(!removed && !intent.expected)active=days.find(d=>!picked(d.id))||selected;
         overview=complete();
         render();moveFocus=true;
-        tell(removed?'Song removed.':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen.');
-        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs.');
+        tell(removed?'Song removed':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen');
+        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs');
         if(removed && previous && canEdit()){
           const undo=button('mix-text mix-undo','Undo',()=>save({day:previous.day,song:previous}));
           undo.setAttribute('aria-label','Undo removing '+previous.title);
@@ -5721,14 +5721,14 @@
           if(!picture)throw new Error();
           pictureURL=URL.createObjectURL(picture);
           image.src=pictureURL;backup.hidden=false;
-          help.textContent='Picture ready. On a phone, you can also open the picture below and press and hold to save it.';
+          help.textContent='Picture ready. On a phone, you can also open the picture below and press and hold to save it';
           const link=el('a');
           if('download' in link){
             link.href=pictureURL;
             link.download='Sophie and Joe - Tuscany soundtrack.png';
             backup.append(link);link.click();link.remove();
           }else backup.open=true;
-        }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now.';}
+        }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now';}
         finally{download.disabled=false;download.removeAttribute('aria-busy');}
       });
       panel.append(setlist,download,help,backup);
@@ -5777,7 +5777,7 @@
           if(id!==sequence || !card.live())return;
           results.replaceChildren();
           const matches=lib.uniqueSongs(found).filter(s=>!hidden[s.id]);
-          if(!matches.length)results.textContent=found?'No matches. You can type the details below.':'Search is unavailable. Enter the song below.';
+          if(!matches.length)results.textContent=found?'No matches. You can type the details below':'Search is unavailable. Enter the song below';
           for(const track of matches){
             known[track.id]=track;results.append(songLine(track,choice(track)));
           }
@@ -5817,8 +5817,8 @@
       closed=!open;
       if(closed || !complete())overview=closed;
       intro.textContent=closed?messages.closed:overview?
-        'We’ve got all three requests. You can change them until the end of 1 May, UK time.':
-        'One song per day for your household. Choose by the end of 1 May, UK time.';
+        'We’ve got all three requests. You can change them until the end of 1 May, UK time':
+        'One song a day per invitation. Choose by the end of 1 May, UK time';
       tabs.hidden=overview;
       tabs.replaceChildren();panel.replaceChildren();earlier.replaceChildren();
       if(overview){
@@ -5844,7 +5844,7 @@
       if(old||tracks().length<3)editor(day,old);
       if(unassigned.length){
         earlier.append(el('h3','mix-sub','Earlier requests'));
-        earlier.append(el('p','mix-note','Choose an empty day above, then give an earlier song its place.'));
+        earlier.append(el('p','mix-note','Choose an empty day above, then give an earlier song its place'));
         unassigned.forEach(s=>{
           const actions=el('div','mix-assign');
           if(!old)actions.append(button('sg-btn mix-link-day','Use for '+day.name,()=>save({day:day.id,assign:s.id})));
@@ -5868,8 +5868,8 @@
   const date = new Intl.DateTimeFormat('en-GB', { ...italy, day: '2-digit', month: '2-digit', year: 'numeric' });
   const clock = new Intl.DateTimeFormat('en-GB', { ...italy, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const firstDay = Date.UTC(2027, 4, 28);
-  const delay = 'If you’re running late, message Sophie or Joe directly. Please use Italian time so we know when to expect you.';
-  const direction = 'Exact times and the entrance to La Conca are still to be confirmed. Please check with Sophie or Joe before you set off.';
+  const delay = 'If you’re running late, message Sophie or Joe directly. Please use Italian time so we know when to expect you';
+  const direction = 'Exact times and the entrance to La Conca are still to be confirmed. Please check with Sophie or Joe before you set off';
   const el = (tag, cls, text) => {
     const item = document.createElement(tag);
     item.className = 'visit-' + cls;
@@ -5892,10 +5892,10 @@
   function estate(body, words, resident) {
     const { guide, days } = words.weekend;
     const photos = [
-      ['hero-drone', 'An aerial view of La Conca', guide.place, 'Four days together in the Tuscan hills, from Friday 28 to Monday 31 May.'],
-      ['friday-pool', 'The pool at La Conca', days[0].name, arrivalFor(words, resident).when + '.'],
-      ['saturday-night', 'La Conca in the evening', days[1].name, 'Saturday’s wedding is outdoors in the afternoon. Bring shoes that work on grass and a layer for the evening.'],
-      ['sunday-pool', 'The pool and its surroundings', days[2].name, 'Keep Sunday free for the pool and a BBQ. Bring swimwear, shades and flip-flops.'],
+      ['hero-drone', 'An aerial view of La Conca', guide.place, 'Four days together in the Tuscan hills, from Friday 28 to Monday 31 May'],
+      ['friday-pool', 'The pool at La Conca', days[0].name, arrivalFor(words, resident).when],
+      ['saturday-night', 'La Conca in the evening', days[1].name, 'Saturday’s wedding is outdoors in the afternoon. Bring shoes that work on grass and a layer for the evening'],
+      ['sunday-pool', 'The pool and its surroundings', days[2].name, 'Keep Sunday free for the pool and a BBQ. Bring swimwear, shades and flip-flops'],
       ['valley', 'A view across the valley', 'The way to La Conca', direction]
     ];
     const figure = el('figure', 'figure'), frame = el('div', 'frame'), caption = el('figcaption', 'caption');
@@ -5945,7 +5945,7 @@
     const arrival = words.travel.arrival;
     return resident ? arrival : { ...arrival,
       when: 'Settle into your own accommodation on Friday afternoon. Join us at La Conca for pizza and drinks in the evening',
-      leave: 'We’ll say goodbye on Monday morning. Please arrange breakfast where you’re staying'
+      leave: 'We’ll say our goodbyes on Sunday. On Monday, please arrange your own breakfast and journey home'
     };
   }
 
@@ -5969,7 +5969,7 @@
       d.parts.forEach(part => list.append(el('dt', 'when', part.when), el('dd', 'what', part.what)));
       target.append(list);
       if (d.wear) target.append(el('p', 'label', 'What to wear'), el('p', 'copy', d.wear));
-      if (d.bring) target.append(el('p', 'copy', d.bring.join('. ') + '.'));
+      if (d.bring) target.append(el('p', 'copy', d.bring.join('. ')));
     }
     function update() {
       const ms = now();
@@ -5984,14 +5984,14 @@
       summary.replaceChildren();
       body.scrollTop = 0;
       if (index >= days.length) {
-        summary.append(el('h3', 'feature', 'Thank you for joining us'), el('p', 'copy', 'Our four days in Tuscany have come to an end.'));
+        summary.append(el('h3', 'feature', 'Thank you for joining us'), el('p', 'copy', 'Our four days in Tuscany have come to an end'));
         return;
       }
       const d = days[Math.max(0, index)];
       const label = index < 0 ? 'First up' : 'Today';
       summary.append(el('p', 'label', label + ': ' + d.date), el('h3', 'feature', d.name));
       itinerary(summary, d);
-      if (index < 3) summary.append(el('p', 'note', 'Please check with Sophie or Joe for exact times and where to meet.'));
+      if (index < 3) summary.append(el('p', 'note', 'Please check with Sophie or Joe for exact times and where to meet'));
       if (index >= 0 && days[index + 1]) {
         const next = days[index + 1];
         const tomorrow = el('details', 'tomorrow');
@@ -6032,16 +6032,16 @@
     const rows = [];
     if (names.length) rows.push(['Joining us', names.join(', ')]);
     if (resident) {
-      rows.push(['Staying at La Conca', 'Friday to Monday, three nights. Breakfast before you leave on Monday morning.',
-        ...(rooms.length ? rooms : ['Please check your room details with Sophie or Joe.'])]);
+      rows.push(['Staying at La Conca', 'Friday to Monday, three nights. Breakfast before you leave on Monday morning',
+        ...(rooms.length ? rooms : ['Please check your room details with Sophie or Joe'])]);
     } else {
-      rows.push([words.weekend.guide.nearby, words.weekend.guide.alternative + '.']);
+      rows.push([words.weekend.guide.nearby, words.weekend.guide.alternative]);
     }
-    rows.push(['Getting there', 'Please arrange your own journey to La Conca.', direction]);
+    rows.push(['Getting there', 'Please arrange your own journey to La Conca', direction]);
     daysFor(words, resident).forEach(day => {
       const lines = day.parts.map(part => part.when + ': ' + part.what);
       if (day.wear) lines.push(day.wear);
-      if (day.bring) lines.push(day.bring.join('. ') + '.');
+      if (day.bring) lines.push(day.bring.join('. '));
       rows.push([day.date + ': ' + day.name, ...lines]);
     });
     rows.push(['Need a hand?', delay]);
@@ -6065,7 +6065,7 @@
       a.href = URL.createObjectURL(new Blob([content], { type: mime + ';charset=utf-8' }));
       urls.push(a.href);
       a.addEventListener('click', () => {
-        status.textContent = 'Check your downloads and open the file before you travel. Save a fresh copy if your plans change.';
+        status.textContent = 'Check your downloads and open the file before you travel. Save a fresh copy if your plans change';
       });
       return a;
     }
@@ -6096,8 +6096,8 @@
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'">' +
         '<title>Sophie &amp; Joe in Tuscany</title><style>' + paperStyle + '</style></head><body>' + offline.innerHTML + '</body></html>';
       const text = [label, title, dates, '', ...rows.map(lines => lines.join('\n') + '\n')].join('\n');
-      privacy.textContent = rooms.length ? 'Your room is on this pass. Please keep it private.' :
-        'Save a copy before you go. You can open it without a signal.';
+      privacy.textContent = rooms.length ? 'Your room is on this pass. Please keep it private' :
+        'Save a copy before you go. You can open it without a signal';
       const formats = el('div', 'formats');
       const image = el('img', 'image');
       image.alt = 'A pocket copy of the stay and weekend details below';
@@ -6110,8 +6110,8 @@
         try {
           if (!picture) {
             const stay = resident ?
-              {title: 'Staying at La Conca', notes: rooms.length ? rooms : ['Check your room with Sophie or Joe.']} :
-              {title: sj.words.weekend.guide.nearby, notes: ['Settle in nearby before joining us for pizza and drinks.']};
+              {title: 'Staying at La Conca', notes: rooms.length ? rooms : ['Check your room with Sophie or Joe']} :
+              {title: sj.words.weekend.guide.nearby, notes: ['Settle in nearby before joining us for pizza and drinks']};
             const blob = await root.sjVisit.picture({
               place: title, dates: sj.words.home.launch.dates, stay, direction, days: daysFor(sj.words, resident)
             });
@@ -6122,7 +6122,7 @@
             image.src = picture;
             preview.hidden = false;
           }
-          status.textContent = 'Picture ready. You can also open it below, then press and hold to save it.';
+          status.textContent = 'Picture ready. You can also open it below, then press and hold to save it';
           const a = document.createElement('a');
           a.href = picture;
           a.download = 'Sophie and Joe - Tuscany travel pass.png';
@@ -6130,14 +6130,14 @@
           a.click();
           a.remove();
         } catch {
-          status.textContent = picture ? 'Open the picture below and press and hold to save.' :
-            'We couldn’t make the picture. You can still save the full pass as a web page or text.';
+          status.textContent = picture ? 'Open the picture below and press and hold to save' :
+            'We couldn’t make the picture. You can still save the full pass as a web page or text';
         } finally { snap.removeAttribute('aria-busy'); }
       });
       formats.append(el('span', 'full', 'Full pass'), link('download', 'Web page', 'html', 'text/html', html),
         link('text', 'Plain text', 'txt', 'text/plain', text));
       save.append(snap, formats);
-      status.textContent = 'Your picture shows the stay and four days. The full pass adds names and what to wear. Save a fresh copy if plans change.';
+      status.textContent = 'Your picture shows the stay and four days. The full pass adds names and what to wear. Save a fresh copy if plans change';
     }
     if (resident && options.household?.stay?.choice === 'villa' && !sj.plansData && sj.roomsOf(options.household).length) {
       loader = document.createElement('script');
@@ -6518,7 +6518,7 @@
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
-    const villa = root.sjCalendar.villaCost(now(), !!resident);
+    const villa = root.sjCalendar.villaCost(now(), !!resident) + '.';
     const assigned = resident && !!roomReady?.();
     const away = guide.alternative + '.';
     const deadline = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' })
@@ -6528,7 +6528,7 @@
     const filmDate=calendar.dates.film;
     const filmPlanned = Number.isFinite(filmDate) && now() < filmDate;
     const ask = 'Please message Sophie or Joe directly, the way you normally would.';
-    const edit = site.repliesOpen(now()) ? ['onEdit', 'Edit my RSVP'] : null;
+    const edit = site.repliesOpen(now()) ? ['onEdit', 'Change my reply'] : null;
     const canPlan = now() < calendar.dates.today;
     const during = calendar.today(now());
     const over = now() >= calendar.end;
@@ -6536,9 +6536,9 @@
     const menu = now() < calendar.dates.menu ?
       'We’re aiming to share the food and drinks on '+plan('menu')+'.' :
       'We’ll share the menu here as soon as it’s confirmed.';
-    const journeyAction = canPlan ? ['onConfirm', journey?.button || 'Open my travel plan'] : ['onTravel','See arrival details'];
-    const journeyTip = journey?.state==='changing' ? 'We’ve got your earlier plan. The changes on this device are still a draft.' :
-      journey?.sent ? journey.help : journey?.state==='draft' ? 'Your plan is on this device. We’ll get it once you share it.' :
+    const journeyAction = canPlan ? ['onConfirm', journey?.button || 'Open my travel plan'] : ['onTravel','See travel details'];
+    const journeyTip = journey?.state==='changing' ? 'We’ve got your earlier plan. The changes on this phone are still a draft.' :
+      journey?.sent ? journey.help + '.' : journey?.state==='draft' ? 'Your plan is on this phone. We’ll get it once you share it.' :
       'Once you know your route and dates, tap Confirm your travel. Check the ticket and choose Share my travel plan. Knowing how everyone will get here gives us peace of mind.';
     const packing = days.slice(0, 3).map(({ date, wear, bring }) => [
       date, wear + '.' + (bring?.length ? ' Bring ' + bring.join(' and ').toLowerCase() + '.' : '')
@@ -6561,7 +6561,7 @@
       },
       {
         id: 'wear', topic: 'weekend', title: 'What should I wear each day?',
-        body: [], packing, action: ['onWear', 'Open the packing guide'],
+        body: [], packing, action: ['onWear', 'See what to wear'],
         keywords: 'dress code dresscode clothes outfits themes attire shoes weather grass heels tie sunshine pack bring pool party Friday Saturday Sunday'
       },
       {
@@ -6587,7 +6587,7 @@
       },
       {
         id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
-        body: site.songsOpen(now())?['Each household can suggest one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
+        body: site.songsOpen(now())?['Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
           'Choose Songs to make your picks. You can change them until the end of 1 May, UK time.',
           'We’ll put the playlists together, so we can’t promise every request will be played.']:
           ['Requests closed on 1 May. Open Songs to see any requests you sent and save a picture of your list.'],
@@ -6595,7 +6595,7 @@
       },
       {
         id: 'pass', topic: 'travel', title: 'Can I save my travel details offline?',
-        body:[canPlan?'From 21 May you can save your household’s travel pass from Arrival or the calendar. Download it before you set off and save it again if your plans change.':
+        body:[canPlan?'From 21 May you can save your travel pass from Arrival or from What’s to come. Download it before you set off and save it again if your plans change.':
           'Open your travel pass to save a picture, a web page or a text copy on this phone.'],
         action:now()>=calendar.dates.pass?['onPass','Open travel pass']:['onReveals','Find the travel pass','pass'],
         keywords:'offline phone pass directions download internet signal wifi'
@@ -6627,17 +6627,17 @@
         id: 'later', topic:'travel', title:'What if I haven’t booked yet?',
         body:['Come back once you know how and when you’re getting here. You can still explore the rest of the weekend.',
           'Please arrange your own journey. Sharing a plan here doesn’t book anything.'],
-        action:['onTravel','See arrival details'],keywords:'wait later not booked yet transport dates route unknown tickets'
+        action:['onTravel','See travel details'],keywords:'wait later not booked yet transport dates route unknown tickets'
       }] : []),
       ...(canPlan && multiple ? [{
         id:'separate',topic:'travel',title:'Can we travel separately?',
-        body:journey?.state==='separate'?[journey.help]:['Yes. Share the first plan, then choose “Someone travelling separately?” on that ticket. Pick who’s taking a different route and share their plan too.',
-          'Use the device you shared the first ticket from. Everyone else stays on that first plan.'],
+        body:journey?.state==='separate'?[journey.help + '.']:['Yes. Share the first plan, then choose “Someone travelling separately?” on that ticket. Pick who’s taking a different route and share their plan too.',
+          'Use the phone you shared the first ticket from. Everyone else stays on that first plan.'],
         action:journeyAction,keywords:'two flights airports separately separate arrival different days partner another ticket'
       }] : []),
       {
         id:'rooms',topic:'stay',title:resident?(assigned?'Where is our room?':'When will we know our room?'):'Can we join everyone at the villa?',
-        body:resident ? [calendar.roomNote(now(),assigned),'Choose Your invitation, then Your stay to check the details.'] :
+        body:resident ? [calendar.roomNote(now(),assigned) + '.','Choose Your invitation, then Your stay to check the details.'] :
         ['Yes, please join us for pizza, the wedding and the BBQ. We’re covering food and drinks at all three. Please arrange your own accommodation, breakfasts, other lunches and travel back each evening.'],
         action:assigned?['onRoom','See your room']:resident?['onStay','View your stay']:['onWeekend','See all four days'],keywords:'villa room find who allocation beds assigned stay onsite offsite hotel nearby'
       },
@@ -6666,15 +6666,15 @@
       {
         id: 'menu', topic: 'weekend', title: 'What will we be eating?',
         body: ['Pizza and drinks on Friday evening, the wedding meal on Saturday and a BBQ by the pool on Sunday.',menu,
-          edit?'Please add any allergies to your RSVP now, even if you’re waiting for the menu.':
-            'Please message us directly if anyone’s dietary needs have changed.'],
+          edit?'Please add any allergies to your reply now, even if you’re waiting for the menu.':
+            'Please message us directly if anyone’s food needs have changed.'],
         action:['onReveals','Find the menu date','menu'], keywords:'menu food drinks meals wine out vegetarian vegan barbecue bbq pizza catering'
       },
       {
         id: 'food', topic: 'reply', title: 'How do I tell you about an allergy?',
-        body: [edit ? 'Add allergies and dietary needs to the reply for each person coming. If someone has none, please say so for them too.' :
-          'If anyone’s dietary needs have changed, please message us directly so we can check the details with you.'],
-        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved dietary answers'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
+        body: [edit ? 'Add allergies and food needs to the reply for each person coming. If someone has none, please say so for them too.' :
+          'If anyone’s food needs have changed, please message us directly so we can check the details with you.'],
+        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved food needs'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
       },
       {
         id: 'plus-one', topic: 'reply', title: 'Can I bring someone else?',
@@ -6683,8 +6683,8 @@
       },
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
-        body: ['There’s no password to remember. Open your personal invitation and use the email you registered with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          'Any login looks after everyone named on your invitation. For a login of their own, anyone else named on it opens the same invitation link and uses their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+        body: ['There’s no password to remember. Open your personal invitation and use the email you signed in with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
+          'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
@@ -6694,13 +6694,13 @@
       },
       {
         id: 'saved', topic: 'reply', title: 'Where can I check what we’ve sent?',
-        body: ['Open Your invitation and choose View saved RSVP. You can check attendance, food and where you’re staying without changing anything.',
-          edit ? 'To make a change, choose Edit RSVP and save your answers on the last page.' : 'If something has changed, please message us directly.'],
-        action:['onSaved','View saved RSVP'],keywords:'confirmation receipt confirmed submitted saved answers food allergy change update edit rsvp'
+        body: ['Open Your invitation and choose View saved reply. You can check attendance, food and where you’re staying without changing anything.',
+          edit ? 'To make a change, choose Change my reply and save your answers on the last page.' : 'If something has changed, please message us directly.'],
+        action:['onSaved','View saved reply'],keywords:'confirmation receipt confirmed submitted saved answers food allergy change update edit rsvp'
       },
       {
         id: 'contact', topic: 'reply', title: during?'What if I’m running late?':'How do I get in touch?',
-        body: during?[root.sjVisit.delay]:over?[ask]:[ask,root.sjVisit.delay],
+        body: during?[root.sjVisit.delay + '.']:over?[ask]:[ask,root.sjVisit.delay + '.'],
         keywords: 'contact phone email help ask questions flight delay delayed missed train cancelled late running im tell let know'
       }
     ];
@@ -6757,7 +6757,7 @@
     choices.setAttribute('role','group');
     choices.setAttribute('aria-label','Browse by topic');
     const quick = ['cost','confirm','saved','dates'];
-    const names = {weekend:'Weekend',stay:'Stay',travel:'Travel',reply:'RSVP'};
+    const names = {weekend:'Weekend',stay:'Stay',travel:'Travel',reply:'Reply'};
     let selected = 'quick';
     function select(value) {
       selected=value;
@@ -6788,10 +6788,10 @@
     }
     const reset = make('button', 'reset', 'Show all questions');
     const noMatch = make('div', 'empty');
-    noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic.'), reset);
+    noMatch.append(make('p', 'none', 'We couldn’t find that one. Try a shorter search or choose another topic'), reset);
     const footer = make('div', 'footer');
     if (typeof options.onAsk === 'function') footer.append(...question());
-    else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly.'));
+    else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly'));
     content.append(noMatch, footer);
     dialog.append(header, filters, count, content);
 
@@ -7174,7 +7174,7 @@
     const itineraryWords = nearby ? { ...w, weekend: { ...w.weekend, days: root.sjVisit.daysFor(w, false) } } : w;
     const view = api.weekendView(itineraryWords), days = view.days, looks = api.guideDays(itineraryWords);
     const guide = w.weekend.guide, arrival = root.sjVisit.arrivalFor(w, !nearby);
-    const breakfast = nearby ? 'Please arrange your own breakfast where you’re staying.' : guide.breakfast;
+    const breakfast = nearby ? 'Please arrange your own breakfast where you’re staying' : guide.breakfast;
     if (nearby) {
       // Monday already covers breakfast in the saved plan. Do not add the villa note.
       looks.find(look => look.key === 'mon').extras = [];
@@ -7491,7 +7491,7 @@
         agenda.append(summary);
         if (lead(days[i])) agenda.append(el('p', 'wk-outline', lead(days[i])));
         for (const { when, what } of steps(days[i])) {
-          agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(' – ')));
+          agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(': ')));
         }
         row.append(agenda);
         panel.append(row);
@@ -7602,7 +7602,7 @@
     const frame=body.closest('.fc-card');
     frame.classList.add('stay-card');
     const resident=ctx.household.stay?.choice==='villa';
-    card.heading(resident?'Staying at La Conca':'Staying elsewhere','Your saved stay');
+    card.heading(resident?'Staying at La Conca':'Staying nearby','Your saved stay');
     const heading=frame.querySelector('#fc-h');
     body.tabIndex=0;
     body.setAttribute('role','region');
@@ -7658,7 +7658,7 @@
     });
     const tour=button('stay-tour','Tour the rooms',showRooms);
     room.append(el('h3','','Your room'),roomNote,assigned,tour);
-    const plan=button('stay-arrival','See arrival details',()=>{
+    const plan=button('stay-arrival','See travel details',()=>{
       const travel=card.host.querySelector('[data-link=travel]');
       card.close({quiet:true});
       travel?.click();
@@ -7671,7 +7671,7 @@
       card.close();
       ctx.editStay();
     });
-    const closed=el('p','stay-closed','For a change of plans, please message Sophie or Joe.');
+    const closed=el('p','stay-closed','For a change of plans, please message Sophie or Joe');
     body.append(panel,note,amend,closed);
 
     function refresh(){
@@ -7684,13 +7684,13 @@
       if(resident){
         const amount='£'+(count*first.SHARE_GBP).toLocaleString('en-GB');
         price.textContent=amount+(count===1?' for the weekend':' in total');
-        includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast.';
+        includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
         payment.textContent=calendar.paymentDue(now);
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
       }else{
         price.textContent='Nothing to pay us';
-        includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening.';
+        includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening';
       }
       amend.hidden=!canEdit;
       closed.hidden=canEdit;
@@ -7713,11 +7713,11 @@
   const words=sj.words.travel;
   Object.assign(words.done,{
     title:'Does this look right?',stamp:'Review travel plan',review:'Share with Sophie & Joe?',
-    warning:'This sends us your route and dates. It may replace a plan saved on another phone. Nothing is booked.',
-    confirm:'Share my travel plan',saving:'Sharing your plan…',failed:'We couldn’t confirm that. Check your connection and try again.'
+    warning:'This sends us your route and dates. It may replace a plan saved on another phone. Nothing is booked',
+    confirm:'Share my travel plan',saving:'Sharing your plan…',failed:'We couldn’t confirm that. Check your connection and try again'
   });
   Object.assign(words.stamped,{
-    title:'Travel shared',hint:'Thank you! We’ve got your plan. You can change it here if you need to.',
+    title:'Travel shared',hint:'Thank you! We’ve got your plan. You can change it here if you need to',
     change:'Change my travel plan'
   });
   words.stampMark='Shared';
@@ -7726,39 +7726,39 @@
     const local=!!tickets[0];
     if(ctx.invite.separateElsewhere)return {
       state:'separate',sent:true,remote:true,
-      title:'Travel shared',button:'See arrival details',
-      note:'We’ve got your separate journeys. Check arrival details here.',
-      help:'We’ve got more than one journey for your invitation. To change a ticket, use the original phone or message Sophie or Joe.'
+      title:'Travel shared',button:'See travel details',
+      note:'We’ve got your separate journeys. Check arrival details here',
+      help:'We’ve got more than one journey for your invitation. To change a ticket, use the original phone or message Sophie or Joe'
     };
     if(!local && draft && ctx.invite.travelReceived)return {
       state:'changing',remote:true,
       title:'Finish your changes',button:'Continue my changes',
-      note:'We’ve got your earlier plan. Your changes haven’t been sent.',
-      help:'We’ve still got the plan you sent before. Your changes are only on this device until you share them.'
+      note:'We’ve got your earlier plan. Your changes haven’t been sent',
+      help:'We’ve still got the plan you sent before. Your changes are only on this phone until you share them'
     };
     if(ctx.invite.newerJourney)return {
       state:'updated',sent:true,remote:true,
       title:'Travel updated',button:'Share a change',
-      note:'We’ve got a newer plan from another device.',
-      help:'Someone on your invitation has sent a newer plan. Their ticket stays on their device. Only send another if something has changed.'
+      note:'We’ve got a newer plan from another phone',
+      help:'Someone on your invitation has sent a newer plan. Their ticket stays on their phone. Only send another if something has changed'
     };
     if(local || ctx.invite.travelReceived)return {
       state:local?'shared':'received',sent:true,remote:!local,
       title:'Travel shared',button:local?'View or change this ticket':'Update our travel plan',
-      note:local?'We’ve got your plan. View your ticket.':
-        'We’ve got the plan sent from your other device.',
-      help:local?'This is the ticket saved on this device. If your plans change, please share the new details with us.':
-        'We’ve got a plan for your invitation. Your ticket stays on the device you sent it from. You only need to share again if your plans change.'
+      note:local?'We’ve got your plan. View your ticket':
+        'We’ve got the plan sent from your other phone',
+      help:local?'This is the ticket saved on this phone. If your plans change, please share the new details with us':
+        'We’ve got a plan for your invitation. Your ticket stays on the phone you sent it from. You only need to share again if your plans change'
     };
     if(draft)return {
       state:'draft',title:'Finish your travel plan',button:'Finish your travel plan',
-      note:'Saved on this device. Review your plan and share it with us.',
-      help:'Your draft is on this device. Choose Share my travel plan at the end so that we get your route and dates.'
+      note:'Saved on this phone. Review your plan and share it with us',
+      help:'Your draft is on this phone. Choose Share my travel plan at the end so that we get your route and dates'
     };
     return {
       state:'new',title:'Confirm your travel',button:'Confirm your travel',
-      note:'Please send us your route and dates. It’ll give us peace of mind.',
-      help:'Once you know your route and dates, please share them with us. We’d love to know how everyone’s getting to La Conca.'
+      note:'Please send us your route and dates. It’ll give us peace of mind',
+      help:'Once you know your route and dates, please share them with us. We’d love to know how everyone’s getting to La Conca'
     };
   }
   const ways=[
@@ -7821,7 +7821,7 @@
       });
       tray.opts.append(menu);
       if(!picked.length){
-        tray.opts.append(el('p','tc-note','Choose one airport, or compare a few. You can also tap the map.'));
+        tray.opts.append(el('p','tc-note','Choose one airport, or compare a few. You can also tap the map'));
         return;
       }
       const selected=el('div','tc-origin-chips');
@@ -7838,18 +7838,18 @@
   function partyCopy(ctx,names,index,main){
     const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
     if(!list)return {
-      saved:'Nobody currently coming is on this ticket. Please check your RSVP.',
-      title:'Remove this ticket?',remove:'This separate journey will be removed from the plans we’ve received.',
+      saved:'Nobody currently coming is on this ticket. Please check your reply',
+      title:'Remove this ticket?',remove:'This separate journey will be removed from the plans we’ve received',
       confirm:'Remove separate journey'
     };
     const label=list.length<=24?list:names.length===1?names[0]:names[0]+' + '+(names.length-1);
     const who=list.length<=30?list:names.length===1?list:names.length+' guests';
     const otherPhone=!main && ctx.invite.travelReceived;
-    const effect=index?'Everyone else keeps their plan.':otherPhone?'This replaces the route and dates from another phone.':
-      main?'This updates the main journey.':'We’ll get your route and dates.';
+    const effect=index?'Everyone else keeps their plan':otherPhone?'This replaces the route and dates from another phone':
+      main?'This updates the main journey':'We’ll get your route and dates';
     return {
-      label,review:'For '+who+'. '+effect+' Nothing is booked.',
-      saved:'We’ve got this travel plan for '+list+'.'+(calendar.today(ctx.now())?' '+window.sjVisit.delay:''),
+      label,review:'For '+who+'. '+effect+'. Nothing is booked',
+      saved:'We’ve got this travel plan for '+list+(calendar.today(ctx.now())?'. '+window.sjVisit.delay:''),
       title:'Use the main journey?',
       remove:index && main?'Remove this separate ticket and include '+list+' on the main journey? '+sj.ticketLine(main):'',
       confirm:'Use the main journey'
@@ -7879,9 +7879,9 @@
     const from=host.querySelector('.fh-travel');
     const arrival=window.sjVisit.arrivalFor(w,resident), place=w.weekend.guide.place;
     const friday=arrival.when, monday=arrival.leave;
-    const approach='Wait for our directions to the right entrance before making the last turn. A postcode alone may take you to the wrong place.';
+    const approach='Wait for our directions to the right entrance before making the last turn. A postcode alone may take you to the wrong place';
     const advice=arrival.travel+'. '+approach;
-    const details=[place+', Tuscany',w.minute.dates,arrival.in+': '+friday+'.',arrival.out+': '+monday+'.',advice,arrival.access+'.',window.sjVisit.delay];
+    const details=[place+', Tuscany',w.minute.dates,arrival.in+': '+friday,arrival.out+': '+monday,advice,arrival.access,window.sjVisit.delay];
     frame.classList.add('arrival-card');
     body.classList.add('tc-intro');
     card.heading(w.travel.title);
@@ -7897,7 +7897,7 @@
     const list=el('dl','arrival-dates');
     for(const [title,text] of [[arrival.in,friday],[arrival.out,monday]]){
       const group=el('div');
-      group.append(el('dt','',title),el('dd','',text+'.'));
+      group.append(el('dt','',title),el('dd','',text));
       list.append(group);
     }
     const showPass=()=>{
@@ -7917,8 +7917,8 @@
       share.hidden=untilArrival<=0;
       if(wasPlanning && share.hidden)(pass.hidden?view:pass).focus();
       prompt.hidden=time>=calendar.end;
-      prompt.textContent=left>0?'From 21 May you can save a travel pass to use offline.':
-        untilArrival>0?'Save a copy of your pass on your phone before you set off.':window.sjVisit.delay;
+      prompt.textContent=left>0?'From 21 May you can save a travel pass to use offline':
+        untilArrival>0?'Save a copy of your pass on your phone before you set off':window.sjVisit.delay;
       const next=left>0?left:untilArrival>0?untilArrival:calendar.end-time;
       if(next>0)timer=setTimeout(schedule,Math.min(next+80,2000000000));
     }
@@ -7937,14 +7937,14 @@
         await navigator.clipboard.writeText(text);
         if(!card.live())return;
         manual.hidden=true;
-        report.textContent='Arrival details copied.';
+        report.textContent='Arrival details copied';
       }catch{
         if(!card.live())return;
         manual.hidden=false;
         manual.value=text;
         manual.focus();
         manual.select();
-        report.textContent='Select and copy the details below.';
+        report.textContent='Select and copy the details below';
       }
     });
     const report=el('p','arrival-status');
@@ -7957,14 +7957,14 @@
     share.append(el('p','arrival-why',journey.help));
     if(journey.state!=='separate')share.append(plan);
     if(journey.state==='changing'){
-      const keep=button('arrival-keep','Keep the plan we sent',()=>{
-        const explain=el('p','arrival-why','Discard the changes on this device? The plan you sent us will stay as it is.');
+      const keep=button('arrival-keep','Keep the plan I sent',()=>{
+        const explain=el('p','arrival-why','Discard the changes on this phone? The plan you sent us will stay as it is');
         const discard=button('arrival-copy','Discard unsent changes',()=>{
           const store=sj.store.travelCopy;
           const {draft,tickets}=store.read(ctx.invite.token);
           if(draft && !tickets[0])store.write(ctx.invite.token,{draft:null,tickets});
           if(store.read(ctx.invite.token).draft){
-            explain.textContent='Couldn’t clear this draft. The plan you sent us is safe.';
+            explain.textContent='Couldn’t clear this draft. The plan you sent us is safe';
             return;
           }
           sj.cards.open('travel',ctx,{root:host,from,data:'arrival'});
@@ -7980,9 +7980,9 @@
       share.append(keep);
     }
     buttons.append(copy);
-    content.append(share,list,pass,prompt,buttons,report,manual,el('p','tc-disclaimer',arrival.note+'.'),
-      el('h3','',arrival.heading),el('p','',advice),el('p','',arrival.access+'.'));
-    if(!resident)content.append(el('p','','Please plan how you’ll get back to your accommodation each evening.'));
+    content.append(share,list,pass,prompt,buttons,report,manual,el('p','tc-disclaimer',arrival.note),
+      el('h3','',arrival.heading),el('p','',advice),el('p','',arrival.access));
+    if(!resident)content.append(el('p','','Please plan how you’ll get back to your accommodation each evening'));
     view.append(header,content);
     body.append(view);
   }

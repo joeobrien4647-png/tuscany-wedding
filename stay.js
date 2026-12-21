@@ -8,7 +8,7 @@
     const frame=body.closest('.fc-card');
     frame.classList.add('stay-card');
     const resident=ctx.household.stay?.choice==='villa';
-    card.heading(resident?'Staying at La Conca':'Staying elsewhere','Your saved stay');
+    card.heading(resident?'Staying at La Conca':'Staying nearby','Your saved stay');
     const heading=frame.querySelector('#fc-h');
     body.tabIndex=0;
     body.setAttribute('role','region');
@@ -64,7 +64,7 @@
     });
     const tour=button('stay-tour','Tour the rooms',showRooms);
     room.append(el('h3','','Your room'),roomNote,assigned,tour);
-    const plan=button('stay-arrival','See arrival details',()=>{
+    const plan=button('stay-arrival','See travel details',()=>{
       const travel=card.host.querySelector('[data-link=travel]');
       card.close({quiet:true});
       travel?.click();
@@ -77,7 +77,7 @@
       card.close();
       ctx.editStay();
     });
-    const closed=el('p','stay-closed','For a change of plans, please message Sophie or Joe.');
+    const closed=el('p','stay-closed','For a change of plans, please message Sophie or Joe');
     body.append(panel,note,amend,closed);
 
     function refresh(){
@@ -90,13 +90,13 @@
       if(resident){
         const amount='£'+(count*first.SHARE_GBP).toLocaleString('en-GB');
         price.textContent=amount+(count===1?' for the weekend':' in total');
-        includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast.';
+        includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
         payment.textContent=calendar.paymentDue(now);
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
       }else{
         price.textContent='Nothing to pay us';
-        includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening.';
+        includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening';
       }
       amend.hidden=!canEdit;
       closed.hidden=canEdit;

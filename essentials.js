@@ -66,7 +66,7 @@ function foodField(main,person,i,draft,el){
   const extra=el('div','gp-more');
   const picks=el('div','gp-picks');
   const labels=sj.words.food.picks;
-  extra.append(el('p','gp-small','Tick all that apply or write a note for us.'),picks);
+  extra.append(el('p','gp-small','Tick all that apply or write a note for us'),picks);
   const boxes=[];
   for (const key of sj.food.PICKS.filter(k=>k!=='none')){
     const option=el('label','gp-pick');
@@ -96,8 +96,8 @@ function foodField(main,person,i,draft,el){
     const length=open?answer.note.length:0;
     meter.textContent=length>limit ? (length-limit)+' over the limit' : length+' / '+limit+' characters';
     meter.toggleAttribute('data-over',length>limit);
-    note.setCustomValidity(length>limit?'Please shorten this note to '+limit+' characters. You can message Sophie or Joe with more details.':
-      open && !answered(answer)?'Choose a dietary requirement or tell us what you need.':'');
+    note.setCustomValidity(length>limit?'Please shorten this note to '+limit+' characters. You can message Sophie or Joe with more details':
+      open && !answered(answer)?'Tick what applies or tell us what you need':'');
     draft.food[i]=answer;
   }
   group.append(extra);
@@ -108,7 +108,7 @@ function foodField(main,person,i,draft,el){
 
 export function stayNote(stay,time=Date.now()){
   const guide=sj.words.weekend.guide;
-  return stay==='own'?guide.alternative+'.':window.sjCalendar.villaCost(time);
+  return stay==='own'?guide.alternative:window.sjCalendar.villaCost(time);
 }
 function villaMark(el){
   const mark=el('span','gp-villa-mark');
@@ -127,9 +127,9 @@ function details({show,el,draft,next,back,editing,fromStay}){
   // Staying at the villas is the answer unless a guest says otherwise: the other
   // answer is the last, quiet thing on the page.
   if(!validStay(draft.stay))draft.stay='villa';
-  const titles={villa:'You’re staying with us',own:'Staying elsewhere'};
+  const titles={villa:'You’re staying with us',own:'Staying nearby'};
   const main=show(3,titles[draft.stay],
-    'We’d love you to stay with us at the villas, from the first pizza to the last breakfast.',
+    'We’d love you to stay with us at La Conca, from the first pizza to the last breakfast',
     fromStay?'Review my changes':editing?'Apply changes':'Continue to food',next,back,editing?'Cancel':'Back');
   const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading');
   const group=el('fieldset','gp-stay');
@@ -139,12 +139,12 @@ function details({show,el,draft,next,back,editing,fromStay}){
   const amount=solo?price:price+', '+total+' for '+(attending===2?'both of you':attending+' of you');
   const stay=forms.choice(el,'stay',[
     ['villa','Your stay at La Conca',amount],
-    ['own',solo?'I’ll stay elsewhere':'We’ll stay elsewhere']
+    ['own',solo?'I’ll stay nearby':'We’ll stay nearby']
   ],draft.stay);
   const [villaOption,ownOption]=stay.wrap.children;
   const villa=villaOption.querySelector('.gp-option-copy');
   villa.prepend(villaMark(el));
-  villa.append(el('span','gp-includes','All three nights, food and drinks included.'),
+  villa.append(el('span','gp-includes','All three nights, food and drinks included'),
     el('span','gp-return','Tap to stay with us instead'));
   group.append(stay.wrap);
   const elsewhere=el('div','gp-elsewhere');
@@ -155,26 +155,26 @@ function details({show,el,draft,next,back,editing,fromStay}){
     draft.stay=form.querySelector('[name=stay]:checked').value;
     heading.textContent=titles[draft.stay];
     cost.textContent=draft.stay==='own'?'Nothing to pay us. '+stayNote('own'):
-      sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied.',1);
+      sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied',1);
   }
   form.addEventListener('change',update);
   main.append(group,cost);
-  if(!solo)main.append(el('p','gp-small gp-split','Staying in different places? Please message Sophie or Joe.'));
+  if(!solo)main.append(el('p','gp-small gp-split','Staying in different places? Please message Sophie or Joe'));
   form.append(elsewhere);
   update();
 }
 
 function food({show,el,people,draft,review,back,editing,fromFood}){
   const main=show(4,'Food & allergies',draft.coming.filter(Boolean).length===1?
-    'Any dietary requirements or allergies we should know about?':
-    'Tell us about dietary requirements or allergies for everyone coming.',
+    'Any food needs or allergies we should know about?':
+    'Tell us about food needs or allergies for everyone coming',
     fromFood?'Review my changes':editing?'Apply changes':'Check my reply',review,back,editing?'Cancel':'Back');
   people.forEach((person,i)=>{if(draft.coming[i])foodField(main,person,i,draft,el);});
   forms.dietaryProgress(main,el);
 }
 
 function foodLine(answer){
-  if (answer.picks.includes('none')) return 'No dietary requirements';
+  if (answer.picks.includes('none')) return 'No food needs';
   return [...answer.picks.map(k=>sj.words.food.picks[k]),answer.note].filter(Boolean).join(', ');
 }
 // The first step a combined reply still needs, if any.

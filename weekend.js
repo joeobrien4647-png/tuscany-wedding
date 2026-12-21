@@ -176,7 +176,7 @@
     const itineraryWords = nearby ? { ...w, weekend: { ...w.weekend, days: root.sjVisit.daysFor(w, false) } } : w;
     const view = api.weekendView(itineraryWords), days = view.days, looks = api.guideDays(itineraryWords);
     const guide = w.weekend.guide, arrival = root.sjVisit.arrivalFor(w, !nearby);
-    const breakfast = nearby ? 'Please arrange your own breakfast where you’re staying.' : guide.breakfast;
+    const breakfast = nearby ? 'Please arrange your own breakfast where you’re staying' : guide.breakfast;
     if (nearby) {
       // Monday already covers breakfast in the saved plan. Do not add the villa note.
       looks.find(look => look.key === 'mon').extras = [];
@@ -493,7 +493,7 @@
         agenda.append(summary);
         if (lead(days[i])) agenda.append(el('p', 'wk-outline', lead(days[i])));
         for (const { when, what } of steps(days[i])) {
-          agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(' – ')));
+          agenda.append(el('p', 'wk-outline', [when, what].filter(Boolean).join(': ')));
         }
         row.append(agenda);
         panel.append(row);

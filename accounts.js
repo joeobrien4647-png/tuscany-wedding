@@ -45,15 +45,15 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   // real connection before starting a write, so a retry can't queue a stale RSVP.
   async function connected(){
     const owner=check(member?.token);
-    if(!navigator.onLine)throw new Error('You’re offline. Reconnect and try again. Your answers are still here.');
+    if(!navigator.onLine)throw new Error('You’re offline. Reconnect and try again. Your answers are still here');
     let stop,timer;
     try{
       await new Promise((resolve,reject)=>{
-        timer=setTimeout(()=>reject(new Error('Still reconnecting. Your answers are here. Please try again.')),5500);
+        timer=setTimeout(()=>reject(new Error('Still reconnecting. Your answers are here. Please try again')),5500);
         stop=onValue(ref(db,'.info/connected'),s=>{if(s.val())resolve();});
       });
     }finally{clearTimeout(timer);stop?.();}
-    if(check(owner.token)!==owner)throw new Error('Please sign in to your invitation again.');
+    if(check(owner.token)!==owner)throw new Error('Please sign in to your invitation again');
   }
   const demo = window.sjLocalInbox;
   let link=isSignInWithEmailLink(auth,personal.original)?personal.original:'';
@@ -103,7 +103,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   }
   function invalidate(endSession=true){
     reset();
-    problem = 'Please sign in again to open your invitation.';
+    problem = 'Please sign in again to open your invitation';
     lost?.();
     if(endSession)signOut(auth).catch(()=>{});
   }
@@ -127,15 +127,15 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   async function ask(text){
     const owner=member;
     const body=String(text||'').trim().slice(0,600);
-    if(!owner||!auth.currentUser?.email)throw new Error('Please sign in to your invitation again.');
-    if(!body)throw new Error('Please write your question first.');
+    if(!owner||!auth.currentUser?.email)throw new Error('Please sign in to your invitation again');
+    if(!body)throw new Error('Please write your question first');
     const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     const id=[...crypto.getRandomValues(new Uint8Array(20))].map(n=>letters[n%64]).join('');
     await set(ref(db,'household/'+owner.token+'/asked/'+id),{text:body,from:auth.currentUser.email,at});
   }
   function check(key){
     if (!member || member.uid !== auth.currentUser?.uid || member.token !== key)
-      throw new Error('Please sign in to your invitation again.');
+      throw new Error('Please sign in to your invitation again');
     return member;
   }
   async function load(key){
@@ -151,7 +151,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       data.rooms = await read(path+'rooms').catch(()=>null);
     }
     const [received,group]=await receipt;
-    if (check(key)!==owner) throw new Error('Your sign-in has changed.');
+    if (check(key)!==owner) throw new Error('Your sign-in has changed');
     observeReceipt(owner,received,group);
     return data;
   }
@@ -287,7 +287,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     await ready;
     if(personal.invalid){
       link='';
-      problem='This invitation looks incomplete. Please open the full link from Sophie and Joe.';
+      problem='This invitation looks incomplete. Please open the full link from Sophie and Joe';
       return {signedIn:false};
     }
     if(link){
@@ -324,11 +324,11 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       // An email that opens a different invitation stays signed in to its own, with what this phone keeps for it.
       reset(elsewhere);
       if(confirmed && !elsewhere)await signOut(auth);
-      problem=elsewhere ? (confirmed?'That email already opens a different invitation. Please use another email for this one, or message Sophie or Joe and we’ll sort it out.':'')
+      problem=elsewhere ? (confirmed?'That email already opens a different invitation. Please use another email for this one, or message Sophie or Joe and we’ll sort it out':'')
         : error.message==='Unfinished' ? 'Please pop your email in once more to finish opening your invitation'
-        : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again.'
-        : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out.'
-        : 'For your first visit, use your personal invitation link. If you’ve already joined, use the email you signed up with.';
+        : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again'
+        : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out'
+        : 'For your first visit, use your personal invitation link. If you’ve already joined, use the email you signed in with';
       return {signedIn:false};
     }
   }
@@ -340,7 +340,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }catch(error){
       if(error.code==='auth/network-request-failed'){
         link=url;
-        problem='Check your connection and enter the same email to try this link again.';
+        problem='Check your connection and enter the same email to try this link again';
         return {signedIn:false};
       }
       // A used or expired link from someone still signed in here with that same email: open what they have.
@@ -349,16 +349,16 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         const found=await inspect();
         if(found.signedIn || found.reconnect || problem)return found;
       }
-      problem='That email link couldn’t be used. Please request a new one below.';
+      problem='That email link couldn’t be used. Please request a new one below';
       return {signedIn:false};
     }
     return inspect(true);
   }
   function sendProblem(error){
-    if(error.code==='auth/quota-exceeded')return 'The daily email limit has been reached. Use your latest email or try again tomorrow.';
-    if(error.code==='auth/too-many-requests')return 'Please wait before asking for another link. Check your latest email, including junk.';
-    if(error.code==='auth/network-request-failed')return 'Please check your connection and try again.';
-    return 'We couldn’t send a link. Check the address and try again shortly.';
+    if(error.code==='auth/quota-exceeded')return 'We’ve sent as many sign-in emails as we can today. Use the newest one you have, try again tomorrow, or message Sophie or Joe';
+    if(error.code==='auth/too-many-requests')return 'Please wait before asking for another link. Check your latest email, including junk';
+    if(error.code==='auth/network-request-failed')return 'Please check your connection and try again';
+    return 'We couldn’t send a link. Check the address and try again shortly';
   }
   // Draw the envelope with the same gold ink as the home controls.
   function addressed(main,email,el){
@@ -388,15 +388,15 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const apart=!confirming && !joining && window.navigator.standalone===true;
     // Joining, the card greets the household the film just named.
     const title=confirming?'Confirm your email':joining?(personal.names?.display||'Dear friends'):'Welcome back';
-    const intro=confirming?'Enter the same email you used to request this link.':
+    const intro=confirming?'Enter the same email you used to request this link':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
-      apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off.':
-      'Use the email you joined with. For your first visit, open the personal link we sent you.';
+      apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
+      'Use the email you signed in with. For your first visit, open the personal link we sent you';
     const wrap=show(1,title,intro,confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link',async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();
       if(confirming) return complete(await finish(email));
       if(demo && !demo.allowed(email))throw new Error('For this preview please use an address ending in @example.com.');
-      if(!navigator.onLine)throw new Error('You’re offline. Reconnect to request your sign-in link.');
+      if(!navigator.onLine)throw new Error('You’re offline. Reconnect to request your sign-in link');
       const request=personal.begin();
       try{
         await sendSignInLinkToEmail(auth,email,{url:request.url,handleCodeInApp:true});
@@ -416,13 +416,13 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       else{
         const ids=[request.id];
         stopWaiting=personal.onOpened(ids,()=>{
-          if(main.isConnected)show(1,'You’re signed in','Carry on in the window your email opened, or pick up here.','Continue here',boot);
+          if(main.isConnected)show(1,'You’re signed in','Carry on in the window your email opened, or pick up here','Continue here',boot);
         });
         // Joe's own sign-in email went to junk (20 Dec): say so before anyone goes looking.
-        const junk=el('p','gp-mail-junk','It will most likely land in your junk folder, so please look there first.');
-        const way=el('p','gp-mail-way','Open the link in your email. Carry on in the window it opens. If asked, use the address above.');
+        const junk=el('p','gp-mail-junk','It will most likely land in your junk folder, so please look there first');
+        const way=el('p','gp-mail-way','Open the link in your email. Carry on in the window it opens. If asked, use the address above');
         const inbox=el('details','gp-mail-help');
-        const help=el('p','gp-small','Look in your junk folder first. If you ask for another link, open the newest email.');
+        const help=el('p','gp-small','Look in your junk folder first. If you ask for another link, open the newest email');
         const heading=el('summary','','Can’t find the email?');
         const resend=action('Send another link','gp-back gp-resend',async()=>{
           if(resend.disabled)return;
@@ -433,7 +433,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
             await sendSignInLinkToEmail(auth,email,{url:again.url,handleCodeInApp:true});
             ids.push(again.id);
             personal.remember(again.id,email);
-            help.textContent='A fresh link is on its way. Use the newest email to sign in.';
+            help.textContent='A fresh link is on its way. Use the newest email to sign in';
           }catch(error){help.textContent=sendProblem(error);}
           finally{resend.disabled=false;}
         });
@@ -511,10 +511,10 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const {token}=check(member?.token);
     const email=String(raw||'').trim().toLowerCase();
     if(demo && !demo.allowed(email))throw new Error('For this preview please use an address ending in @example.com.');
-    if(email.length>254 || !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email))throw new Error('Please check that email address.');
+    if(email.length>254 || !/^[^ @]+@[^ @]+\.[^ @]+$/.test(email))throw new Error('Please check that email address');
     const now=await sharers();
-    if(email===auth.currentUser.email.toLowerCase() || now.list.some(one=>one.email.toLowerCase()===email))throw new Error('That email is already on your invitation.');
-    if(!now.free.length)throw new Error('Everyone on your invitation already has an email.');
+    if(email===auth.currentUser.email.toLowerCase() || now.list.some(one=>one.email.toLowerCase()===email))throw new Error('That email is already on your invitation');
+    if(!now.free.length)throw new Error('Everyone on your invitation already has an email');
     await set(ref(db,'inviteEmails/'+token+'/'+now.free[0]),email);
     return sharers();
   }
@@ -537,13 +537,14 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         const path='household/'+token+'/answers';
         await update(ref(db,path),{access:body.access||null,travel:body.travel||null,at});
         return await latest();
-      }catch{throw new Error('We couldn’t save your preferences. Please try again.');}
+      }catch{throw new Error('We couldn’t save your preferences. Please try again');}
     }
     if(route==='save') {
       const owner=member;
       if(owner)owner.saving=true;
       try{return await save(body.profile,body.revision);}
-      catch{throw new Error('We couldn’t confirm your reply. Check your connection and try again.');}
+      catch(error){throw new Error(error.message==='Incomplete reply'?'We couldn’t save this reply as it is. Please go back and check each answer, or message Sophie or Joe':
+        'We couldn’t confirm your reply. Check your connection and try again');}
       finally{if(owner)owner.saving=false;}
     }
     throw new Error('Unknown invitation step.');
@@ -592,9 +593,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(path.startsWith(base) && (method==='PUT'||method==='DELETE')){
       const n=Number(path.slice(base.length));
       if(!Number.isInteger(n)||n<0||n>7||owner.sendingTravel||owner.separateElsewhere)
-        throw new Error('Check the journeys sent from your original phone.');
+        throw new Error('Check the journeys sent from your original phone');
       const tickets=sj.store.travelCopy.read(owner.token).tickets.slice();
-      if((n && !tickets[0]) || (!n && method==='DELETE'))throw new Error('Check your main ticket.');
+      if((n && !tickets[0]) || (!n && method==='DELETE'))throw new Error('Check your main ticket');
       tickets[n]=method==='DELETE'?null:body;
       const group={version:(owner.travelVersion||0)+1,separate:tickets.slice(1).some(Boolean)};
       const home='household/'+owner.token+'/';
@@ -603,7 +604,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       owner.sendingTravel=true;
       try{
         await update(ref(db),changes);
-        if(check(owner.token)!==owner)throw new Error('Your sign-in has changed.');
+        if(check(owner.token)!==owner)throw new Error('Your sign-in has changed');
         if(owner.newerJourney)sj.store.travelCopy.clear();
         owner.travelReceived=true;
         owner.travelVersion=group.version;

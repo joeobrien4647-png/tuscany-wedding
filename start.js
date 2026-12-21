@@ -61,7 +61,7 @@ async function start(){
 start().catch(()=>{
   cinema.stop();
   root.inert=false;
-  status.textContent='We couldn’t open the invitation. Check your connection and try again.';
+  status.textContent='We couldn’t open the invitation. Check your connection and try again';
   retry.classList.add('is-needed');
   retry.focus();
 });

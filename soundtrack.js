@@ -3,12 +3,12 @@
   'use strict';
   const first=root.sjFirst, api=first.songsCard, lib=first.songs, {days,manual}=root.sjPicks;
   const messages={
-    changed:'That choice changed on another device. Check the latest picks before trying again.',
-    repeat:'You’ve already picked that song. Choose a different track for this day.',
-    invalid:'Enter both a song title and an artist.',
-    full:'Give your earlier songs a day or remove one before adding another.',
-    closed:'Song requests closed on 1 May.',
-    failed:'We couldn’t save your choice. Check your connection and try again.'
+    changed:'That choice changed on another phone. Check the latest picks before trying again',
+    repeat:'You’ve already picked that song. Choose a different track for this day',
+    invalid:'Enter both a song title and an artist',
+    full:'Give your earlier songs a day or remove one before adding another',
+    closed:'Song requests closed on 1 May',
+    failed:'We couldn’t save your choice. Check your connection and try again'
   };
   function build(card){
     const {ctx,el,button}=card, token=ctx.invite.token;
@@ -106,8 +106,8 @@
         if(!removed && !intent.expected)active=days.find(d=>!picked(d.id))||selected;
         overview=complete();
         render();moveFocus=true;
-        tell(removed?'Song removed.':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen.');
-        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs.');
+        tell(removed?'Song removed':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen');
+        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs');
         if(removed && previous && canEdit()){
           const undo=button('mix-text mix-undo','Undo',()=>save({day:previous.day,song:previous}));
           undo.setAttribute('aria-label','Undo removing '+previous.title);
@@ -188,14 +188,14 @@
           if(!picture)throw new Error();
           pictureURL=URL.createObjectURL(picture);
           image.src=pictureURL;backup.hidden=false;
-          help.textContent='Picture ready. On a phone, you can also open the picture below and press and hold to save it.';
+          help.textContent='Picture ready. On a phone, you can also open the picture below and press and hold to save it';
           const link=el('a');
           if('download' in link){
             link.href=pictureURL;
             link.download='Sophie and Joe - Tuscany soundtrack.png';
             backup.append(link);link.click();link.remove();
           }else backup.open=true;
-        }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now.';}
+        }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now';}
         finally{download.disabled=false;download.removeAttribute('aria-busy');}
       });
       panel.append(setlist,download,help,backup);
@@ -244,7 +244,7 @@
           if(id!==sequence || !card.live())return;
           results.replaceChildren();
           const matches=lib.uniqueSongs(found).filter(s=>!hidden[s.id]);
-          if(!matches.length)results.textContent=found?'No matches. You can type the details below.':'Search is unavailable. Enter the song below.';
+          if(!matches.length)results.textContent=found?'No matches. You can type the details below':'Search is unavailable. Enter the song below';
           for(const track of matches){
             known[track.id]=track;results.append(songLine(track,choice(track)));
           }
@@ -284,8 +284,8 @@
       closed=!open;
       if(closed || !complete())overview=closed;
       intro.textContent=closed?messages.closed:overview?
-        'We’ve got all three requests. You can change them until the end of 1 May, UK time.':
-        'One song per day for your household. Choose by the end of 1 May, UK time.';
+        'We’ve got all three requests. You can change them until the end of 1 May, UK time':
+        'One song a day per invitation. Choose by the end of 1 May, UK time';
       tabs.hidden=overview;
       tabs.replaceChildren();panel.replaceChildren();earlier.replaceChildren();
       if(overview){
@@ -311,7 +311,7 @@
       if(old||tracks().length<3)editor(day,old);
       if(unassigned.length){
         earlier.append(el('h3','mix-sub','Earlier requests'));
-        earlier.append(el('p','mix-note','Choose an empty day above, then give an earlier song its place.'));
+        earlier.append(el('p','mix-note','Choose an empty day above, then give an earlier song its place'));
         unassigned.forEach(s=>{
           const actions=el('div','mix-assign');
           if(!old)actions.append(button('sg-btn mix-link-day','Use for '+day.name,()=>save({day:day.id,assign:s.id})));

@@ -121,13 +121,13 @@
     const ready = () => options.resident && at('room') !== null && now() >= at('room') &&
       typeof options.openRoom === 'function' && options.roomReady?.() === true;
     const rows = plan ? plan.rows(options.resident) : [
-      ['estate', 'The estate', 'A first look at the villas, the courtyard and the view from the pool.'],
+      ['estate', 'The estate', 'A first look at the villas, the courtyard and the view from the pool'],
       options.resident
-        ? ['room', 'Your room', 'We’ll show you where you’re staying once your room is confirmed.']
-        : ['room', 'Getting there', 'Please arrange your journey to La Conca. We’ll confirm the meeting point before you travel.'],
-      ['film', 'Weekend trailer', 'A sneak peek at our four days in Tuscany. Popcorn optional.'],
-      ['menu', 'Menu & tables', 'What’s for dinner and who you’ll be sitting next to.'],
-      ['photos', 'The photos', 'We’ll share the album here when the photographs are ready.']
+        ? ['room', 'Your room', 'We’ll show you where you’re staying once your room is confirmed']
+        : ['room', 'Getting there', 'Please arrange your journey to La Conca. We’ll confirm the meeting point before you travel'],
+      ['film', 'Weekend trailer', 'A sneak peek at our four days in Tuscany. Popcorn optional'],
+      ['menu', 'Menu & tables', 'What’s for dinner and who you’ll be sitting next to'],
+      ['photos', 'The photos', 'We’ll share the album here when the photographs are ready']
     ].sort(([a], [b]) => (at(a) ?? Infinity) - (at(b) ?? Infinity));
     const teaser = node('button', 'teaser');
     teaser.setAttribute('aria-haspopup', 'dialog');
@@ -323,7 +323,7 @@
       list = node('ol', 'list');
       list.tabIndex = 0;
       list.setAttribute('aria-label', 'Planned reveals');
-      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time.');
+      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time');
       modal.append(head, intro, list);
       first.append(modal);
       teaser.setAttribute('aria-expanded', 'true');
