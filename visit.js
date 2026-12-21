@@ -303,7 +303,7 @@
   }
 
   function open(key, options) {
-    if (!Object.hasOwn(titles, key)) return false;
+    if (!Object.prototype.hasOwnProperty.call(titles, key)) return false;
     const first = document.getElementById('first'), sj = root.sjFirst;
     close();
     const { trigger, profile, now = Date.now } = options;

@@ -297,7 +297,7 @@
     const arrival = w.travel.arrival;
     const practical = el('details', 'wk-arrive');
     practical.appendChild(el('summary', '', w.home.launch.arrival));
-    for (const line of [arrival.when, arrival.leave, arrival.travel, arrival.access])
+    for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access])
       practical.appendChild(el('p', '', line));
     guide.appendChild(practical);
     guide.appendChild(el('h3', 'wk-pack-title', g.heading));

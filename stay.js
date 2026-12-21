@@ -33,11 +33,11 @@
     const payment=el('p','stay-payment');
     const bank=el('div','stay-bank');
     bank.hidden=true;
-    function showBank(saved){
+    function showBank(saved,failed){
       if(!card.live())return;
       bank.replaceChildren(el('h3','','Paying your share'));
       bank.hidden=false;
-      if(!saved){bank.append(el('p','stay-bank-wait','Our bank details will show here shortly.'));return;}
+      if(!saved){bank.append(el('p','stay-bank-wait',failed?'We couldn’t load our bank details. Close this and open it again, or message Sophie or Joe':'Our bank details will show here shortly'));return;}
       const rows=el('dl','stay-bank-rows');
       const said=el('p','stay-bank-said');
       said.setAttribute('role','status');
@@ -103,7 +103,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
-    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(showBank,()=>showBank(null));
+    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

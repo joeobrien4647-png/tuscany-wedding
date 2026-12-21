@@ -7,7 +7,7 @@ const sj = window.sjFirst;
 const oldFollowUp = 'Please contact me about food requirements.';
 const stays = {villa:'Yes, at La Conca', own:'No, we’ll arrange our own stay'};
 const cleanNote = text => text.replace(/\u200b/g,'').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g,' ').trim();
-const validStay = choice => Object.hasOwn(stays,choice);
+const validStay = choice => Object.prototype.hasOwnProperty.call(stays,choice);
 const picked = answer => Array.isArray(answer?.picks) && answer.picks.every(k=>sj.food.PICKS.includes(k));
 function answered(answer){
   if (!picked(answer) || typeof answer.note!=='string' || answer.note.length>sj.food.NOTE_MAX) return false;

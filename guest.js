@@ -210,6 +210,7 @@
     access.preview?.reset();
     if(state?.reconnect){
       const box=show(0,'Let’s reconnect','We couldn’t check your invitation. When you’re back online, try again.','Try again',boot);
+      box.append(el('p','gp-small','If you’re on work or public Wi-Fi, try mobile data'));
       box.closest('form').append(action('Sign out','gp-signout',signOut));
       return;
     }
@@ -354,7 +355,7 @@
   function review(section){
     const attending=count(draft)>0;
     const direct=section==='food'||section==='stay';
-    const prompt=direct?'Check your '+(section==='stay'?'stay':'dietary answers')+'. We’ll keep the rest of your answers as shown below.':attending?'Check your plans before opening the weekend.':'We’ll miss you. You can still change your answer before 28 February.';
+    const prompt=direct?'Check your '+(section==='stay'?'stay':'dietary answers')+'. We’ll keep the rest of your answers as shown below.':attending?'Check your plans before opening the weekend.':'We’ll miss you. You can still change your answer until 28 February.';
     const submit=direct||merged?'Save my changes':attending?'Save & open the weekend':'Send my regrets';
     const main=show(essentials?5:4,'Your reply',merged?'We’ve added your changes to the saved reply. Please check everyone’s food needs.':prompt,
       submit,async()=>{
@@ -467,7 +468,7 @@
     // The private site always reviews a stay change as part of the full RSVP.
     sj.store.saveStay=async(token,stay)=>{
       if(essentials)return false;
-      if(token!==invite.token || !state?.profile || !Object.hasOwn(stays,stay))return false;
+      if(token!==invite.token || !state?.profile || !Object.prototype.hasOwnProperty.call(stays,stay))return false;
       const previous=state;
       const result=await request('save',{profile:{...state.profile,stay}});
       if(state!==previous)return false;

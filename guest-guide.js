@@ -1869,15 +1869,16 @@
       const byTo = {};
       flies.forEach(function (f) {
         if (!isObject(f) || !has(ranks, f.to)) return;
-        if (!byTo[f.to]) rows.push(byTo[f.to] = { from, to: f.to, airlines: [], driveRank: ranks[f.to], fromRank, price: priceFor(prices, from, f.to, nowMs) });
+        if (!byTo[f.to]) rows.push(byTo[f.to] = { from, to: f.to, airlines: [], notes: [], driveRank: ranks[f.to], fromRank, price: priceFor(prices, from, f.to, nowMs) });
         if (typeof f.airline === 'string' && byTo[f.to].airlines.indexOf(f.airline) < 0) byTo[f.to].airlines.push(f.airline);
+        if (typeof f.days === 'string' && f.days && byTo[f.to].notes.indexOf(f.days) < 0) byTo[f.to].notes.push(f.days);
       });
     });
     const byDrive = (a, b) => a.driveRank - b.driveRank || a.fromRank - b.fromRank;
     const byAirport = (a, b) => a.fromRank - b.fromRank || a.driveRank - b.driveRank;
     const byPrice = (a, b) => (a.price && b.price ? a.price.gbp - b.price.gbp : a.price ? -1 : b.price ? 1 : 0) || byDrive(a, b);
     rows.sort(sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive);
-    return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, driveRank: r.driveRank, price: r.price }));
+    return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, notes: r.notes, driveRank: r.driveRank, price: r.price }));
   }
 
   // ---------- what the ticket shows ----------
@@ -2786,7 +2787,7 @@
           const a = airports().find(x => x.code === r.to);
           const on = plan.from === r.from && plan.to === r.to && plan.via !== 'change';
           t.opts.appendChild(tripRow('r-' + r.from + r.to, core.fill(T.summary.trip, { from: ukName(r.from), to: shortName(a) }), driveLabel(a),
-            r.airlines.length ? core.fill(T.route.usually, { names: r.airlines.join(', ') }) : '', priceText(r.price), on,
+            (r.airlines.length ? core.fill(T.route.usually, { names: r.airlines.join(', ') }) : '') + (r.notes.length ? ', ' + r.notes.join(', ') : ''), priceText(r.price), on,
             () => set({ route: { from: r.from, to: r.to, via: 'direct' } })));
         });
         t.opts.appendChild(el('p', 'tc-note', rows.length ? T.route.check : T.route.noDirect));
@@ -3272,7 +3273,7 @@
     const arrival = w.travel.arrival;
     const practical = el('details', 'wk-arrive');
     practical.appendChild(el('summary', '', w.home.launch.arrival));
-    for (const line of [arrival.when, arrival.leave, arrival.travel, arrival.access])
+    for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access])
       practical.appendChild(el('p', '', line));
     guide.appendChild(practical);
     guide.appendChild(el('h3', 'wk-pack-title', g.heading));
@@ -5513,7 +5514,7 @@
     circle(927,123,13,cream,true);
     circle(927,123,6,paper,true);
     c.restore();
-    text('LA CONCA     /     28 – 30 MAY 2027',90,121,ui,gold,615);
+    text('LA CONCA     /     28 – 31 MAY 2027',90,121,ui,gold,615);
     text('Tuscany',84,211,heading,cream,610);
     text('soundtrack',84,300,heading,cream,610);
     for(const cmd of commands){
@@ -6164,7 +6165,7 @@
   }
 
   function open(key, options) {
-    if (!Object.hasOwn(titles, key)) return false;
+    if (!Object.prototype.hasOwnProperty.call(titles, key)) return false;
     const first = document.getElementById('first'), sj = root.sjFirst;
     close();
     const { trigger, profile, now = Date.now } = options;
@@ -6547,7 +6548,7 @@
         id: 'dates', topic: 'weekend', title: 'When should I arrive and leave?',
         body: [
           'Join us at ' + guide.place + ', from ' + site.words.minute.dates + '.',
-          resident ? travel.arrival.when + '. ' + travel.arrival.leave + '.' :
+          resident ? travel.arrival.in + ': ' + travel.arrival.when + '. ' + travel.arrival.out + ': ' + travel.arrival.leave + '.' :
             'Settle into your accommodation on Friday. Join us for pizza and drinks that evening. Please plan your return journey each night.',
           canPlan?'We’ll share exact times before you travel.':'Please check any changes with Sophie or Joe.'
         ],
@@ -7388,7 +7389,7 @@
       const summary = el('summary', '', w.home.launch.arrival);
       summary.tabIndex = 0;
       arrive.append(summary);
-      for (const line of [arrival.when, arrival.leave, arrival.travel, arrival.access]) {
+      for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access]) {
         arrive.append(el('p', '', line));
       }
       panel.append(arrive);
@@ -7626,11 +7627,11 @@
     const payment=el('p','stay-payment');
     const bank=el('div','stay-bank');
     bank.hidden=true;
-    function showBank(saved){
+    function showBank(saved,failed){
       if(!card.live())return;
       bank.replaceChildren(el('h3','','Paying your share'));
       bank.hidden=false;
-      if(!saved){bank.append(el('p','stay-bank-wait','Our bank details will show here shortly.'));return;}
+      if(!saved){bank.append(el('p','stay-bank-wait',failed?'We couldn’t load our bank details. Close this and open it again, or message Sophie or Joe':'Our bank details will show here shortly'));return;}
       const rows=el('dl','stay-bank-rows');
       const said=el('p','stay-bank-said');
       said.setAttribute('role','status');
@@ -7696,7 +7697,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
-    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(showBank,()=>showBank(null));
+    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

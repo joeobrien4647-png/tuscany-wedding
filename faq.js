@@ -68,7 +68,7 @@
         id: 'dates', topic: 'weekend', title: 'When should I arrive and leave?',
         body: [
           'Join us at ' + guide.place + ', from ' + site.words.minute.dates + '.',
-          resident ? travel.arrival.when + '. ' + travel.arrival.leave + '.' :
+          resident ? travel.arrival.in + ': ' + travel.arrival.when + '. ' + travel.arrival.out + ': ' + travel.arrival.leave + '.' :
             'Settle into your accommodation on Friday. Join us for pizza and drinks that evening. Please plan your return journey each night.',
           canPlan?'We’ll share exact times before you travel.':'Please check any changes with Sophie or Joe.'
         ],

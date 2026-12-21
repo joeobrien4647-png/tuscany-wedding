@@ -12,7 +12,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   const app=initializeApp(window.sjWeb);
   const auth=initializeAuth(app,{persistence:[browserLocalPersistence,browserSessionPersistence,inMemoryPersistence]});
   window.sjConnectLocal?.(auth,connectAuthEmulator);
-  let db,at,ref,get,set,update,remove,onValue,runTransaction,storeAttempts=0;
+  let db,at,ref,get,set,update,remove,onValue,runTransaction,goOffline,goOnline,storeAttempts=0;
   // Only verified sessions need a database connection. Import failures can be retried.
   async function openStore(){
     if(db)return;
@@ -25,11 +25,21 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     sdk.forceWebSockets();
     const store=sdk.getDatabase(app);
     window.sjConnectStore?.(store,sdk.connectDatabaseEmulator);
-    ({ref,get,set,update,remove,onValue,runTransaction}=sdk);
+    ({ref,get,set,update,remove,onValue,runTransaction,goOffline,goOnline}=sdk);
     at=sdk.serverTimestamp();
     db=store;
     window.addEventListener('offline',()=>sdk.goOffline(store));
     window.addEventListener('online',()=>sdk.goOnline(store));
+  }
+  // Firebase waits for its connection for as long as it takes. On a network that never lets one open,
+  // that would leave a guest on the opening screen for good, so sign-in gives each step this long.
+  let stalled=false;
+  function within(work,ms=12000){
+    let timer;
+    const late=new Promise((_,refuse)=>{
+      timer=setTimeout(()=>{stalled=true;refuse(new Error('network timeout'));},ms);
+    });
+    return Promise.race([work,late]).finally(()=>clearTimeout(timer));
   }
   // A phone can report 'online' while the old socket is still down. Wait for a
   // real connection before starting a write, so a retry can't queue a stale RSVP.
@@ -236,7 +246,10 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         if(grant)set(ref(db,'inviteJoins/'+key+'/'+seat+'/email'),user.email).catch(()=>{});
       }
     }
-    if(!grant || (personal.key && grant.inviteKey!==personal.key))throw new Error('Membership');
+    // No place and a link, but no sign-in just now: only the email is missing. No place otherwise: refused.
+    if(!grant)throw new Error(personal.key && !verifiedNow?'Unfinished':'Membership');
+    // This email has a place, on a different invitation from the link on this page.
+    if(personal.key && grant.inviteKey!==personal.key)throw new Error('Elsewhere');
     return grant;
   }
   async function open(verifiedNow){
@@ -244,19 +257,21 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(!user) return {signedIn:false};
     if(!user.emailVerified) throw new Error('Unverified');
     if(!navigator.onLine)throw new Error('Offline');
-    await openStore();
+    await within(openStore(),20000);
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
+    // After a try that ran out of time, start the connection again now, not when Firebase next gets round to it.
+    if(stalled){stalled=false;goOffline(db);goOnline(db);}
     const accessPath = 'guestAccess/'+user.uid;
-    const access=await membership(user,verifiedNow);
+    const access=await within(membership(user,verifiedNow));
     const key=access?.inviteKey;
     if(!/^[A-Za-z0-9_-]{16,64}$/.test(key||'') || access.email!==user.email) throw new Error('Membership');
-    const welcome=await read('welcome/'+key);
+    const welcome=await within(read('welcome/'+key));
     const people=welcome?.people;
     if (!Array.isArray(people) || !people.length || people.length>8 || !people.every(n=>typeof n==='string' && n.trim())) throw new Error('Invite');
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
     personal.clear();
     member={uid:user.uid,token:key,people,display:welcome.display||people.join(' & ')};
-    const raw=await load(key);
+    const raw=await within(load(key));
     const membershipRef=ref(db,accessPath);
     const observe=s=>{if(s.val()?.inviteKey!==key || s.val()?.email!==user.email) invalidate();};
     listener?.();
@@ -266,6 +281,8 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(verifiedNow)personal.opened();
     return {signedIn:true,...profile};
   }
+  const refused=error=>['Membership','Elsewhere','Unfinished'].includes(error.message) || /permission.denied/i.test(error.message+' '+error.code);
+  const dropped=error=>!navigator.onLine || /offline|network|unavailable|disconnected|failed to fetch|importing a module|load failed|module script/i.test(error.message+' '+error.code);
   async function inspect(verifiedNow=false){
     await ready;
     if(personal.invalid){
@@ -275,26 +292,42 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }
     if(link){
       const expected=personal.email();
-      return expected?finish(expected):{signedIn:false};
+      if(expected)return finish(expected);
+      // Someone already signed in on this phone has opened a sign-in email this page did not ask for, most often
+      // an old one. It is simply their way back in: their own session opens, the link goes unused and nothing
+      // is claimed. If that session has no place on this invitation, the link still waits for its email.
+      const here=auth.currentUser;
+      if(here?.emailVerified){
+        try{
+          const found=await open(false);
+          link='';
+          return found;
+        }catch(error){
+          reset(true);
+          if(!refused(error) && dropped(error) && here===auth.currentUser)return {signedIn:false,reconnect:true};
+        }
+      }
+      return {signedIn:false};
     }
     const user=auth.currentUser;
     const confirmed=verifiedNow || (!!user && user===retryVerification);
     retryVerification=undefined;
     try{return await open(confirmed);}
     catch(error){
-      const message=error.message+' '+error.code;
-      const unavailable=error.message==='Membership' || /permission.denied/i.test(message);
-      const connection=!navigator.onLine || /offline|network|unavailable|disconnected|failed to fetch|importing a module|load failed|module script/i.test(message);
-      if(!unavailable && connection && user?.emailVerified && user===auth.currentUser){
+      const unavailable=refused(error), elsewhere=error.message==='Elsewhere';
+      if(!unavailable && dropped(error) && user?.emailVerified && user===auth.currentUser){
         // Keep device-only items through a failed read. No household UI without a fresh access check.
         if(confirmed)retryVerification=user;
         reset(true);
         return {signedIn:false,reconnect:true};
       }
-      reset();
-      if(confirmed)await signOut(auth);
-      problem=!unavailable ? 'We couldn’t open the invitation. Please check your connection and try again.'
-        : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Otherwise please message Sophie or Joe and we’ll sort it out.'
+      // An email that opens a different invitation stays signed in to its own, with what this phone keeps for it.
+      reset(elsewhere);
+      if(confirmed && !elsewhere)await signOut(auth);
+      problem=elsewhere ? (confirmed?'That email already opens a different invitation. Please use another email for this one, or message Sophie or Joe and we’ll sort it out.':'')
+        : error.message==='Unfinished' ? 'Please pop your email in once more to finish opening your invitation'
+        : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again.'
+        : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out.'
         : 'For your first visit, use your personal invitation link. If you’ve already joined, use the email you signed up with.';
       return {signedIn:false};
     }
@@ -308,7 +341,15 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       if(error.code==='auth/network-request-failed'){
         link=url;
         problem='Check your connection and enter the same email to try this link again.';
-      }else problem='That email link couldn’t be used. Please request a new one below.';
+        return {signedIn:false};
+      }
+      // A used or expired link from someone still signed in here with that same email: open what they have.
+      const here=auth.currentUser;
+      if(here?.emailVerified && String(here.email||'').toLowerCase()===String(email).toLowerCase()){
+        const found=await inspect();
+        if(found.signedIn || found.reconnect || problem)return found;
+      }
+      problem='That email link couldn’t be used. Please request a new one below.';
       return {signedIn:false};
     }
     return inspect(true);

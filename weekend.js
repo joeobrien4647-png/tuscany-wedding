@@ -391,7 +391,7 @@
       const summary = el('summary', '', w.home.launch.arrival);
       summary.tabIndex = 0;
       arrive.append(summary);
-      for (const line of [arrival.when, arrival.leave, arrival.travel, arrival.access]) {
+      for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access]) {
         arrive.append(el('p', '', line));
       }
       panel.append(arrive);

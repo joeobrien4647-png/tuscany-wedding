@@ -195,15 +195,16 @@
       const byTo = {};
       flies.forEach(function (f) {
         if (!isObject(f) || !has(ranks, f.to)) return;
-        if (!byTo[f.to]) rows.push(byTo[f.to] = { from, to: f.to, airlines: [], driveRank: ranks[f.to], fromRank, price: priceFor(prices, from, f.to, nowMs) });
+        if (!byTo[f.to]) rows.push(byTo[f.to] = { from, to: f.to, airlines: [], notes: [], driveRank: ranks[f.to], fromRank, price: priceFor(prices, from, f.to, nowMs) });
         if (typeof f.airline === 'string' && byTo[f.to].airlines.indexOf(f.airline) < 0) byTo[f.to].airlines.push(f.airline);
+        if (typeof f.days === 'string' && f.days && byTo[f.to].notes.indexOf(f.days) < 0) byTo[f.to].notes.push(f.days);
       });
     });
     const byDrive = (a, b) => a.driveRank - b.driveRank || a.fromRank - b.fromRank;
     const byAirport = (a, b) => a.fromRank - b.fromRank || a.driveRank - b.driveRank;
     const byPrice = (a, b) => (a.price && b.price ? a.price.gbp - b.price.gbp : a.price ? -1 : b.price ? 1 : 0) || byDrive(a, b);
     rows.sort(sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive);
-    return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, driveRank: r.driveRank, price: r.price }));
+    return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, notes: r.notes, driveRank: r.driveRank, price: r.price }));
   }
 
   // ---------- what the ticket shows ----------
