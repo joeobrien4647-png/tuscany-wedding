@@ -197,11 +197,22 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     // Only a completed email sign-in can begin a claim. Opening the invite has no side effects.
     if(!grant && verifiedNow && personal.key){
       const key=personal.key;
+      // The hosts' own account may write anywhere, so the database cannot refuse it a place that is taken.
+      // For that account alone the page looks first, and leaves alone what the database would have refused.
+      const host=await read('admins/'+user.uid).then(value=>value!=null,()=>false);
+      const empty=async target=>(await read(target).catch(()=>null))==null;
+      const mine=String(user.email||'').toLowerCase();
+      const free=async seat=>{
+        if(!host)return true;
+        const kept=await read('inviteEmails/'+key+'/'+seat).catch(()=>null);
+        return (kept==null || kept===mine) && await empty('inviteJoins/'+key+'/'+seat)
+          && !(await empty('welcome/'+key+'/people/'+seat)) && !(await empty('inviteClaims/'+key));
+      };
       const batch={
         [path]:{inviteKey:key,email:user.email},
         ['inviteClaims/'+key]:{uid:user.uid,proof:personal.proof,at}
       };
-      try{await update(ref(db),batch);}
+      try{if(!host || await empty('inviteClaims/'+key))await update(ref(db),batch);}
       catch(error){
         // A second tab for this same account may already have won.
         if(!/permission.denied/i.test(error.message+' '+error.code))throw error;
@@ -210,6 +221,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       // Someone is in already. Take a place of their own: the one kept for this email if it was added, or else a free one.
       // The database allows one place for each other person invited, so a full household refuses here.
       for(let seat=1;!grant && seat<8;seat++){
+        if(!(await free(seat)))continue;
         try{
           await update(ref(db),{
             [path]:{inviteKey:key,email:user.email,seat:String(seat)},
