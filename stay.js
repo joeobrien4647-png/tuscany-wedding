@@ -98,6 +98,8 @@
         price.textContent='Nothing to pay us';
         includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening';
       }
+      // The rooms are part of the 1 February reveal, so their tour opens with it.
+      tour.hidden=now<calendar.dates.estate;
       amend.hidden=!canEdit;
       closed.hidden=canEdit;
       if(restore)heading.focus({preventScroll:true});

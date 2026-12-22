@@ -3050,7 +3050,7 @@
                 <div style={{ fontSize: 12, fontWeight: 700, color: P.txt }}>Food needs</div>
                 <button onClick={copyFood} style={{ ...bS, background: P.stoneP, color: P.txtM }}>{foodCopied ? "Copied" : "Copy as text"}</button>
               </div>
-              <div style={{ fontSize: 11, color: P.txtL, margin: "2px 0 6px" }}>Read only. A guest who answers by message: open their own link and add it there.</div>
+              <div style={{ fontSize: 11, color: P.txtL, margin: "2px 0 6px" }}>Read only. If a guest tells you by message, ask them to add it to their reply. Don’t open their link yourself, it takes their place</div>
               {caterer.needs.length === 0 && <div style={{ fontSize: 12, color: P.txtL }}>No needs given yet</div>}
               {caterer.needs.map(n => (
                 <div key={n.display + "|" + n.i + "|" + n.name} style={{ fontSize: 12, color: P.txt, padding: "3px 0" }}>

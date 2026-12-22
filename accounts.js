@@ -328,7 +328,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         : error.message==='Unfinished' ? 'Please pop your email in once more to finish opening your invitation'
         : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again'
         : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out'
-        : 'For your first visit, use your personal invitation link. If you’ve already joined, use the email you signed in with';
+        : 'For your first visit, open the link in our message to you. If you’ve already joined, use the email you signed in with';
       return {signedIn:false};
     }
   }
@@ -391,7 +391,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const intro=confirming?'Enter the same email you used to request this link':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
       apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
-      'Use the email you signed in with. For your first visit, open the personal link we sent you';
+      'Use the email you signed in with. For your first visit, open the link in our message to you';
     const wrap=show(1,title,intro,confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link',async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();
       if(confirming) return complete(await finish(email));
@@ -419,10 +419,15 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
           if(main.isConnected)show(1,'You’re signed in','Carry on in the window your email opened, or pick up here','Continue here',boot);
         });
         // Joe's own sign-in email went to junk (20 Dec): say so before anyone goes looking.
-        const junk=el('p','gp-mail-junk','It will most likely land in your junk folder, so please look there first');
+        // The name and sender are the real email's own (Firebase adds the time after the name).
+        const junk=el('p','gp-mail-junk','It will most likely land in your junk or spam folder, so please look there first');
+        junk.append(el('span','gp-mail-title','The email is called “Sign in to Sophie and Joe’s wedding”'));
         const way=el('p','gp-mail-way','Open the link in your email. Carry on in the window it opens. If asked, use the address above');
         const inbox=el('details','gp-mail-help');
-        const help=el('p','gp-small','Look in your junk folder first. If you ask for another link, open the newest email');
+        const advice=['Is the address above right? If not, tap Use a different email',
+          'Look in junk or spam for an email from noreply@mail.sophieandjoe2027.com',
+          'If its link won’t open there, move the email to your inbox and tap it again'].map(line=>el('p','gp-small',line));
+        const help=el('p','gp-small','If you ask for another link, open the newest email');
         const heading=el('summary','','Can’t find the email?');
         const resend=action('Send another link','gp-back gp-resend',async()=>{
           if(resend.disabled)return;
@@ -438,7 +443,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
           finally{resend.disabled=false;}
         });
         help.setAttribute('role','status');
-        inbox.append(heading,help,resend);
+        inbox.append(heading,...advice,help,resend);
         main.append(junk,way,inbox);
       }
     });

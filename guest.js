@@ -379,8 +379,8 @@
   function review(section){
     const attending=count(draft)>0;
     const direct=section==='food'||section==='stay';
-    const prompt=direct?'Check your '+(section==='stay'?'stay':'food needs')+'. We’ll keep the rest of your answers as shown below':attending?'Check your plans before opening the weekend':'Check your answer before you send it. You can still change it until 28 February';
-    const submit=direct||merged?'Save my changes':attending?'Save & open the weekend':'Send my regrets';
+    const prompt=direct?'Check your '+(section==='stay'?'stay':'food needs')+'. We’ll keep the rest of your answers as shown below':attending?'Check your answers before you send them. You can still change them until 28 February':'Check your answer before you send it. You can still change it until 28 February';
+    const submit=direct||merged?'Save my changes':attending?'Send my reply':'Send my regrets';
     const main=show(essentials?5:4,'Your reply',merged?'We’ve added your changes to the saved reply. Please check everyone’s food needs':prompt,
       submit,async()=>{
       const owner=invite;
@@ -489,11 +489,11 @@
       const feedback=setTimeout(()=>{if(button.isConnected&&!host.inert)button.textContent='One moment…';},600);
       await home();
       clearTimeout(feedback);
-      if(added)sj.home?.toast((one||'They')+' can now open the same link and sign in');
+      if(added)sj.home?.toast((one||'They')+' can now sign in. Please forward them our message');
     }
     const main=show(0,one?'Add '+one+'’s email':'Who else wants to sign in?',
-      one?one+' can open the same link and sign in with their own email. Add it here to keep their place':
-        'Anyone on your invitation can open the same link with their own email. Add one here to keep their place. Children don’t need one',
+      one?one+' can open the same link and sign in with their own email. Add it here to keep their place. We won’t email them, so please forward them our message':
+        'Anyone on your invitation can open the same link with their own email. Children don’t need one. Add an email here to keep that person’s place. We won’t email them, so please forward them our message',
       one?'Add '+one:'Add this email',async()=>{
         const email=input.value.trim();
         try{await request('share',{email});}
@@ -505,6 +505,8 @@
         main.closest('form').querySelector('.gp-back').textContent='That’s everyone';
       },leave,'Not now');
     main.classList.add('gp-others');
+    // Under Not now it was one slip from being signed out. It is still on the home page, under Your invitation.
+    main.closest('form').parentElement.querySelector('.gp-signout')?.remove();
     const label=el('label','gp-field',one?one+'’s email':'Their email');
     input.type='email';input.name='other';input.required=true;input.maxLength=254;input.autocomplete='off';
     input.autocapitalize='none';input.spellcheck=false;

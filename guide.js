@@ -186,11 +186,11 @@ function shareAccess({el,action,sharing,said}){
   }
   form.addEventListener('submit',async event=>{
     event.preventDefault();event.stopPropagation();
-    if(await run(()=>sharing('share',{email:input.value}),'Added. They can now open your invitation link and sign in with it'))input.value='';
+    if(await run(()=>sharing('share',{email:input.value}),'Added. They can now sign in. Please forward them our message'))input.value='';
   });
   box.addEventListener('toggle',()=>{if(box.open)run(()=>sharing('sharers'));});
   box.append(el('summary','','Add another email'),
-    el('p','gp-share-lead','Everyone on your invitation can sign in on their own phone. They open the same link you were sent and use their own email. Adding an email here keeps a place for that person'),list,form,says);
+    el('p','gp-share-lead','Everyone on your invitation can sign in on their own phone. They open the same link you were sent and use their own email. Adding an email here keeps a place for that person. We won’t email them, so please forward them our message'),list,form,says);
   return box;
 }
 

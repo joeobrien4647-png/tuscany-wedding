@@ -2548,9 +2548,23 @@
       pause.querySelector('path').setAttribute('d', active ? 'M7 5v14m10-14v14' : 'M6 4v16l13-8Z');
       soundLabel();
     }
+    // Phones switch off after half a minute without a touch, and nothing about silent clips stops them: the film asks.
+    // A phone may say no (low battery, or before iOS 16.4). Then it plays as it did.
+    let lamp = null;
+    function stayAwake() {
+      navigator.wakeLock?.request('screen').then(lock => {
+        if (active && !lamp) lamp = lock;
+        else lock.release().catch(() => {});
+      }, () => {});
+    }
+    function letSleep() {
+      lamp?.release().catch(() => {});
+      lamp = null;
+    }
     function freeze() {
       if (active) offset = score();
       active = false;
+      letSleep();
       cancelAnimationFrame(frame);
       stopClips();
       silence();
@@ -2570,6 +2584,7 @@
       else if (released) unlockShots();
       // The opening before sign-in starts by itself, so it has no sound to ask for.
       if (wanted && released) playMusic();
+      if (released) stayAwake();
       tick();
     }
     function done(reason) {
@@ -2586,8 +2601,8 @@
     skip.addEventListener('click', () => done('skip'));
     pause.addEventListener('click', () => active ? freeze() : run());
     play.addEventListener('click', () => { run(); pause.focus({preventScroll:true}); });
-    // While the film waits, a tap on the picture starts it as the button does.
-    stage.addEventListener('click', () => { if (manual && released && !controls.hidden) run(); });
+    // While the film waits or has stopped, a tap on the picture starts it as the button does.
+    stage.addEventListener('click', () => { if (!active && released && !controls.hidden) run(); });
     music.addEventListener('click', toggleSound);
     document.addEventListener('keydown', event => {
       if (finished || holding || event.metaKey || event.ctrlKey || event.altKey) return;

@@ -1837,6 +1837,8 @@
   #first .fh-launch .fh-inner>.srj-feature[data-day]{padding:15px 12px;gap:9px}
   #first .gp-day-title{font-size:22px}
 }
+/* A message that needs two lines splits evenly, so no word is left on its own. */
+#first .fh-toast{text-wrap:balance}
 
 /* A single view of La Conca faces the guest's itinerary. Keep the shared card controls. */
 #first .fc-weekend.wj {

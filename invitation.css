@@ -499,6 +499,9 @@ body{margin:0;background:#0d1c2b}
 #first .gp-mail-address bdi{font:500 clamp(16px,2.1vw,19px)/1.35 var(--ui);color:var(--ink);overflow-wrap:anywhere;user-select:text}
 #first .gp-mail-way{font:400 17px/1.43 var(--ui);color:var(--ink-soft);text-wrap:pretty}
 #first .gp-mail-junk{margin:0;padding-left:13px;border-left:2px solid var(--gold-hi);font:500 17px/1.4 var(--ui);color:var(--ink);text-wrap:pretty}
+#first .gp-mail-title{display:block;margin-top:7px;font-weight:400}
+#first .gp-mail-help .gp-small{overflow-wrap:anywhere}
+#first .gp-mail-help .gp-small+.gp-small{margin-top:9px}
 #first .gp-mail-help summary{
   display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;min-height:44px;
   color:var(--gold-hi);font:500 16px/1.34 var(--ui)
