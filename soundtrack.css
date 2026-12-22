@@ -7,6 +7,8 @@
 #first .fc-songs .mix{grid-template-columns:minmax(0,1fr);min-width:0}
 #first .mix-scroll{margin:0;gap:14px;grid-template-columns:minmax(0,1fr);padding-bottom:16px}
 #first .mix-intro,#first .mix-note,#first .mix-status{font:400 15px/1.38 var(--ui);margin:0;color:var(--ink-soft)}
+#first .mix-intro{display:grid;gap:3px}
+#first .mix-intro strong{font:400 17px/1.35 var(--ui);color:var(--ink);text-wrap:pretty}
 #first .mix-status{padding:8px 0;color:var(--gold-hi)}
 #first .mix-status.mix-problem{color:#ffccbd}
 #first .mix-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line-gold);padding-block:5px}

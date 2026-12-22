@@ -16,8 +16,19 @@
     if (value) o.textContent = value;
     return o;
   };
-  const seen = () => { try { return localStorage.getItem(seenKey)==='yes'; } catch { return false; } };
-  const mark = () => { try { localStorage.setItem(seenKey,'yes'); } catch {} };
+  // Sophie and Joe's names, lettered as in the film (.sj-names in opening.css).
+  const names = (tag, cls) => {
+    const o = el(tag, cls + ' sj-names');
+    o.append('Sophie ', el('span', '', '&'), ' Joe');
+    return o;
+  };
+  // Before a reply, seen means this person has watched the film here: opening the link, or signing in, is not watching it.
+  // Once the household has replied, a phone that has been here before opens straight on the weekend.
+  const watchedKey = () => access.watchedKey?.() || seenKey;
+  const seen = () => {
+    try { return [watchedKey(),...(state?.profile?[seenKey]:[])].some(key=>localStorage.getItem(key)==='yes'); } catch { return false; }
+  };
+  const mark = () => { try { for (const key of [watchedKey(),seenKey]) localStorage.setItem(key,'yes'); } catch {} };
   const count = data => data.coming.filter(Boolean).length;
   // The reply as this phone loaded it. Saving compares against it, so later refreshes must not touch it.
   const copy = reply => reply ? JSON.parse(JSON.stringify(reply)) : null;
@@ -135,7 +146,7 @@
     const pane=el('div','gp-shell');
     const hero=el('aside','gp-image');
     hero.setAttribute('aria-label','La Conca in Tuscany');
-    hero.append(el('div','gp-couple','Sophie & Joe'),el('p','gp-place','La Conca, 28–31 May 2027'));
+    hero.append(names('div','gp-couple'),el('p','gp-place','La Conca, 28–31 May 2027'));
     const page=el('section','gp-panel'), feed=el('div','gp-page'), progress=el('div','gp-progress');
     const seq=essentials?(stage===5&&!count(draft)?['Sign in','Reply','Check']:['Sign in','Reply','Stay','Food','Check']):
       ['Sign in','Your reply','The details','Check & save'];
@@ -248,8 +259,8 @@
   }
   function reply(editing=false){
     const main=show(2,'Who’s coming?',people.length===1?
-      'We’d love to have you with us. Please reply by 28 February 2027':
-      'Please reply for everyone on your invitation by 28 February 2027','Continue',data=>{
+      'We’d love to have you with us. Please reply by 28\u00a0February\u00a02027':
+      'Please reply for everyone on your invitation by 28\u00a0February\u00a02027','Continue',data=>{
       draft.name=data.get('name');draft.coming=people.map((n,i)=>data.get('attend'+i)==='yes');
       draft.food=draft.food.map((s,i)=>draft.coming[i]?(s==='declined'?'':s):'declined');
       if(count(draft)) details(); else review();
@@ -259,7 +270,7 @@
       who.value=people[0];who.parentElement.hidden=true;
     }
     if(essentials && !state.profile){
-      main.closest('form').append(el('p','gp-small gp-summary','Once you’ve replied, you can explore the weekend, plan your journey and choose your songs'));
+      main.closest('form').append(el('p','gp-small gp-summary','Once you’ve replied, you can explore the weekend, plan your journey and add songs to the playlist'));
     }
     people.forEach((n,i)=>{
       const line=el('fieldset','gp-who');line.append(el('legend','',n));
@@ -392,7 +403,7 @@
     if(draft.food.includes('other'))main.append(el('p','gp-small','Please add the full details in Reply once your weekend opens'));
   }
   // Signing in opens the film. It plays in full once, then the next card rises
-  // over its last shot. Skip goes straight to that card.
+  // over its last shot. Until the household has replied there is no Skip: the film comes before the questions.
   let revealing=false;
   function reveal(options){
     revealing=true;
@@ -401,14 +412,18 @@
     if(!cinema)return playback('first',next);
     (async()=>{
       // The opening may still be playing: if it has not stopped at the names, it carries on.
-      const film=await cinema.open()||cinema.play(access.film('first'));
-      if(await film.landing==='cancel')return;
-      mark();next();
+      const must=!state.profile;
+      const film=await cinema.open({must})||cinema.play(access.film('first',must),{must});
+      const end=await film.landing;
+      if(end==='cancel'){revealing=false;return;}
+      if(end!=='missed')mark();
+      next();
     })();
   }
   function afterLogin(options){
     if(!state?.signedIn) return login();
-    if(!revealing && (cue==='first'||!seen())) return reveal(options);
+    // A fresh sign-in with no reply yet always starts with the film, whatever this phone has seen before.
+    if(!revealing && (cue==='first'||!seen()||(!state.profile&&access.justJoined?.()))) return reveal(options);
     invite=access.invitation();
     people=invite.people;
     if(!state.profile && !sj.repliesOpen(now())) {
@@ -432,29 +447,33 @@
     if(owner!==invite||!state?.signedIn)return;
     const others=people.filter((person,i)=>coming[i]&&person!==name).slice(0,places);
     if(!others.length)return home();
-    const one=others.length===1?others[0]:'', inputs=[];
-    const main=show(0,one?'Add '+one+'’s email':'Add their emails',
-      (one?one+' can open the same link and sign in with their own email. Add it here to keep their place':'Everyone on your invitation can open the same link and sign in with their own email. Add an email here to keep that person’s place'),
-      one?'Add '+one:'Add them',async()=>{
-        const filled=inputs.filter(input=>!input.disabled&&input.value.trim());
-        if(!filled.length&&!inputs.some(input=>input.disabled))throw new Error('Add an email, or choose Not now');
-        for(const input of filled){
-          try{await request('share',{email:input.value});}
-          catch(error){throw new Error(/permission|network|offline/i.test(error.message)?'We couldn’t add that. Please check your connection and try again':said(error));}
-          if(owner!==invite||!state?.signedIn)return;
-          input.disabled=true;
-        }
-        await home();
-        sj.home.toast((one||'They')+' can now open the same link and sign in');
-      },home,'Not now');
+    // One box, however big the household: children and anyone sharing a phone need no email of their own.
+    const one=others.length===1?others[0]:'', input=el('input'), kept=el('p','gp-small gp-kept');
+    let added=0;
+    async function leave(){
+      await home();
+      if(added)sj.home.toast((one||'They')+' can now open the same link and sign in');
+    }
+    const main=show(0,one?'Add '+one+'’s email':'Who else wants to sign in?',
+      one?one+' can open the same link and sign in with their own email. Add it here to keep their place':
+        'Anyone on your invitation can open the same link with their own email. Add one here to keep their place. Children don’t need one',
+      one?'Add '+one:'Add this email',async()=>{
+        const email=input.value.trim();
+        try{await request('share',{email});}
+        catch(error){throw new Error(/permission|network|offline/i.test(error.message)?'We couldn’t add that. Please check your connection and try again':said(error));}
+        if(owner!==invite||!state?.signedIn)return;
+        if(++added===others.length)return leave();
+        kept.textContent=email+' is added. Anyone else?';kept.hidden=false;
+        input.value='';input.focus();
+        main.closest('form').querySelector('.gp-back').textContent='That’s everyone';
+      },leave,'Not now');
     main.classList.add('gp-others');
-    others.forEach((person,i)=>{
-      const label=el('label','gp-field',person+'’s email'), input=el('input');
-      input.type='email';input.name='other'+i;input.required=!!one;input.maxLength=254;input.autocomplete='off';
-      input.autocapitalize='none';input.spellcheck=false;
-      inputs.push(input);label.append(input);main.append(label);
-    });
-    main.append(el('p','gp-small','You can also do this later, under Your invitation'));
+    const label=el('label','gp-field',one?one+'’s email':'Their email');
+    input.type='email';input.name='other';input.required=true;input.maxLength=254;input.autocomplete='off';
+    input.autocapitalize='none';input.spellcheck=false;
+    kept.hidden=true;kept.setAttribute('role','status');
+    label.append(input);
+    main.append(kept,label,el('p','gp-small','You can also do this later, under Your invitation'));
   }
   let current=null;
   let connected=false;
@@ -524,7 +543,7 @@
     if(editable)toolbar.append(action(essentials?'Change my reply':'Your details','gp-edit',edit));
     if(essentials){
       essentials.guide({
-        inner,el,action,profile:state.profile,ctx:current,
+        inner,el,names,action,profile:state.profile,ctx:current,
         edit:editable?edit:null,preferences:editable?preferences:null,
         sharing:people.length>1?request:null,said
       });

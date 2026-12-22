@@ -270,7 +270,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if (!Array.isArray(people) || !people.length || people.length>8 || !people.every(n=>typeof n==='string' && n.trim())) throw new Error('Invite');
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
     personal.clear();
-    member={uid:user.uid,token:key,people,display:welcome.display||people.join(' & ')};
+    member={uid:user.uid,token:key,people,justJoined:verifiedNow===true,display:welcome.display||people.join(' & ')};
     const raw=await within(load(key));
     const membershipRef=ref(db,accessPath);
     const observe=s=>{if(s.val()?.inviteKey!==key || s.val()?.email!==user.email) invalidate();};
@@ -586,16 +586,19 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       return {ok:true,synced,household:sj.store.clean({...before,pub,songs:latest})};
     }finally{stop?.();}
   }
+  let ticketRefused=false; // The last journey was turned down, so the connection was fine.
+  const turnedDown=error=>{ticketRefused=true;return error;};
   window.sjStoreTransport.use(async (path,method,body)=>{
+    ticketRefused=false;
     const owner=check(member?.token);
     if(method!=='GET')await connected();
     const base='travel/'+owner.token+'/';
     if(path.startsWith(base) && (method==='PUT'||method==='DELETE')){
       const n=Number(path.slice(base.length));
       if(!Number.isInteger(n)||n<0||n>7||owner.sendingTravel||owner.separateElsewhere)
-        throw new Error('Check the journeys sent from your original phone');
+        throw turnedDown(new Error('Check the journeys sent from your original phone'));
       const tickets=sj.store.travelCopy.read(owner.token).tickets.slice();
-      if((n && !tickets[0]) || (!n && method==='DELETE'))throw new Error('Check your main ticket');
+      if((n && !tickets[0]) || (!n && method==='DELETE'))throw turnedDown(new Error('Check your main ticket'));
       tickets[n]=method==='DELETE'?null:body;
       const group={version:(owner.travelVersion||0)+1,separate:tickets.slice(1).some(Boolean)};
       const home='household/'+owner.token+'/';
@@ -610,7 +613,8 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         owner.travelVersion=group.version;
         owner.newerJourney=owner.separateElsewhere=false;
         rememberReceipt('v'+group.version);
-      }finally{owner.sendingTravel=false;}
+      }catch(error){throw turnedDown(error);}
+      finally{owner.sendingTravel=false;}
       return;
     }
     const dest=path ? ref(db,path) : ref(db);
@@ -627,8 +631,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   },true);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   window.sjAccess={
-    cue,form,request,changeSong,essentials,bank,ask,asker:()=>auth.currentUser?.email||'',preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
-    seenKey:personal.seenKey, film:()=>'/invitation.html', invitation:()=>member,
+    cue,form,request,changeSong,essentials,bank,ask,ticketRefused:()=>ticketRefused,asker:()=>auth.currentUser?.email||'',preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
+    seenKey:personal.seenKey, film:(cue,must)=>'/invitation.html'+(must?'?must':''), invitation:()=>member,
+    watchedKey:()=>member ? 'sj-film-watched-'+member.uid : '', justJoined:()=>!!member?.justJoined,
     filmNames:()=>member ? {display:member.display,people:member.people} : null,
     onRefresh:fn=>{refreshed=fn;},onLost:fn=>{lost=fn;}
   };

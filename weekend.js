@@ -9,8 +9,6 @@
     sun: ['sunday-pool', 'The swimming pool overlooking the valley'],
     mon: ['valley', 'The view across the valley from La Conca']
   };
-  // The weak map keeps local ticks available even when the device blocks storage.
-  const wearLabels = { fri:'Outfits for all four days', sat:'Outfits for all four days', sun:'Outfits for all four days', mon:'Your accommodation' };
   const drawings = {
     fri:'M5 13h34L22 27Zm17 14v10m-8 1h16M13 14 9 4H3m16 15h11M29 12a7 7 0 1 1 7 5M34 5v6m4-3-3 3',
     sat:'M17 32a10 10 0 1 0-.1 0M28 38a10 10 0 1 0-.1 0M11 9l3-5h7l3 5-7 6Zm0 0h13m9 1h7m-3.5-3.5v7M4 33v6m-3-3h6',
@@ -293,13 +291,39 @@
       }
       list.append(opening, entries);
       if (view.timings) list.append(timings());
-      list.append(guideLink());
-      return list;
+      const more = outfits();
+      const jump = button('wk-guide-link', guide.after, () => land(more.firstChild, mayMove()));
+      jump.setAttribute('aria-controls', more.firstChild.id);
+      list.append(jump);
+      return [list, more, lodging(), keepsake()];
     }
 
-    function guideLink(day) {
-      const destination = !day ? null : day.key === 'mon' ? '#wj-stay' : '#wj-' + day.key;
-      return button('wk-guide-link', day ? wearLabels[day.key] : guide.after, () => visit('guide', '.wk-guide-link', destination));
+    // Every day's outfit, read together under the four posters. Each day's page has its own as well.
+    function outfits() {
+      const panel = el('section', 'wj-looks'), title = packTitle();
+      panel.setAttribute('aria-labelledby', title.id);
+      panel.append(title);
+      for (const look of looks.filter(look => look.wear)) {
+        const row = el('div', 'wj-look'), copy = el('div');
+        row.dataset.pack = look.key;
+        copy.append(el('p', 'wj-date', look.date + ', ' + look.name), el('p', 'wj-theme', look.wear));
+        look.extras.forEach(item => copy.append(el('p', 'wj-also', item)));
+        row.append(illustration(el, look.key), copy);
+        panel.append(row);
+      }
+      return panel;
+    }
+
+    function packTitle() {
+      const title = el('h3', 'wk-pack-title', guide.heading);
+      title.id = 'wj-outfits';
+      title.tabIndex = before ? 0 : -1;
+      return title;
+    }
+
+    function land(target, smooth) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
     }
 
     function showDay(day) {
@@ -342,7 +366,7 @@
           title.prepend(illustration(el,day.key));
           dress.append(title, el('p', 'wk-wear', row.text));
           if (row.tags.length) {
-            const extras = el('ul', 'wj-also');
+            const extras = el('ul', 'wj-bring');
             for (const item of row.tags) extras.append(el('li', 'wk-extra', item));
             dress.append(extras);
           }
@@ -362,7 +386,10 @@
       place.append(shot, el('figcaption', '', shot.alt));
       shot.alt = '';
       page.append(place);
-      page.append(guideLink(day), button('wj-back', view.back, () => {
+      if (day.key === 'mon') {
+        page.append(button('wk-guide-link', 'Your accommodation', () => visit('index', '.wk-guide-link', '#wj-stay')));
+      }
+      page.append(button('wj-back', view.back, () => {
         if (!stepBack()) show('index');
       }));
       return page;
@@ -399,24 +426,14 @@
     }
 
     function jumpTo(label, target) {
-      const jump = button('wj-stay-link', label, () => {
-        target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'start' });
-      });
+      const jump = button('wj-stay-link', label, () => land(target));
       jump.setAttribute('aria-controls', target.id);
       return jump;
     }
 
-    function wardrobe() {
-      const panel = el('div', 'wk-guide'), stayPanel = lodging();
-      if (before) {
-        const shortcuts = el('div', 'wj-progress');
-        const title = el('h3', 'wk-pack-title', guide.heading);
-        title.id = 'wj-outfits';
-        title.tabIndex = 0;
-        shortcuts.append(el('p', 'wk-range', w.home.launch.dates), jumpTo('Dress codes', title));
-        panel.append(shortcuts, stayPanel, title);
-      }
+    // The four days and what to wear, as a picture to keep.
+    function keepsake() {
+      const panel = el('div', 'wj-keepsake');
       const preview = el('details', 'wj-preview'), summary = el('summary', '', 'View the picture here');
       const output = el('img');
       output.alt = 'The same four days and what to wear as the guide below';
@@ -458,12 +475,14 @@
       const status = el('p', 'wk-save-status');
       status.setAttribute('role', 'status');
       panel.append(save, status, preview);
-      if (!before) {
-        const intro = el('div', 'wj-progress');
-        const label = stay === 'own' ? guide.nearby : stay === 'villa' ? guide.stay : 'Where to stay';
-        intro.append(jumpTo(label, stayPanel));
-        panel.append(intro);
-      }
+      return panel;
+    }
+
+    // Before the reply: costs, dress codes and the plan on one page. Afterwards all of it lives under the four posters.
+    function wardrobe() {
+      const panel = el('div', 'wk-guide'), shortcuts = el('div', 'wj-progress'), title = packTitle();
+      shortcuts.append(el('p', 'wk-range', w.home.launch.dates), jumpTo('Dress codes', title));
+      panel.append(shortcuts, lodging(), title, keepsake());
       if (view.timings) panel.append(timings());
       for (const [i, look] of looks.entries()) {
         const row = el('section', 'wk-look wj-day');
@@ -489,7 +508,7 @@
         }
         const agenda = el('details', 'wj-agenda'), summary = el('summary', '', 'What’s on');
         summary.tabIndex = 0;
-        agenda.open = before;
+        agenda.open = true;
         agenda.append(summary);
         if (lead(days[i])) agenda.append(el('p', 'wk-outline', lead(days[i])));
         for (const { when, what } of steps(days[i])) {
@@ -498,8 +517,7 @@
         row.append(agenda);
         panel.append(row);
       }
-      if (!before) panel.append(stayPanel);
-      panel.append(button('wj-back', backLabel(), () => { if (!stepBack()) card.close(); }));
+      panel.append(button('wj-back', backLabel(), () => card.close()));
       return panel;
     }
 
@@ -523,7 +541,7 @@
       if (day && current !== day.key) show(day.key, '[aria-pressed="true"]');
     }
     function show(key, target, scrollTop = 0) {
-      if (current === 'guide') releasePicture();
+      releasePicture();
       current = key;
       drag = null;
       const day = days.find(d => d.key === key);
@@ -542,21 +560,18 @@
           cover.replaceChildren(photo, kicker, heading);
         }
       }
-      card.heading(day ? day.name : isGuide ? (before ? view.title : guide.heading) : view.title,
-        day ? day.date : guide.place);
+      card.heading(day ? day.name : view.title, day ? day.date : guide.place);
       body.tabIndex = isGuide ? 0 : -1;
-      body.replaceChildren(day ? showDay(day) : isGuide ? wardrobe() : index());
+      body.replaceChildren(...(day ? [showDay(day)] : isGuide ? [wardrobe()] : index()));
       close.classList.toggle('wj-return', trail.length > 0);
       card.closeLabel(trail.length || isGuide ? backLabel() : undefined);
       frame.scrollTop = 0;
       body.scrollTop = scrollTop;
       if (card.live()) {
         const next = (target && body.querySelector(target)) || heading;
+        if (target === '#wj-stay') return land(next);
         next.focus({ preventScroll: true });
-        if (target) {
-          if (isGuide) next.closest('[data-pack]')?.setAttribute('data-chosen','');
-          ((isGuide && next.closest('[data-pack]')) || next).scrollIntoView({ block: isGuide ? 'start' : 'nearest' });
-        }
+        if (target) next.scrollIntoView({ block: 'nearest' });
       }
     }
     frame.addEventListener('keydown', event => {
@@ -585,7 +600,9 @@
     });
     card.beforeClose(stepBack);
     const direct = days.find(d => d.key === card.data);
-    show(direct ? direct.key : (before || card.data === 'guide') ? 'guide' : 'index');
+    show(direct ? direct.key : before ? 'guide' : 'index');
+    // Asked for the outfits: open on them, once the card is on the page.
+    if (card.data === 'guide') Promise.resolve().then(() => { if (card.live()) land(body.querySelector('#wj-outfits')); });
   }
 
   api.cover = (el, key) => photograph(el, key, true);

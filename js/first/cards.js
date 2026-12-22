@@ -568,6 +568,7 @@
       const note = card.el('p', 'fc-note');
       note.setAttribute('role', 'status');
       note.hidden = true;
+      if (root.sjCalendar) card.body.appendChild(card.el('p', 'fc-note', root.sjCalendar.welcome('room', card.ctx.now(), true)));
       card.body.appendChild(list);
       card.body.appendChild(note);
       const say = text => { note.textContent = text; note.hidden = false; };

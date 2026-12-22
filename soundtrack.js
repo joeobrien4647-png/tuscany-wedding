@@ -22,7 +22,7 @@
     let overview=complete(), closed=false, pictureURL, displayed;
     let active=prompt(), busy=false, sequence=0, timer, cutoff, hidden={}, known={}, board;
     const wires={store:first.store,apple:catalog?first.apple:{lookup:async()=>({})}};
-    card.heading('Tuscany soundtrack');
+    card.heading('The playlist');
     card.body.classList.add('mix');
     if(card.host.querySelector('.fh-inner[data-still]'))card.body.setAttribute('data-still','');
     const intro=el('p','mix-intro');
@@ -107,7 +107,7 @@
         overview=complete();
         render();moveFocus=true;
         tell(removed?'Song removed':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen');
-        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs');
+        if(!result.synced)tell('Saved for Sophie and Joe. Everyone’s requests will refresh when you reopen the playlist');
         if(removed && previous && canEdit()){
           const undo=button('mix-text mix-undo','Undo',()=>save({day:previous.day,song:previous}));
           undo.setAttribute('aria-label','Undo removing '+previous.title);
@@ -176,7 +176,7 @@
       image.alt=entries.length===1?'A picture of the song listed above':'A picture of the songs listed above';
       backup.append(el('summary','','View the picture here'),image);
       backup.hidden=true;
-      const download=button('mix-print-button','Save your tracklist as a picture',async()=>{
+      const download=button('mix-print-button','Save your songs as a picture',async()=>{
         if(download.disabled)return;
         download.disabled=true;
         download.setAttribute('aria-busy','true');
@@ -192,7 +192,7 @@
           const link=el('a');
           if('download' in link){
             link.href=pictureURL;
-            link.download='Sophie and Joe - Tuscany soundtrack.png';
+            link.download='Sophie and Joe - Wedding playlist.png';
             backup.append(link);link.click();link.remove();
           }else backup.open=true;
         }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now';}
@@ -283,9 +283,11 @@
       const open=canEdit();
       closed=!open;
       if(closed || !complete())overview=closed;
-      intro.textContent=closed?messages.closed:overview?
-        'We’ve got all three requests. You can change them until the end of 1 May, UK time':
-        'One song a day per invitation. Choose by the end of 1 May, UK time';
+      const [lead,note]=closed?[messages.closed]:overview?
+        ['Thank you, your three songs are in','You can change them until the end of 1 May, UK time']:
+        ['Help us make the wedding playlist with a song for each day','One song a day per invitation, by the end of 1 May, UK time'];
+      intro.replaceChildren(el('strong','',lead));
+      if(note)intro.append(el('span','',note));
       tabs.hidden=overview;
       tabs.replaceChildren();panel.replaceChildren();earlier.replaceChildren();
       if(overview){

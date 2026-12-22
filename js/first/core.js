@@ -320,15 +320,15 @@
   const ARRIVAL_PLACE = { ROAD: 'By road', TRAIN: 'By train', ITALY: 'Already in Italy' };
   const landsAt = (t) => (t.to === 'OTHER' ? t.toText || 'somewhere else' : t.to);
 
-  // A ticket from travelRows in one plain line for the dashboard, airport codes as saved.
-  function ticketLine(t) {
+  // A ticket from travelRows in one plain line for the dashboard, airport codes as saved. Short leaves out the last stretch.
+  function ticketLine(t, short) {
     if (!isObj(t)) return '';
     const kind = TICKET_FROM[t.from];
     let trip = kind || t.from + ' to ' + landsAt(t) + (t.via === 'change' ? ' with a change' : '');
     if (t.from === 'ABROAD') trip = kind + ' to ' + landsAt(t);
     if (t.from === 'ITALY') trip = kind + (t.to ? ', landing at ' + landsAt(t) : ', not flying');
     const names = Array.isArray(t.who) && t.who.length ? t.who.join(', ') + ': ' : '';
-    const line = [trip, TICKET_LAST[t.last], TICKET_ARRIVE[t.arrive] + ' ' + TICKET_LEAVE[t.leave]].join(', ');
+    const line = [trip].concat(short ? [] : TICKET_LAST[t.last], TICKET_ARRIVE[t.arrive] + ' ' + TICKET_LEAVE[t.leave]).join(', ');
     // After the names the sentence carries on in lower case, but an airport code stays as it is.
     return names + (names && kind ? line.charAt(0).toLowerCase() + line.slice(1) : line);
   }

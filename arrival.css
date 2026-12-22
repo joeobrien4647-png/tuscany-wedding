@@ -6,7 +6,7 @@
   padding:calc(var(--top) + 16px) 74px 16px var(--arrival-pad);background:var(--night)
 }
 #first .fc-travel.arrival-card .fc-inner{grid-template-rows:auto minmax(0,1fr)}
-#first .fc-travel.arrival-card .fc-body{grid-template-rows:minmax(0,1fr)}
+#first .fc-travel.arrival-card .fc-body{grid-template-rows:minmax(0,1fr);padding-top:0}
 #first .fc-travel.arrival-card .fc-close{top:calc(var(--top) + 8px);right:max(12px,env(safe-area-inset-right));background:#112d38;color:var(--ink)}
 #first .arrival-card .tc-arrival{padding:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 #first .arrival-card .tc-arrival:before{display:none}
@@ -82,20 +82,28 @@
 }
 #first .fc-travel .tc-way{
   display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:8px;
-  text-align:left;font:500 16px/1.23 var(--ui);color:var(--ink);background:#ffffff07;
-  border:1px solid var(--line-gold);border-radius:12px;text-wrap:balance;overflow-wrap:anywhere;touch-action:manipulation
+  text-align:left;font:500 16px/1.23 var(--ui);text-wrap:balance;overflow-wrap:anywhere;touch-action:manipulation
 }
-#first .fc-travel .tc-way:first-child{grid-column:1/-1;background:#edc17d14;color:var(--gold-hi);border-color:var(--gold)}
+#first .fc-travel .tc-way:first-child{grid-column:1/-1}
 #first .fc-travel .tc-way .gp-line{width:23px;height:23px;color:var(--gold-hi)}
-#first .fc-travel .tc-way:active{background:#edc17d27}
 #first .fc-travel .tc-airports{
   display:block;max-width:100%;min-width:0;min-height:48px;padding:8px 12px;
   font:500 16px/1.3 var(--ui);color:var(--ink);border:1px solid var(--gold);border-radius:8px;
   background:var(--night-2);color-scheme:dark
 }
 #first .fc-travel .tc-airports:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+/* The confirmation: when we will see them, then the way out. Anything else they might need is a quiet link. */
+#first .fc-travel .tc-see{margin:0;font:italic 500 clamp(24px,6.6vw,32px)/1.15 var(--display);letter-spacing:-.025em;color:var(--gold-hi);font-variant-numeric:lining-nums}
+#first .fc-travel .tc-tray:has([data-k=finish]) .tc-opts{gap:2px}
+#first .fc-travel .tc-tray:has([data-k=finish]) :is(.tc-note,.tc-see,.tc-chips){margin-bottom:8px}
+#first .fc-travel .tc-tray :is(.tc-text,.tc-live){font-size:15px}
+/* While the ticket is checked, a pencil in each box says it can be changed. */
+#first .fc-travel .tc-f{position:relative}
+#first .fc-travel .tc-f .gp-line{position:absolute;top:7px;right:8px;width:14px;height:14px;color:var(--gold-deep);opacity:0;transition:opacity .25s}
+#first .fc-travel .tc-review .tc-f .gp-line{opacity:1}
 #first .fc-travel .tc-origin-chips{display:flex;flex-wrap:wrap;margin:-3px}
-#first .fc-travel:not(.arrival-card) :is(.tc-chip,.tc-back,.tc-view,.tc-live,.tc-text,.tc-f,.tc-row){
+#first .fc-travel .tc-origin-chips .tc-chip:before{content:none}
+#first .fc-travel:not(.arrival-card) :is(.tc-chip,.tc-day,.tc-back,.tc-view,.tc-live,.tc-text,.tc-f,.tc-row,.tc-pick){
   min-width:44px;min-height:44px;touch-action:manipulation
 }
 #first .fc-travel .tc-tray .tc-note{font:400 15px/1.38 var(--ui);color:var(--ink-soft)}
@@ -108,6 +116,9 @@
 #first .fc-travel .tc-tray .tc-back{font-size:14px}
 #first .fc-travel .tc-head .tc-h{font:500 clamp(21px,2.2vw,28px)/1.17 var(--display);font-variant-numeric:lining-nums}
 #first .fc-travel .tc-opts{grid-template-columns:minmax(0,1fr);gap:9px}
+#first .fc-travel .tc-tray:has(.tc-pick) .tc-opts{gap:7px}
+#first .fc-travel .tc-tray:has(.tc-days) .tc-opts{gap:6px}
+#first .fc-travel .tc-day{min-height:clamp(58px,8.6svh,78px)}
 #first .fc-travel .tc-tray{min-width:0}
 #first .fc-travel .tc-tray .tc-cta{height:auto;white-space:normal;font-size:16px}
 #first .fc-travel .tc-tray:has(.tc-ways) .tc-opts{align-content:safe center}
@@ -115,7 +126,7 @@
 #first .fc-travel .tc-airports option,#first .fc-travel .tc-airports optgroup{background:#102831;color:#f8efdc}
 #first .fc-travel .tc-airports option:disabled{color:var(--mist)}
 @media(hover:hover){
-  #first .fc-travel .tc-way:hover{background:#edc17d21;border-color:var(--gold-hi)}
+  #first .fc-travel :is(.tc-chip,.tc-day,.tc-row,.tc-pick,.tc-way):not(.tc-on):hover{background:#e7f6ec12;border-color:#bad4d1}
 }
 @media(max-width:540px){
   #first .fc-travel .tc-way{font-size:15px;gap:7px;min-height:48px}
@@ -127,6 +138,10 @@
   #first .fc-travel .tc-tray .tc-note{font-size:14px}
   #first .fc-travel .tc-ways{gap:6px}
   #first .fc-travel .tc-tray .tc-chip{padding-inline:10px}
+  #first .fc-travel .tc-day{font-size:16px;padding-block:5px 6px}
+  #first .fc-travel .tc-day.tc-on:before{top:1px;right:3px}
+  #first .fc-travel .tc-stamp{font-size:14px;right:9px}
+  #first .fc-travel :is(.tc-review,.tc-stamped) .tc-foot{padding-right:112px}
   #first .fc-travel .tc-head .tc-h{font-size:19px}
 }
 @media(max-height:535px) and (max-width:599px){
@@ -154,6 +169,10 @@
     background:radial-gradient(ellipse at center,#21464e42,transparent 80%);
   }
   #first .fc-travel .tc-tray .tc-opts{gap:14px}
+  #first .fc-travel .tc-tray:has(.tc-pick) .tc-opts{gap:10px}
+  #first .fc-travel .tc-tray:has(.tc-days) .tc-opts{gap:11px}
+  #first .fc-travel .tc-day{min-height:74px;font-size:20px}
+  #first .fc-travel .tc-day small{font-size:15px}
   #first .fc-travel .tc-tray .tc-note{font-size:17px}
   #first .fc-travel .tc-ways{gap:12px}
   #first .fc-travel .tc-way{min-height:66px;font-size:17px}
@@ -168,12 +187,14 @@
   }
   #first .fc-travel .tc-ticket-wrap{padding-bottom:calc(10px + var(--bottom));padding-inline:max(11px,env(safe-area-inset-left)) 11px}
   #first .fc-travel .tc-head .tc-h{font-size:20px}
-  #first .fc-travel .tc-tray .tc-opts,#first .fc-travel .tc-ways{gap:7px}
+  #first .fc-travel .tc-tray :is(.tc-opts,.tc-ways),#first .fc-travel .tc-tray:has(.tc-days,.tc-pick) .tc-opts{gap:7px}
+  #first .fc-travel .tc-day{min-height:56px;font-size:17px;padding-block:5px 6px}
+  #first .fc-travel .tc-day small{font-size:13px}
   #first .fc-travel .tc-tray .tc-note{font-size:14px}
   #first .fc-travel .tc-way{font-size:14px;min-height:46px;padding:6px;gap:6px}
   #first .fc-travel .tc-way .gp-line{width:20px;height:20px}
   #first .fc-travel:not(.arrival-card) .fc-t{top:calc(var(--top) + 12px);left:max(13px,env(safe-area-inset-left))}
-  #first .fc-travel .tc-view{top:calc(var(--top) + 33px);left:max(13px,env(safe-area-inset-left))}
+  #first .fc-travel .tc-view{left:max(13px,env(safe-area-inset-left))}
   #first .fc-travel .tc-tray .tc-chip{font-size:14px;min-height:44px}
   #first .fc-travel .tc-tray .tc-cta{min-height:46px;font-size:16px}
 }

@@ -325,6 +325,8 @@
     for (const [name, label, callback] of [['weekend', 'See the weekend', options.onWeekend], ['travel', 'Getting there', options.onTravel]]) {
       if (typeof callback === 'function') actions.append(button(name, label, () => { close(true); callback(); }));
     }
+    // What this is, and that it is not the last one. The page for the day itself needs neither.
+    if (key !== 'today') body.append(el('p', 'about', root.sjCalendar.welcome(key, now(), resident)));
     dialog.append(head, body);
     if (actions.childElementCount) dialog.append(actions);
     const dispose = key === 'pass' ? pass(body, sj, options, resident, now) :

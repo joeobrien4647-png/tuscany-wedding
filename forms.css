@@ -1,9 +1,8 @@
-/* Keep the two names together if the script font is still on its way. */
+/* Keep the names on the sign-in card together if the script font is still on its way. */
 @font-face{
   font-family:"Invitation italic";font-display:swap;size-adjust:67%;
   src:local("Georgia Italic"),local("Georgia-Italic"),local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Georgia")
 }
-#first .gp-image .gp-couple,#first .gp-view-text .gp-signature{--script:"Italianno","Invitation italic",Georgia,serif}
 
 /* From the last shot of La Conca to the reply. Keep the paper grain out of the reading area. */
 :root {color-scheme:dark}
@@ -38,7 +37,7 @@ body{margin:0;background:#0d1c2b}
   z-index:-1;pointer-events:none
 }
 #first .gp-shell .gp-image::after{content:none}
-#first .gp-image .gp-couple{font:400 clamp(66px,8.2vw,142px)/.94 var(--script);text-shadow:0 2px 16px #07131c}
+#first .gp-image .gp-couple{font-size:clamp(45px,5.6vw,97px);margin-bottom:.1em;text-shadow:0 2px 16px #07131c}
 #first .gp-image .gp-place{font:400 clamp(15px,1.4vw,22px)/1.35 var(--ui);letter-spacing:.025em;text-transform:none;color:#fff7e4;
   margin:10px 12px max(52px,9svh);text-shadow:0 2px 6px #091720}
 #first .gp-shell .gp-panel{
@@ -172,7 +171,7 @@ body{margin:0;background:#0d1c2b}
 #first .gp-page .gp-review-note{display:block;color:var(--ink-soft);font:400 15px/1.4 var(--ui);margin-top:4px;white-space:pre-line}
 #first .gp-controls .gp-back+.gp-next{margin-left:0}
 @media (min-width:820px) and (max-height:560px){
- #first .gp-image .gp-couple{font-size:clamp(44px,6vw,72px)}
+ #first .gp-image .gp-couple{font-size:clamp(30px,4.1vw,49px)}
  #first .gp-image .gp-place{margin-bottom:32px;font-size:16px}
 }
 @media(max-width:819px){
@@ -180,8 +179,8 @@ body{margin:0;background:#0d1c2b}
  #first .gp-shell .gp-image{height:clamp(92px,15svh,158px)}
  #first .gp-shell[data-stage="1"] .gp-image{height:clamp(136px,23svh,228px)}
  #first .gp-shell .gp-image::before{background:linear-gradient(180deg,#081a2a35,#081a2a42 30%,#0d1c2bed 97%,#0d1c2b)}
- #first .gp-shell .gp-image .gp-couple{font-size:clamp(42px,6.4svh,63px)}
- #first .gp-shell[data-stage="1"] .gp-couple{font-size:clamp(54px,8.4svh,84px)}
+ #first .gp-shell .gp-image .gp-couple{font-size:clamp(29px,4.4svh,43px)}
+ #first .gp-shell[data-stage="1"] .gp-couple{font-size:clamp(37px,5.7svh,57px)}
  #first .gp-shell .gp-image .gp-place{font-size:15px;margin:1px 4px 9px;color:#fff6e7}
  #first .gp-shell .gp-panel{display:block;overflow:visible;padding:18px max(var(--panel-gutter),env(safe-area-inset-right)) max(28px,calc(env(safe-area-inset-bottom) + 18px)) max(var(--panel-gutter),env(safe-area-inset-left));background:var(--night)}
  #first .gp-shell .gp-page{margin:0 auto}
@@ -196,8 +195,8 @@ body{margin:0;background:#0d1c2b}
 @media(max-width:819px) and (max-height:720px){
  #first .gp-shell[data-stage="1"] .gp-image{height:clamp(100px,18svh,128px)}
  #first .gp-shell .gp-image{height:84px}
- #first .gp-shell .gp-image .gp-couple{font-size:40px}
- #first .gp-shell[data-stage="1"] .gp-couple{font-size:48px}
+ #first .gp-shell .gp-image .gp-couple{font-size:27px}
+ #first .gp-shell[data-stage="1"] .gp-couple{font-size:33px}
  #first .gp-shell .gp-image .gp-place{margin:1px 2px 7px;font-size:14px}
  #first .gp-shell .gp-panel{padding-top:11px}
  #first .gp-page .gp-progress{margin-bottom:10px}

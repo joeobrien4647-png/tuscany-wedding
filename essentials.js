@@ -128,10 +128,11 @@ function details({show,el,draft,next,back,editing,fromStay}){
   // answer is the last, quiet thing on the page.
   if(!validStay(draft.stay))draft.stay='villa';
   const titles={villa:'You’re staying with us',own:'Staying nearby'};
-  const main=show(3,titles[draft.stay],
-    'We’d love you to stay with us at La Conca, from the first pizza to the last breakfast',
+  const leads={villa:'We’d love you to stay with us at La Conca, from the first pizza to the last breakfast',
+    own:'You’re welcome at everything, all weekend. You just need to book your own place to stay'};
+  const main=show(3,titles[draft.stay],leads[draft.stay],
     fromStay?'Review my changes':editing?'Apply changes':'Continue to food',next,back,editing?'Cancel':'Back');
-  const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading');
+  const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading'), lead=form.parentElement.querySelector('.gp-lead');
   const group=el('fieldset','gp-stay');
   group.setAttribute('aria-labelledby','gp-title');
   const total='£'+(sj.SHARE_GBP*attending).toLocaleString('en-GB');
@@ -154,6 +155,7 @@ function details({show,el,draft,next,back,editing,fromStay}){
   function update(){
     draft.stay=form.querySelector('[name=stay]:checked').value;
     heading.textContent=titles[draft.stay];
+    lead.textContent=leads[draft.stay];
     cost.textContent=draft.stay==='own'?'Nothing to pay us. '+stayNote('own'):
       sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied',1);
   }

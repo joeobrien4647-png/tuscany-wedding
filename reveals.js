@@ -169,8 +169,12 @@
       }
     }
     container.append(teaser);
-    // One plain line under the letter: this is not the only one.
-    if (sealed) container.append(coming = node('p', 'coming', 'Plenty more to come before the wedding'));
+    // Under the letter: what is inside it, then that it is not the last one.
+    const about = node('span', 'about'), soon = node('span', 'soon');
+    if (sealed) {
+      container.append(coming = node('p', 'coming'));
+      coming.append(about, soon);
+    }
 
     let modal, list, close, intro, timer, beat, requested, opener;
     // The letter's own clock: once a minute, then every second on the last day.
@@ -195,7 +199,13 @@
         feature.textContent = key ? plan.action(key, time, options.resident, roomAvailable) : '';
         feature.hidden = !feature.textContent;
       }
-      if (coming) coming.hidden = !next;
+      if (coming && !opening) {
+        const key = waits || next?.[0];
+        coming.hidden = !key;
+        about.textContent = !key ? '' : key === 'closing' ? 'Your last chance to pick a song' : 'Inside: ' + plan.about(key, options.resident);
+        soon.textContent = key ? plan.soon(waits ? time : at(key)) : '';
+        coming.toggleAttribute('data-more', !!soon.textContent);
+      }
       options.onRefresh?.(time, feature);
       if (opening) {
         // The envelope is being opened. It moves on once the page is out.
@@ -323,7 +333,7 @@
       list = node('ol', 'list');
       list.tabIndex = 0;
       list.setAttribute('aria-label', 'Planned reveals');
-      intro = node('p', 'intro', 'More is coming before the wedding. We’ll share each one here closer to the time');
+      intro = node('p', 'intro', 'Each of these opens on its own date, with a new part of the weekend inside. More exciting reveals coming very soon');
       modal.append(head, intro, list);
       first.append(modal);
       teaser.setAttribute('aria-expanded', 'true');

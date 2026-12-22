@@ -139,6 +139,7 @@
       row.appendChild(v);
       row.appendChild(s);
       b.appendChild(row);
+      if (card.art) b.appendChild(card.art('edit'));   // shown while the ticket is being checked
       b.disabled = true;
       grid.appendChild(b);
       return { key, b, v, s };
@@ -286,7 +287,7 @@
       if (!card.ticketCopy) return {};
       const chosen = i === n ? who : tickets[i] && tickets[i].who;
       const party = i === 0 ? uncovered() : coming().filter(p => chosen && chosen[p.i]);
-      return card.ticketCopy(party.map(p => p.name), i, tickets[0]);
+      return card.ticketCopy(party.map(p => p.name), i, tickets[0], i === n ? plan : tickets[i]);
     }
     const freeSlot = () => { for (let i = 1; i < MAX_TICKETS; i++) if (!tickets[i]) return i; return -1; };
     function canAddAnother() {
@@ -368,15 +369,15 @@
       });
       sum.textContent = travel.summary(plan, data, w);
       meta.textContent = n > 0 ? core.fill(T.stamped.ticket, { n: n + 1 }) : w.cover.foot;
-      ticket.className = 'tc-ticket' + (step === 'stamped' ? ' tc-stamped' : '') + (step === 'stamped' && slam ? ' tc-slam' : '');
+      ticket.className = 'tc-ticket' + (step === 'done' ? ' tc-review' : '') + (step === 'stamped' ? ' tc-stamped' : '') + (step === 'stamped' && slam ? ' tc-slam' : '');
       slam = false;
     }
 
     // ---- drawing the tray ----
     // Every control carries a key, so focus and the list's scroll survive a redraw of the same step.
     function keyed(e, key) { e.dataset.k = key; return e; }
-    function chip(key, label, small, on, fn) {
-      const b = keyed(button('tc-chip' + (on ? ' tc-on' : ''), label, fn), key);
+    function chip(key, label, small, on, fn, cls) {
+      const b = keyed(button((cls || 'tc-chip') + (on ? ' tc-on' : ''), label, fn), key);
       if (small) b.appendChild(el('small', null, small));
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       return b;
@@ -387,6 +388,17 @@
       return box;
     }
     const label = text => el('p', 'tc-lab', text);
+    // One choice to a line: its drawing (where the card has them), its name and what is worth knowing about it.
+    // on is null for a line that leads somewhere instead of being picked.
+    function pick(key, art, name, under, on, fn) {
+      const b = keyed(button('tc-pick' + (on ? ' tc-on' : ''), null, fn), key), say = el('span', 'tc-say');
+      if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (card.art) b.appendChild(card.art(art));
+      say.appendChild(el('b', null, name));
+      if (under) say.appendChild(el('small', null, under));
+      b.appendChild(say);
+      return b;
+    }
     // A row of the route list: a title, the drive on the right, a quieter line under it and, when known, a price.
     function tripRow(key, title, right, under, price, on, fn) {
       const b = keyed(button('tc-row' + (on ? ' tc-on' : ''), null, fn), key);
@@ -408,6 +420,8 @@
       return a;
     }
     const airports = () => travel.airportsByDrive(data);
+    const planLine = p => JSON.stringify(travel.ticketOf(p));
+    const unchanged = () => !!tickets[n] && planLine(plan) === planLine(travel.planOf(tickets[n]));
     const shortName = a => (typeof a.shortName === 'string' ? a.shortName : a.code);
     const driveLabel = a => (isObject(a.drive) && typeof a.drive.label === 'string' ? a.drive.label : '');
     function priceText(p) {
@@ -514,32 +528,34 @@
       },
       last(t) {
         t.title = T.last.title;
-        const options = travel.lastOptions(plan);
-        t.opts.appendChild(chips(options.map(k => chip('last-' + k, T.last.options[k], '', plan.last === k, () => set({ last: k })))));
         const facts = travel.lastFacts(plan, data, w);
-        if (facts.length) {
-          const box = el('div', 'tc-fact');
-          facts.forEach(line => box.appendChild(el('p', null, line)));
-          t.opts.appendChild(box);
-        }
-        if (options.indexOf('lift') >= 0) t.opts.appendChild(el('p', 'tc-note', T.last.liftNote));
+        travel.lastOptions(plan).forEach(k => t.opts.appendChild(
+          pick('last-' + k, k, T.last.options[k], k === 'lift' ? T.last.liftNote : facts[k], plan.last === k, () => set({ last: k }))));
       },
       days(t) {
         t.title = T.days.title;
-        t.opts.appendChild(label(T.days.arriving));
-        t.opts.appendChild(chips(travel.ARRIVE.map(k => chip('arr-' + k, T.days.arrive[k], '', plan.arrive === k, () => set({ arrive: k })))));
-        t.opts.appendChild(label(T.days.leaving));
-        t.opts.appendChild(chips(travel.LEAVE.map(k => chip('lea-' + k, T.days.leave[k], '', plan.leave === k, () => set({ leave: k })))));
+        // Each day says what is on, so nobody has to look up what they would miss.
+        function days(heading, keys, names, picked, prefix, choice) {
+          const row = el('div', 'tc-days');
+          keys.forEach(k => row.appendChild(chip(prefix + k, names[k], T.days.on[k], picked === k, () => set(choice(k)), 'tc-day')));
+          t.opts.appendChild(label(heading));
+          t.opts.appendChild(row);
+        }
+        days(T.days.arriving, travel.ARRIVE, T.days.arrive, plan.arrive, 'arr-', k => ({ arrive: k }));
+        days(T.days.leaving, travel.LEAVE, T.days.leave, plan.leave, 'lea-', k => ({ leave: k }));
       },
       done(t) {
         const may = travel.canStamp(ctx.household);
         const direct = card.singleReview && may === 'yes';
+        if (direct && unchanged()) { TRAYS.parts(t); return; }
         if (direct || (mode === 'confirm' && !failed)) {
           t.title = T.done.review;
           t.back = direct ? (tickets[n] ? backToStamped : () => go('days')) : () => go('done');
           t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).review || T.done.warning));
           if (failed) t.opts.appendChild(note(T.done.failed, 'alert'));
           if (direct) {
+            if (ticketCopy(n).nights) t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).nights));
+            t.opts.appendChild(el('p', 'tc-note', T.done.hint));
             const live = liveLink();
             if (live) t.opts.appendChild(live);
           }
@@ -556,20 +572,33 @@
         if (may === 'yes') t.cta = { key: 'review-stamp', text: failed ? T.done.retry : T.done.stamp, fn: () => go('done', 'confirm'), busy };
         else if (may === 'reply') t.cta = { key: 'reply', text: T.done.needReply, fn: goReply };
       },
+      // A shared ticket opened to be changed: its parts, to pick from. There is nothing to send until one is different.
+      parts(t) {
+        const f = travel.fields(plan, data, w), P = T.done.parts;
+        const part = (key, art, name, says) => t.opts.appendChild(pick('part-' + key, art, name, says, null, () => openBox(key)));
+        t.title = T.done.change;
+        t.back = backToStamped;
+        part('from', travel.KINDS.indexOf(plan.from) < 0 ? 'UK' : plan.from, P.route, travel.summary(plan, data, w));
+        if (plan.from !== 'ROAD') part('last', plan.last, P.last, f.last.v);
+        part('days', 'days', P.days, f.days.v);
+      },
       stamped(t) {
+        const says = ticketCopy(n), link = card.finish ? 'tc-text' : 'tc-ghost';
         t.title = T.stamped.title;
-        t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).saved || T.stamped.hint));
+        t.opts.appendChild(el('p', 'tc-note', says.saved || T.stamped.hint));
+        if (says.see) t.opts.appendChild(el('p', 'tc-see', says.see));
         const have = tickets.map((tk, i) => (tk ? i : -1)).filter(i => i >= 0);
         if (have.length > 1) {
           t.opts.appendChild(chips(have.map(i => chip('t-' + i, ticketCopy(i).label ||
             core.fill(T.stamped.ticket, { n: i + 1 }), '', i === n, function () { view(i); go('stamped'); }))));
         }
         if (failed) t.opts.appendChild(note(w.errors.save, 'alert'));
-        t.opts.appendChild(keyed(button('tc-ghost', T.stamped.change, () => go('done')), 'change'));
-        if (canAddAnother()) t.opts.appendChild(keyed(button('tc-ghost', T.stamped.another, function () { whoPick = []; go('who'); }), 'another'));
+        t.opts.appendChild(keyed(button(link, T.stamped.change, () => go('done')), 'change'));
+        if (canAddAnother()) t.opts.appendChild(keyed(button(link, T.stamped.another, function () { whoPick = []; go('who'); }), 'another'));
         const live = liveLink();
         if (live) t.opts.appendChild(live);
         if (n > 0) t.opts.appendChild(textButton('remove', T.stamped.remove, card.ticketCopy ? () => go('remove') : doRemove));
+        if (card.finish) t.cta = { key: 'finish', text: T.stamped.done, fn: card.finish };
       },
       remove(t) {
         const prompt = ticketCopy(n);

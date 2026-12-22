@@ -9,7 +9,7 @@
   function diary(time, resident) {
     const topics = [
       ['estate', 'Explore La Conca', 'Take a look around the estate.'],
-      ['songs', 'Tuscany soundtrack', 'Choose a song for each day from Friday to Sunday.'],
+      ['songs', 'The playlist', 'Add a song for each day from Friday to Sunday.'],
       resident ? ['room', 'Room update', 'Look for your room once it has been confirmed.'] :
         ['room', 'Getting there', 'Check your plans for getting to La Conca.'],
       ['menu', 'Food and drinks', 'Look for the menu once it has been confirmed.'],

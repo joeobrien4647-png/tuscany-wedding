@@ -76,8 +76,8 @@
     circle(927,123,6,paper,true);
     c.restore();
     text('LA CONCA     /     28 – 31 MAY 2027',90,121,ui,gold,615);
-    text('Tuscany',84,211,heading,cream,610);
-    text('soundtrack',84,300,heading,cream,610);
+    text('The wedding',84,211,heading,cream,610);
+    text('playlist',84,300,heading,cream,610);
     for(const cmd of commands){
       if(cmd.rule)rule(cmd.y);
       else text(cmd.text,90,cmd.y,cmd.font,cmd.colour,900);

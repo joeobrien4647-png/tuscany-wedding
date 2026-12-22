@@ -1877,7 +1877,9 @@
     const byDrive = (a, b) => a.driveRank - b.driveRank || a.fromRank - b.fromRank;
     const byAirport = (a, b) => a.fromRank - b.fromRank || a.driveRank - b.driveRank;
     const byPrice = (a, b) => (a.price && b.price ? a.price.gbp - b.price.gbp : a.price ? -1 : b.price ? 1 : 0) || byDrive(a, b);
-    rows.sort(sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive);
+    // A route with a note about its days misses the weekend, so it never comes before one that fits.
+    const misses = r => (r.notes.length ? 1 : 0), order = sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive;
+    rows.sort((a, b) => misses(a) - misses(b) || order(a, b));
     return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, notes: r.notes, driveRank: r.driveRank, price: r.price }));
   }
 
@@ -1911,7 +1913,7 @@
     return {
       from, to,
       last: plan.last ? box(T.last.options[plan.last]) : null,
-      days: a && l ? box(core.fill(T.days.span, { from: a, to: l })) : a || l ? box(a || l) : null
+      days: a && l ? box(core.fill(plan.leave === 'later' ? T.days.stay : T.days.span, { from: a, to: l })) : a || l ? box(a || l) : null
     };
   }
 
@@ -1932,17 +1934,19 @@
     return plan.froms.length ? core.fill(S.comparing, { n: plan.froms.length }) : S.empty;
   }
 
-  // The sourced lines for the last stretch from the landing airport: drive and distance, tolls, public transport.
-  // Empty when the plan lands nowhere the data knows.
+  // What is sourced about each way of doing the last stretch from the landing airport: the drive for a taxi, the drive
+  // and its tolls for a driver, the trains and buses. Empty when the plan lands nowhere the data knows.
   function lastFacts(plan, data, w) {
-    const airport = plan.to ? airportOf(data, plan.to) : null;
-    if (!airport) return [];
-    const d = driveOf(airport), lines = [];
-    if (text(d.label) && typeof d.km === 'number') lines.push(core.fill(w.travel.last.fact, { drive: d.label, km: Math.round(d.km) }));
-    if (isObject(d.tolls) && text(d.tolls.summary)) lines.push(d.tolls.summary);
-    const pt = isObject(airport.publicTransport) ? text(airport.publicTransport.summary) : '';
-    if (pt) lines.push(w.travel.last.options.public + ': ' + pt);
-    return lines;
+    const airport = plan.to ? airportOf(data, plan.to) : null, facts = {};
+    if (!airport) return facts;
+    const d = driveOf(airport), known = text(d.label) && typeof d.km === 'number';
+    const road = known ? core.fill(w.travel.last.fact, { drive: d.label.charAt(0).toUpperCase() + d.label.slice(1), km: Math.round(d.km) }) : '';
+    const driving = [road, isObject(d.tolls) ? text(d.tolls.summary) : ''].filter(Boolean).join('. ');
+    const trains = isObject(airport.publicTransport) ? text(airport.publicTransport.summary) : '';
+    if (driving) facts.hire = facts.own = driving;
+    if (road) facts.taxi = road;
+    if (trains) facts.public = trains;
+    return facts;
   }
 
   // The people coming, by their place on the invitation: [{ i, name }].
@@ -2468,6 +2472,7 @@
       row.appendChild(v);
       row.appendChild(s);
       b.appendChild(row);
+      if (card.art) b.appendChild(card.art('edit'));   // shown while the ticket is being checked
       b.disabled = true;
       grid.appendChild(b);
       return { key, b, v, s };
@@ -2615,7 +2620,7 @@
       if (!card.ticketCopy) return {};
       const chosen = i === n ? who : tickets[i] && tickets[i].who;
       const party = i === 0 ? uncovered() : coming().filter(p => chosen && chosen[p.i]);
-      return card.ticketCopy(party.map(p => p.name), i, tickets[0]);
+      return card.ticketCopy(party.map(p => p.name), i, tickets[0], i === n ? plan : tickets[i]);
     }
     const freeSlot = () => { for (let i = 1; i < MAX_TICKETS; i++) if (!tickets[i]) return i; return -1; };
     function canAddAnother() {
@@ -2697,15 +2702,15 @@
       });
       sum.textContent = travel.summary(plan, data, w);
       meta.textContent = n > 0 ? core.fill(T.stamped.ticket, { n: n + 1 }) : w.cover.foot;
-      ticket.className = 'tc-ticket' + (step === 'stamped' ? ' tc-stamped' : '') + (step === 'stamped' && slam ? ' tc-slam' : '');
+      ticket.className = 'tc-ticket' + (step === 'done' ? ' tc-review' : '') + (step === 'stamped' ? ' tc-stamped' : '') + (step === 'stamped' && slam ? ' tc-slam' : '');
       slam = false;
     }
 
     // ---- drawing the tray ----
     // Every control carries a key, so focus and the list's scroll survive a redraw of the same step.
     function keyed(e, key) { e.dataset.k = key; return e; }
-    function chip(key, label, small, on, fn) {
-      const b = keyed(button('tc-chip' + (on ? ' tc-on' : ''), label, fn), key);
+    function chip(key, label, small, on, fn, cls) {
+      const b = keyed(button((cls || 'tc-chip') + (on ? ' tc-on' : ''), label, fn), key);
       if (small) b.appendChild(el('small', null, small));
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       return b;
@@ -2716,6 +2721,17 @@
       return box;
     }
     const label = text => el('p', 'tc-lab', text);
+    // One choice to a line: its drawing (where the card has them), its name and what is worth knowing about it.
+    // on is null for a line that leads somewhere instead of being picked.
+    function pick(key, art, name, under, on, fn) {
+      const b = keyed(button('tc-pick' + (on ? ' tc-on' : ''), null, fn), key), say = el('span', 'tc-say');
+      if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (card.art) b.appendChild(card.art(art));
+      say.appendChild(el('b', null, name));
+      if (under) say.appendChild(el('small', null, under));
+      b.appendChild(say);
+      return b;
+    }
     // A row of the route list: a title, the drive on the right, a quieter line under it and, when known, a price.
     function tripRow(key, title, right, under, price, on, fn) {
       const b = keyed(button('tc-row' + (on ? ' tc-on' : ''), null, fn), key);
@@ -2737,6 +2753,8 @@
       return a;
     }
     const airports = () => travel.airportsByDrive(data);
+    const planLine = p => JSON.stringify(travel.ticketOf(p));
+    const unchanged = () => !!tickets[n] && planLine(plan) === planLine(travel.planOf(tickets[n]));
     const shortName = a => (typeof a.shortName === 'string' ? a.shortName : a.code);
     const driveLabel = a => (isObject(a.drive) && typeof a.drive.label === 'string' ? a.drive.label : '');
     function priceText(p) {
@@ -2843,32 +2861,34 @@
       },
       last(t) {
         t.title = T.last.title;
-        const options = travel.lastOptions(plan);
-        t.opts.appendChild(chips(options.map(k => chip('last-' + k, T.last.options[k], '', plan.last === k, () => set({ last: k })))));
         const facts = travel.lastFacts(plan, data, w);
-        if (facts.length) {
-          const box = el('div', 'tc-fact');
-          facts.forEach(line => box.appendChild(el('p', null, line)));
-          t.opts.appendChild(box);
-        }
-        if (options.indexOf('lift') >= 0) t.opts.appendChild(el('p', 'tc-note', T.last.liftNote));
+        travel.lastOptions(plan).forEach(k => t.opts.appendChild(
+          pick('last-' + k, k, T.last.options[k], k === 'lift' ? T.last.liftNote : facts[k], plan.last === k, () => set({ last: k }))));
       },
       days(t) {
         t.title = T.days.title;
-        t.opts.appendChild(label(T.days.arriving));
-        t.opts.appendChild(chips(travel.ARRIVE.map(k => chip('arr-' + k, T.days.arrive[k], '', plan.arrive === k, () => set({ arrive: k })))));
-        t.opts.appendChild(label(T.days.leaving));
-        t.opts.appendChild(chips(travel.LEAVE.map(k => chip('lea-' + k, T.days.leave[k], '', plan.leave === k, () => set({ leave: k })))));
+        // Each day says what is on, so nobody has to look up what they would miss.
+        function days(heading, keys, names, picked, prefix, choice) {
+          const row = el('div', 'tc-days');
+          keys.forEach(k => row.appendChild(chip(prefix + k, names[k], T.days.on[k], picked === k, () => set(choice(k)), 'tc-day')));
+          t.opts.appendChild(label(heading));
+          t.opts.appendChild(row);
+        }
+        days(T.days.arriving, travel.ARRIVE, T.days.arrive, plan.arrive, 'arr-', k => ({ arrive: k }));
+        days(T.days.leaving, travel.LEAVE, T.days.leave, plan.leave, 'lea-', k => ({ leave: k }));
       },
       done(t) {
         const may = travel.canStamp(ctx.household);
         const direct = card.singleReview && may === 'yes';
+        if (direct && unchanged()) { TRAYS.parts(t); return; }
         if (direct || (mode === 'confirm' && !failed)) {
           t.title = T.done.review;
           t.back = direct ? (tickets[n] ? backToStamped : () => go('days')) : () => go('done');
           t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).review || T.done.warning));
           if (failed) t.opts.appendChild(note(T.done.failed, 'alert'));
           if (direct) {
+            if (ticketCopy(n).nights) t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).nights));
+            t.opts.appendChild(el('p', 'tc-note', T.done.hint));
             const live = liveLink();
             if (live) t.opts.appendChild(live);
           }
@@ -2885,20 +2905,33 @@
         if (may === 'yes') t.cta = { key: 'review-stamp', text: failed ? T.done.retry : T.done.stamp, fn: () => go('done', 'confirm'), busy };
         else if (may === 'reply') t.cta = { key: 'reply', text: T.done.needReply, fn: goReply };
       },
+      // A shared ticket opened to be changed: its parts, to pick from. There is nothing to send until one is different.
+      parts(t) {
+        const f = travel.fields(plan, data, w), P = T.done.parts;
+        const part = (key, art, name, says) => t.opts.appendChild(pick('part-' + key, art, name, says, null, () => openBox(key)));
+        t.title = T.done.change;
+        t.back = backToStamped;
+        part('from', travel.KINDS.indexOf(plan.from) < 0 ? 'UK' : plan.from, P.route, travel.summary(plan, data, w));
+        if (plan.from !== 'ROAD') part('last', plan.last, P.last, f.last.v);
+        part('days', 'days', P.days, f.days.v);
+      },
       stamped(t) {
+        const says = ticketCopy(n), link = card.finish ? 'tc-text' : 'tc-ghost';
         t.title = T.stamped.title;
-        t.opts.appendChild(el('p', 'tc-note', ticketCopy(n).saved || T.stamped.hint));
+        t.opts.appendChild(el('p', 'tc-note', says.saved || T.stamped.hint));
+        if (says.see) t.opts.appendChild(el('p', 'tc-see', says.see));
         const have = tickets.map((tk, i) => (tk ? i : -1)).filter(i => i >= 0);
         if (have.length > 1) {
           t.opts.appendChild(chips(have.map(i => chip('t-' + i, ticketCopy(i).label ||
             core.fill(T.stamped.ticket, { n: i + 1 }), '', i === n, function () { view(i); go('stamped'); }))));
         }
         if (failed) t.opts.appendChild(note(w.errors.save, 'alert'));
-        t.opts.appendChild(keyed(button('tc-ghost', T.stamped.change, () => go('done')), 'change'));
-        if (canAddAnother()) t.opts.appendChild(keyed(button('tc-ghost', T.stamped.another, function () { whoPick = []; go('who'); }), 'another'));
+        t.opts.appendChild(keyed(button(link, T.stamped.change, () => go('done')), 'change'));
+        if (canAddAnother()) t.opts.appendChild(keyed(button(link, T.stamped.another, function () { whoPick = []; go('who'); }), 'another'));
         const live = liveLink();
         if (live) t.opts.appendChild(live);
         if (n > 0) t.opts.appendChild(textButton('remove', T.stamped.remove, card.ticketCopy ? () => go('remove') : doRemove));
+        if (card.finish) t.cta = { key: 'finish', text: T.stamped.done, fn: card.finish };
       },
       remove(t) {
         const prompt = ticketCopy(n);
@@ -5210,6 +5243,7 @@
       const note = card.el('p', 'fc-note');
       note.setAttribute('role', 'status');
       note.hidden = true;
+      if (root.sjCalendar) card.body.appendChild(card.el('p', 'fc-note', root.sjCalendar.welcome('room', card.ctx.now(), true)));
       card.body.appendChild(list);
       card.body.appendChild(note);
       const say = text => { note.textContent = text; note.hidden = false; };
@@ -5327,7 +5361,7 @@
   function diary(time, resident) {
     const topics = [
       ['estate', 'Explore La Conca', 'Take a look around the estate.'],
-      ['songs', 'Tuscany soundtrack', 'Choose a song for each day from Friday to Sunday.'],
+      ['songs', 'The playlist', 'Add a song for each day from Friday to Sunday.'],
       resident ? ['room', 'Room update', 'Look for your room once it has been confirmed.'] :
         ['room', 'Getting there', 'Check your plans for getting to La Conca.'],
       ['menu', 'Food and drinks', 'Look for the menu once it has been confirmed.'],
@@ -5515,8 +5549,8 @@
     circle(927,123,6,paper,true);
     c.restore();
     text('LA CONCA     /     28 – 31 MAY 2027',90,121,ui,gold,615);
-    text('Tuscany',84,211,heading,cream,610);
-    text('soundtrack',84,300,heading,cream,610);
+    text('The wedding',84,211,heading,cream,610);
+    text('playlist',84,300,heading,cream,610);
     for(const cmd of commands){
       if(cmd.rule)rule(cmd.y);
       else text(cmd.text,90,cmd.y,cmd.font,cmd.colour,900);
@@ -5555,7 +5589,7 @@
     let overview=complete(), closed=false, pictureURL, displayed;
     let active=prompt(), busy=false, sequence=0, timer, cutoff, hidden={}, known={}, board;
     const wires={store:first.store,apple:catalog?first.apple:{lookup:async()=>({})}};
-    card.heading('Tuscany soundtrack');
+    card.heading('The playlist');
     card.body.classList.add('mix');
     if(card.host.querySelector('.fh-inner[data-still]'))card.body.setAttribute('data-still','');
     const intro=el('p','mix-intro');
@@ -5640,7 +5674,7 @@
         overview=complete();
         render();moveFocus=true;
         tell(removed?'Song removed':selected.name+' saved. '+tracks().filter(s=>s.day).length+' of 3 days chosen');
-        if(!result.synced)tell('Saved for Sophie and Joe. The request board will refresh when you reopen Songs');
+        if(!result.synced)tell('Saved for Sophie and Joe. Everyone’s requests will refresh when you reopen the playlist');
         if(removed && previous && canEdit()){
           const undo=button('mix-text mix-undo','Undo',()=>save({day:previous.day,song:previous}));
           undo.setAttribute('aria-label','Undo removing '+previous.title);
@@ -5709,7 +5743,7 @@
       image.alt=entries.length===1?'A picture of the song listed above':'A picture of the songs listed above';
       backup.append(el('summary','','View the picture here'),image);
       backup.hidden=true;
-      const download=button('mix-print-button','Save your tracklist as a picture',async()=>{
+      const download=button('mix-print-button','Save your songs as a picture',async()=>{
         if(download.disabled)return;
         download.disabled=true;
         download.setAttribute('aria-busy','true');
@@ -5725,7 +5759,7 @@
           const link=el('a');
           if('download' in link){
             link.href=pictureURL;
-            link.download='Sophie and Joe - Tuscany soundtrack.png';
+            link.download='Sophie and Joe - Wedding playlist.png';
             backup.append(link);link.click();link.remove();
           }else backup.open=true;
         }catch{help.textContent='Your requests are saved. We couldn’t make the picture just now';}
@@ -5816,9 +5850,11 @@
       const open=canEdit();
       closed=!open;
       if(closed || !complete())overview=closed;
-      intro.textContent=closed?messages.closed:overview?
-        'We’ve got all three requests. You can change them until the end of 1 May, UK time':
-        'One song a day per invitation. Choose by the end of 1 May, UK time';
+      const [lead,note]=closed?[messages.closed]:overview?
+        ['Thank you, your three songs are in','You can change them until the end of 1 May, UK time']:
+        ['Help us make the wedding playlist with a song for each day','One song a day per invitation, by the end of 1 May, UK time'];
+      intro.replaceChildren(el('strong','',lead));
+      if(note)intro.append(el('span','',note));
       tabs.hidden=overview;
       tabs.replaceChildren();panel.replaceChildren();earlier.replaceChildren();
       if(overview){
@@ -6187,6 +6223,8 @@
     for (const [name, label, callback] of [['weekend', 'See the weekend', options.onWeekend], ['travel', 'Getting there', options.onTravel]]) {
       if (typeof callback === 'function') actions.append(button(name, label, () => { close(true); callback(); }));
     }
+    // What this is, and that it is not the last one. The page for the day itself needs neither.
+    if (key !== 'today') body.append(el('p', 'about', root.sjCalendar.welcome(key, now(), resident)));
     dialog.append(head, body);
     if (actions.childElementCount) dialog.append(actions);
     const dispose = key === 'pass' ? pass(body, sj, options, resident, now) :
@@ -6586,12 +6624,12 @@
         action: ['onReveals','See the photo update','photos'], keywords: 'pictures photos gallery photographer photographs album'
       },
       {
-        id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
-        body: site.songsOpen(now())?['Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
-          'Choose Songs to make your picks. You can change them until the end of 1 May, UK time.',
+        id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we add songs to the playlist?':'Where can I see our song requests?',
+        body: site.songsOpen(now())?['Yes please. Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
+          'Open Playlist to add yours. You can change them until the end of 1 May, UK time.',
           'We’ll put the playlists together, so we can’t promise every request will be played.']:
-          ['Requests closed on 1 May. Open Songs to see any requests you sent and save a picture of your list.'],
-        action:['onSongs',site.songsOpen(now())?'Choose songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
+          ['Requests closed on 1 May. Open Playlist to see any requests you sent and save a picture of your list.'],
+        action:['onSongs',site.songsOpen(now())?'Add songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
       },
       {
         id: 'pass', topic: 'travel', title: 'Can I save my travel details offline?',
@@ -7007,8 +7045,6 @@
     sun: ['sunday-pool', 'The swimming pool overlooking the valley'],
     mon: ['valley', 'The view across the valley from La Conca']
   };
-  // The weak map keeps local ticks available even when the device blocks storage.
-  const wearLabels = { fri:'Outfits for all four days', sat:'Outfits for all four days', sun:'Outfits for all four days', mon:'Your accommodation' };
   const drawings = {
     fri:'M5 13h34L22 27Zm17 14v10m-8 1h16M13 14 9 4H3m16 15h11M29 12a7 7 0 1 1 7 5M34 5v6m4-3-3 3',
     sat:'M17 32a10 10 0 1 0-.1 0M28 38a10 10 0 1 0-.1 0M11 9l3-5h7l3 5-7 6Zm0 0h13m9 1h7m-3.5-3.5v7M4 33v6m-3-3h6',
@@ -7291,13 +7327,39 @@
       }
       list.append(opening, entries);
       if (view.timings) list.append(timings());
-      list.append(guideLink());
-      return list;
+      const more = outfits();
+      const jump = button('wk-guide-link', guide.after, () => land(more.firstChild, mayMove()));
+      jump.setAttribute('aria-controls', more.firstChild.id);
+      list.append(jump);
+      return [list, more, lodging(), keepsake()];
     }
 
-    function guideLink(day) {
-      const destination = !day ? null : day.key === 'mon' ? '#wj-stay' : '#wj-' + day.key;
-      return button('wk-guide-link', day ? wearLabels[day.key] : guide.after, () => visit('guide', '.wk-guide-link', destination));
+    // Every day's outfit, read together under the four posters. Each day's page has its own as well.
+    function outfits() {
+      const panel = el('section', 'wj-looks'), title = packTitle();
+      panel.setAttribute('aria-labelledby', title.id);
+      panel.append(title);
+      for (const look of looks.filter(look => look.wear)) {
+        const row = el('div', 'wj-look'), copy = el('div');
+        row.dataset.pack = look.key;
+        copy.append(el('p', 'wj-date', look.date + ', ' + look.name), el('p', 'wj-theme', look.wear));
+        look.extras.forEach(item => copy.append(el('p', 'wj-also', item)));
+        row.append(illustration(el, look.key), copy);
+        panel.append(row);
+      }
+      return panel;
+    }
+
+    function packTitle() {
+      const title = el('h3', 'wk-pack-title', guide.heading);
+      title.id = 'wj-outfits';
+      title.tabIndex = before ? 0 : -1;
+      return title;
+    }
+
+    function land(target, smooth) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
     }
 
     function showDay(day) {
@@ -7340,7 +7402,7 @@
           title.prepend(illustration(el,day.key));
           dress.append(title, el('p', 'wk-wear', row.text));
           if (row.tags.length) {
-            const extras = el('ul', 'wj-also');
+            const extras = el('ul', 'wj-bring');
             for (const item of row.tags) extras.append(el('li', 'wk-extra', item));
             dress.append(extras);
           }
@@ -7360,7 +7422,10 @@
       place.append(shot, el('figcaption', '', shot.alt));
       shot.alt = '';
       page.append(place);
-      page.append(guideLink(day), button('wj-back', view.back, () => {
+      if (day.key === 'mon') {
+        page.append(button('wk-guide-link', 'Your accommodation', () => visit('index', '.wk-guide-link', '#wj-stay')));
+      }
+      page.append(button('wj-back', view.back, () => {
         if (!stepBack()) show('index');
       }));
       return page;
@@ -7397,24 +7462,14 @@
     }
 
     function jumpTo(label, target) {
-      const jump = button('wj-stay-link', label, () => {
-        target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'start' });
-      });
+      const jump = button('wj-stay-link', label, () => land(target));
       jump.setAttribute('aria-controls', target.id);
       return jump;
     }
 
-    function wardrobe() {
-      const panel = el('div', 'wk-guide'), stayPanel = lodging();
-      if (before) {
-        const shortcuts = el('div', 'wj-progress');
-        const title = el('h3', 'wk-pack-title', guide.heading);
-        title.id = 'wj-outfits';
-        title.tabIndex = 0;
-        shortcuts.append(el('p', 'wk-range', w.home.launch.dates), jumpTo('Dress codes', title));
-        panel.append(shortcuts, stayPanel, title);
-      }
+    // The four days and what to wear, as a picture to keep.
+    function keepsake() {
+      const panel = el('div', 'wj-keepsake');
       const preview = el('details', 'wj-preview'), summary = el('summary', '', 'View the picture here');
       const output = el('img');
       output.alt = 'The same four days and what to wear as the guide below';
@@ -7456,12 +7511,14 @@
       const status = el('p', 'wk-save-status');
       status.setAttribute('role', 'status');
       panel.append(save, status, preview);
-      if (!before) {
-        const intro = el('div', 'wj-progress');
-        const label = stay === 'own' ? guide.nearby : stay === 'villa' ? guide.stay : 'Where to stay';
-        intro.append(jumpTo(label, stayPanel));
-        panel.append(intro);
-      }
+      return panel;
+    }
+
+    // Before the reply: costs, dress codes and the plan on one page. Afterwards all of it lives under the four posters.
+    function wardrobe() {
+      const panel = el('div', 'wk-guide'), shortcuts = el('div', 'wj-progress'), title = packTitle();
+      shortcuts.append(el('p', 'wk-range', w.home.launch.dates), jumpTo('Dress codes', title));
+      panel.append(shortcuts, lodging(), title, keepsake());
       if (view.timings) panel.append(timings());
       for (const [i, look] of looks.entries()) {
         const row = el('section', 'wk-look wj-day');
@@ -7487,7 +7544,7 @@
         }
         const agenda = el('details', 'wj-agenda'), summary = el('summary', '', 'What’s on');
         summary.tabIndex = 0;
-        agenda.open = before;
+        agenda.open = true;
         agenda.append(summary);
         if (lead(days[i])) agenda.append(el('p', 'wk-outline', lead(days[i])));
         for (const { when, what } of steps(days[i])) {
@@ -7496,8 +7553,7 @@
         row.append(agenda);
         panel.append(row);
       }
-      if (!before) panel.append(stayPanel);
-      panel.append(button('wj-back', backLabel(), () => { if (!stepBack()) card.close(); }));
+      panel.append(button('wj-back', backLabel(), () => card.close()));
       return panel;
     }
 
@@ -7521,7 +7577,7 @@
       if (day && current !== day.key) show(day.key, '[aria-pressed="true"]');
     }
     function show(key, target, scrollTop = 0) {
-      if (current === 'guide') releasePicture();
+      releasePicture();
       current = key;
       drag = null;
       const day = days.find(d => d.key === key);
@@ -7540,21 +7596,18 @@
           cover.replaceChildren(photo, kicker, heading);
         }
       }
-      card.heading(day ? day.name : isGuide ? (before ? view.title : guide.heading) : view.title,
-        day ? day.date : guide.place);
+      card.heading(day ? day.name : view.title, day ? day.date : guide.place);
       body.tabIndex = isGuide ? 0 : -1;
-      body.replaceChildren(day ? showDay(day) : isGuide ? wardrobe() : index());
+      body.replaceChildren(...(day ? [showDay(day)] : isGuide ? [wardrobe()] : index()));
       close.classList.toggle('wj-return', trail.length > 0);
       card.closeLabel(trail.length || isGuide ? backLabel() : undefined);
       frame.scrollTop = 0;
       body.scrollTop = scrollTop;
       if (card.live()) {
         const next = (target && body.querySelector(target)) || heading;
+        if (target === '#wj-stay') return land(next);
         next.focus({ preventScroll: true });
-        if (target) {
-          if (isGuide) next.closest('[data-pack]')?.setAttribute('data-chosen','');
-          ((isGuide && next.closest('[data-pack]')) || next).scrollIntoView({ block: isGuide ? 'start' : 'nearest' });
-        }
+        if (target) next.scrollIntoView({ block: 'nearest' });
       }
     }
     frame.addEventListener('keydown', event => {
@@ -7583,7 +7636,9 @@
     });
     card.beforeClose(stepBack);
     const direct = days.find(d => d.key === card.data);
-    show(direct ? direct.key : (before || card.data === 'guide') ? 'guide' : 'index');
+    show(direct ? direct.key : before ? 'guide' : 'index');
+    // Asked for the outfits: open on them, once the card is on the page.
+    if (card.data === 'guide') Promise.resolve().then(() => { if (card.live()) land(body.querySelector('#wj-outfits')); });
   }
 
   api.cover = (el, key) => photograph(el, key, true);
@@ -7714,8 +7769,12 @@
   Object.assign(words.done,{
     title:'Does this look right?',stamp:'Review travel plan',review:'Share with Sophie & Joe?',
     warning:'This sends us your route and dates. It may replace a plan saved on another phone. Nothing is booked',
-    confirm:'Share my travel plan',saving:'Sharing your plan…',failed:'We couldn’t confirm that. Check your connection and try again'
+    confirm:'Share my travel plan',saving:'Sharing your plan…'
   });
+  // Only a phone that lost its connection is told to check it.
+  Object.defineProperty(words.done,'failed',{configurable:true,enumerable:true,get:()=>window.sjAccess?.ticketRefused?.()?
+    'Sorry, that didn’t save. Your plan is still on this phone. Please try again, or message Sophie or Joe':
+    'We couldn’t confirm that. Check your connection and try again'});
   Object.assign(words.stamped,{
     title:'Travel shared',hint:'Thank you! We’ve got your plan. You can change it here if you need to',
     change:'Change my travel plan'
@@ -7742,11 +7801,11 @@
       note:'We’ve got a newer plan from another phone',
       help:'Someone on your invitation has sent a newer plan. Their ticket stays on their phone. Only send another if something has changed'
     };
+    const trips=tickets.filter(Boolean), trip=trips.length>1?'We’ve got your separate journeys. View your tickets':local?sj.ticketLine(tickets[0],true):'';
     if(local || ctx.invite.travelReceived)return {
       state:local?'shared':'received',sent:true,remote:!local,
       title:'Travel shared',button:local?'View or change this ticket':'Update our travel plan',
-      note:local?'We’ve got your plan. View your ticket':
-        'We’ve got the plan sent from your other phone',
+      note:trip || 'We’ve got the plan sent from your other phone',
       help:local?'This is the ticket saved on this phone. If your plans change, please share the new details with us':
         'We’ve got a plan for your invitation. Your ticket stays on the phone you sent it from. You only need to share again if your plans change'
     };
@@ -7768,6 +7827,14 @@
     ['ITALY','Already in Italy','M19 10c0 4-7 12-7 12S5 14 5 10a7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'],
     ['ABROAD','Flying from elsewhere','M2 12h20M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 0c-6 5-6 15 0 20 6-5 6-15 0-20Z']
   ];
+  // A hire car and their own are the car above, public transport is the train.
+  const line=key=>ways.find(([k])=>k===key)[2];
+  const art={
+    ...Object.fromEntries(ways.map(([key,,d])=>[key,d])),
+    days:'M4 6h16v15H4zM4 11h16M8 3v5m8-5v5',edit:'M4 20l1-4.5 11-11 3.5 3.5-11 11L4 20Zm9.5-13 3.5 3.5',
+    hire:line('ROAD'),own:line('ROAD'),public:line('TRAIN'),taxi:'M9 4V2h6v2 '+line('ROAD'),
+    lift:'M7 11v10H3V11h4Zm0 0 4-8q3 0 2.6 3.4L13 10h6q2.4 0 2 2.4l-1.4 6.6q-.5 2-2.6 2H7'
+  };
   function symbol(d){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');
@@ -7785,8 +7852,10 @@
         tray.title='How are you getting there?';
         const options=el('div','tc-ways');
         for(const [key,name,line] of ways){
-          const btn=button('tc-way','',()=>key==='UK'?go('from','airports'):choose({kind:key}));
+          const on=key==='UK'?picked.length>0:plan.from===key;
+          const btn=button('tc-way'+(on?' tc-on':''),'',()=>key==='UK'?go('from','airports'):choose({kind:key}));
           btn.dataset.k='k-'+key;
+          btn.setAttribute('aria-pressed',on);
           btn.append(symbol(line),el('span','',name));
           options.append(btn);
         }
@@ -7835,7 +7904,7 @@
       tray.cta={key:'compare',text:routes===1?'See 1 route':routes?'Compare '+routes+' routes':'Choose where you land',fn:()=>go('route')};
     };
   }
-  function partyCopy(ctx,names,index,main){
+  function partyCopy(ctx,names,index,main,plan){
     const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
     if(!list)return {
       saved:'Nobody currently coming is on this ticket. Please check your reply',
@@ -7845,11 +7914,16 @@
     const label=list.length<=24?list:names.length===1?names[0]:names[0]+' + '+(names.length-1);
     const who=list.length<=30?list:names.length===1?list:names.length+' guests';
     const otherPhone=!main && ctx.invite.travelReceived;
+    const several=sj.store.travelCopy.read(ctx.invite.token).tickets.filter(Boolean).length>1;
     const effect=index?'Everyone else keeps their plan':otherPhone?'This replaces the route and dates from another phone':
-      main?'This updates the main journey':'We’ll get your route and dates';
+      main?(several?'This updates the main journey':'This updates the plan we’ve already got'):'We’ll get your route and dates';
+    const longer=['early','thu'].includes(plan.arrive) || plan.leave==='later';
     return {
+      nights:longer && ctx.household?.stay?.choice==='villa'?
+        'We have La Conca from Friday 28 to Monday 31 May, so any other nights are yours to arrange':'',
       label,review:'For '+who+'. '+effect+'. Nothing is booked',
       saved:'We’ve got this travel plan for '+list+(calendar.today(ctx.now())?'. '+window.sjVisit.delay:''),
+      see:!index && main && ctx.now()<calendar.dates.today?'See you on '+(main.arrive==='sat'?'Saturday 29 May':'Friday 28 May'):'',
       title:'Use the main journey?',
       remove:index && main?'Remove this separate ticket and include '+list+' on the main journey? '+sj.ticketLine(main):'',
       confirm:'Use the main journey'
@@ -7857,18 +7931,21 @@
   }
   function build(card){
     card.pickDeparture=departure(card);
+    card.art=key=>symbol(art[key]);
     card.singleReview=true;
     card.ticketCopy=(...args)=>partyCopy(card.ctx,...args);
     card.onClose(()=>card.ctx.updateTravel?.());
+    card.finish=()=>card.close();
     if(card.data==='planner'){
-      planner.build(card);
-      card.closeLabel('Back to arrival details');
-      card.beforeClose(()=>{
+      const back=card.finish=()=>{
         sj.cards.open('travel',card.ctx,{
           root:card.host,from:card.host.querySelector('.fh-travel'),data:'arrival'
         });
         return true;
-      });
+      };
+      planner.build(card);
+      card.closeLabel('Back to arrival details');
+      card.beforeClose(back);
       return;
     }
     if(card.data!=='arrival')return planner.build(card);
@@ -7897,7 +7974,7 @@
     const list=el('dl','arrival-dates');
     for(const [title,text] of [[arrival.in,friday],[arrival.out,monday]]){
       const group=el('div');
-      group.append(el('dt','',title),el('dd','',text));
+      group.append(el('dt','',title.replace(/(\d) /,'$1\u00a0')),el('dd','',text));
       list.append(group);
     }
     const showPass=()=>{

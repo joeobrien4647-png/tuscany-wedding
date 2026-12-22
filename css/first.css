@@ -468,12 +468,12 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 /* the map's box */
 #first .fc-travel .tc-map { position: relative; min-height: 0; overflow: hidden; }
 #first .fc-travel .tc-map::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(to bottom, transparent, var(--night)); pointer-events: none; }
-#first .fc-travel .tc-view { position: absolute; z-index: 3; top: calc(var(--top) + 60px); left: max(20px, env(safe-area-inset-left, 0px)); min-height: 32px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); color: var(--ink-soft); font: 400 12px/1.2 var(--ui); letter-spacing: .06em; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#first .fc-travel .tc-view { position: absolute; z-index: 3; bottom: 30px; left: max(20px, env(safe-area-inset-left, 0px)); min-height: 32px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); color: var(--ink-soft); font: 400 12px/1.2 var(--ui); letter-spacing: .06em; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* the ticket */
 #first .fc-travel .tc-ticket-wrap { position: relative; z-index: 2; margin-top: -18px; padding-left: var(--tc-l); padding-right: var(--tc-r); }
 #first .fc-travel .tc-ticket { position: relative; background: linear-gradient(to bottom, var(--tc-paper-hi), var(--tc-paper)); color: var(--tc-ink); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
-#first .fc-travel .tc-top { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 14px 0; }
+#first .fc-travel .tc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 6px 14px 0; }
 #first .fc-travel .tc-script { font: 400 24px/1 var(--script); white-space: nowrap; }
 #first .fc-travel .tc-meta { font: 500 9.5px/1.3 var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--tc-soft); white-space: nowrap; }
 #first .fc-travel .tc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 2px 6px 4px; }
@@ -493,9 +493,11 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-travel .tc-perf::before, #first .fc-travel .tc-perf::after { content: ""; position: absolute; top: -8px; width: 15px; height: 15px; border-radius: 50%; background: var(--night); }
 #first .fc-travel .tc-perf::before { left: -18px; }
 #first .fc-travel .tc-perf::after { right: -18px; }
-#first .fc-travel .tc-foot { display: grid; align-items: center; height: 40px; padding: 4px 138px 6px 14px; }
+/* Room is kept for the stamp from the moment the ticket is checked, so nothing moves when it lands. */
+#first .fc-travel .tc-foot { display: grid; align-items: center; height: 40px; padding: 4px 14px 6px; }
+#first .fc-travel :is(.tc-review, .tc-stamped) .tc-foot { padding-right: 142px; }
 #first .fc-travel .tc-sum { font: 400 12px/1.25 var(--ui); color: var(--tc-soft); overflow-wrap: anywhere; }
-#first .fc-travel .tc-stamp { position: absolute; right: 12px; bottom: 8px; padding: 4px 9px 3px; border: 2px solid var(--tc-stamp); border-radius: 5px; color: var(--tc-stamp); font: 600 11px/1.25 var(--ui); letter-spacing: .2em; text-transform: uppercase; text-align: center; transform: rotate(-8deg); opacity: 0; pointer-events: none; }
+#first .fc-travel .tc-stamp { position: absolute; right: 12px; bottom: 8px; padding: 4px 9px 3px; border: 2px solid var(--tc-stamp); border-radius: 5px; color: var(--tc-stamp); font: 600 17px/1.2 var(--ui); letter-spacing: .16em; text-transform: uppercase; text-align: center; transform: rotate(-8deg); opacity: 0; pointer-events: none; }
 #first .fc-travel .tc-stamped .tc-stamp { opacity: .9; }
 #first .fc-travel .tc-slam .tc-stamp { animation: tc-slam .34s var(--ease) both; }
 #first .fc-travel .tc-slam { animation: tc-thud .3s .26s; }
@@ -511,24 +513,34 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-travel .tc-back { min-height: 32px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); font: 400 12.5px/1.2 var(--ui); color: var(--ink-soft); }
 #first .fc-travel .tc-opts { grid-row: 2; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: grid; grid-auto-rows: max-content; align-content: start; gap: 10px; padding: 3px 3px 4px; margin: -3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #first .fc-travel .tc-chips { display: flex; flex-wrap: wrap; margin: -3.5px; }
-#first .fc-travel .tc-chip { margin: 3.5px; min-height: 40px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); font: 400 14px/1.2 var(--ui); color: var(--ink); transition: background .2s, border-color .2s, color .2s; }
+/* A choice is quiet until it is picked, then mint with a tick, as on the reply. Gold is only ever the way on. */
+#first .fc-travel :is(.tc-chip, .tc-day, .tc-row, .tc-pick, .tc-way) { border: 1px solid #78969b; border-radius: 8px; background: rgba(255, 255, 255, .02); color: var(--ink); transition: background .2s, border-color .2s, color .2s; }
+#first .fc-travel :is(.tc-chip, .tc-day, .tc-row, .tc-pick, .tc-way).tc-on { background: #d5ece1; color: #102928; border-color: #adcec4; }
+#first .fc-travel .tc-chip.tc-on::before, #first .fc-travel :is(.tc-row, .tc-pick).tc-on b::before, #first .fc-travel .tc-way.tc-on span::before { content: "✓"; margin-right: 6px; font: 600 1em/1 var(--ui); }
+#first .fc-travel .tc-day.tc-on::before { content: "✓"; position: absolute; top: 3px; right: 4px; font: 600 11px/1 var(--ui); }
+#first .fc-travel .tc-on:is(.tc-chip, .tc-day, .tc-row, .tc-pick, .tc-way) :is(small, i, em, .tc-say, .gp-line), #first .fc-travel .tc-row.tc-on span { color: inherit; }
+#first .fc-travel .tc-chip { margin: 3.5px; min-height: 40px; padding: 7px 13px; font: 400 14px/1.2 var(--ui); }
 #first .fc-travel .tc-chip small { margin-left: 6px; font-size: 10.5px; letter-spacing: .1em; color: var(--ink-faint); }
-#first .fc-travel .tc-chip.tc-on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
-#first .fc-travel .tc-chip.tc-on small { color: var(--on-gold); }
+#first .fc-travel .tc-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+#first .fc-travel .tc-day { position: relative; min-width: 0; min-height: 58px; padding: 6px 4px 7px; font: 500 17px/1.2 var(--display); text-align: center; font-variant-numeric: lining-nums; }
+#first .fc-travel .tc-day small { display: block; margin-top: 3px; font: 400 13px/1.2 var(--ui); color: var(--ink-soft); text-wrap: balance; }
+#first .fc-travel .tc-pick { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 6px 12px 7px; text-align: left; }
+#first .fc-travel .tc-pick .gp-line { flex: none; width: 26px; height: 26px; margin-right: 12px; color: var(--gold-hi); }
+#first .fc-travel .tc-say { min-width: 0; display: grid; gap: 1px; }
+#first .fc-travel .tc-say b { font: 500 16px/1.25 var(--ui); }
+#first .fc-travel .tc-say small { font: 400 14px/1.32 var(--ui); color: var(--ink-soft); text-wrap: pretty; }
 #first .fc-travel .tc-lab { font: 500 10px/1.3 var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
 #first .fc-travel .tc-note { font: 400 12.5px/1.45 var(--ui); color: var(--ink-faint); }
 #first .fc-travel .tc-note[role] { color: var(--gold-hi); }
-#first .fc-travel .tc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: baseline; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; transition: background .2s, border-color .2s; }
-#first .fc-travel .tc-row.tc-on { border-color: var(--gold); background: var(--tc-wash); }
+#first .fc-travel .tc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: baseline; width: 100%; text-align: left; padding: 9px 12px; }
 #first .fc-travel .tc-row b { min-width: 0; font: 500 17px/1.25 var(--display); overflow-wrap: anywhere; }
 #first .fc-travel .tc-row i { font: 400 13px/1.25 var(--ui); font-style: normal; color: var(--ink-soft); white-space: nowrap; }
 #first .fc-travel .tc-row span { grid-column: 1 / -1; min-width: 0; font: 400 12.5px/1.35 var(--ui); color: var(--ink-faint); }
 #first .fc-travel .tc-row em { grid-column: 1 / -1; font: 500 12.5px/1.35 var(--ui); font-style: normal; color: var(--gold-hi); }
-#first .fc-travel .tc-fact { display: grid; gap: 4px; padding: 9px 12px; border-left: 2px solid var(--gold-deep); background: var(--tc-wash); border-radius: 0 8px 8px 0; font: 400 13.5px/1.45 var(--ui); color: var(--ink-soft); }
 #first .fc-travel .tc-input { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-gold); background: rgba(245, 236, 220, .06); color: var(--ink); font: 400 16px/1.2 var(--ui); }
 #first .fc-travel .tc-input::placeholder { color: var(--ink-faint); }
 #first .fc-travel .tc-input:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
-#first .fc-travel .tc-cta { grid-row: 3; width: 100%; min-height: 48px; padding: 8px 16px; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-deep)); color: var(--on-gold); font: 600 15px/1.2 var(--ui); letter-spacing: .08em; text-align: center; }
+#first .fc-travel .tc-cta { grid-row: 3; width: 100%; min-height: 48px; padding: 9px 16px; border-radius: 7px; background: var(--gold-hi); color: var(--on-gold); font: 500 17px/1.3 var(--ui); text-align: center; }
 #first .fc-travel .tc-cta[disabled] { opacity: .5; cursor: default; }
 #first .fc-travel .tc-cta.tc-busy { opacity: 1; animation: fr-pulse 1.2s ease-in-out infinite; }
 #first .fc-travel .tc-ghost { width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-gold); color: var(--gold-hi); font: 400 14px/1.2 var(--ui); letter-spacing: .06em; text-align: center; }
@@ -564,6 +576,8 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
 #first .fc-travel .tm-sel .tm-pt { fill: var(--gold-hi); }
 #first .fc-travel .tm-it.tm-sel text, #first .fc-travel .tm-uk.tm-named text, #first .fc-travel .tm-close .tm-it text, #first .fc-travel .tm-villa text { opacity: 1; }
 #first .fc-travel .tm-close .tm-it.tm-dim text { opacity: .45; }
+/* Seen from far out the airport and the villa almost touch, so the airport's name goes on the other side. */
+#first .fc-travel .tm-svg:not(.tm-close) .tm-it.tm-sel text { text-anchor: end; transform: translate(-19px, -9px); }
 #first .fc-travel .tm-it .tm-pt { fill: var(--ink-soft); }
 #first .fc-travel .tm-it.tm-served .tm-pt { fill: var(--gold); }
 #first .fc-travel .tm-it.tm-served .tm-ring { animation: tm-pulse 2.2s ease-out infinite; }
@@ -750,7 +764,7 @@ html.first-on body > #first-slow { display: flex; position: fixed; top: 0; right
   #first .fc-travel .tm-ring { animation: none !important; }
   #first .fc-travel .tm-pt, #first .fc-travel .tm-dot text { transition: none; }
   #first .fc-travel .tc-slam, #first .fc-travel .tc-slam .tc-stamp, #first .fc-travel .tc-cta.tc-busy { animation: none; }
-  #first .fc-travel .tc-f, #first .fc-travel .tc-chip, #first .fc-travel .tc-row { transition: none; }
+  #first .fc-travel :is(.tc-f, .tc-chip, .tc-day, .tc-row, .tc-pick, .tc-way) { transition: none; }
   #first .fc-weekend .wk-air { display: none; }
   #first .fc-weekend .wk-clip, #first .fc-weekend .wk-petals { display: none; }
   #first .fc-weekend .wk-shade, #first .fc-weekend .wk-track { transition: none; }

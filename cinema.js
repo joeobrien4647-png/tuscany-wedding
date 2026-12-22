@@ -5,12 +5,15 @@
 let film=null, card=null, watch=null, sizes=null, up=false;
 const host=()=>document.getElementById('first');
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PATIENCE=12000;
 const RISE={duration:1400,easing:'cubic-bezier(.32,.08,.2,1)'};
 
 function cancel(){film?.finish('cancel');}
 function stop(){film?.finish('cancel',true);release();}
 
-function play(url,{gated=false}={}){
+// Before the first reply the film is a must: no Skip and no Escape. If it cannot load, a guest can
+// carry on without it ('missed'), and it plays on their next visit.
+function play(url,{gated=false,must=false}={}){
   stop();
   card=null;up=false;
   watch?.disconnect();watch=null;
@@ -29,14 +32,15 @@ function play(url,{gated=false}={}){
   const direct=document.createElement('button');
   direct.type='button';
   direct.className='gp-emergency';
-  direct.textContent='Continue to your invitation';
-  direct.onclick=()=>finish('skip');
+  direct.textContent=must?'Carry on without the film':'Continue to your invitation';
+  direct.hidden=must;
+  direct.onclick=()=>finish(me.must?'missed':'skip');
   const reduced=still();
   let resolveReady,resolveEnd,resolveLanding,alive=true,shown=false,alarm;
   const ready=new Promise(resolve=>{resolveReady=resolve;});
   const finished=new Promise(resolve=>{resolveEnd=resolve;});
   const landing=new Promise(resolve=>{resolveLanding=resolve;});
-  const me={stage,frame,finish,gated,landing:false,landed:false,foot:null,opening:null,
+  const me={stage,frame,finish,gated,must,landing:false,landed:false,foot:null,opening:null,
     post:data=>frame.contentWindow?.postMessage(data,location.origin),
     calm:()=>document.removeEventListener('keydown',escape)};
   function show(){
@@ -82,7 +86,7 @@ function play(url,{gated=false}={}){
     if(event.data?.type==='invited-ready'){
       show();
       // A request sent before the film had loaded is sent again.
-      if(me.opening)me.post({type:'invited-open'});
+      if(me.opening)me.post({type:'invited-open',must:me.must});
     }
     if(event.data?.type==='invited-opened'&&alive&&me.gated){
       me.gated=false;
@@ -98,13 +102,20 @@ function play(url,{gated=false}={}){
     if(event.data?.type==='invited-done')finish(event.data.reason==='finish'?'finish':'skip');
   }
   function escape(e){
-    if(e.key==='Escape'){e.preventDefault();finish('skip');}
+    if(e.key==='Escape'){e.preventDefault();if(!me.must)finish('skip');}
   }
   function fallback(failed=false){
     if(!alive||shown)return;
     const message=host().querySelector('#opening-status');
     if(message)message.textContent=failed?'The film isn’t available right now':'The film is taking a little longer';
     stage.classList.add('is-slow');
+    // A film that must be seen first gets longer to arrive before there is a way round it.
+    if(me.must&&!failed&&direct.hidden){alarm=setTimeout(offer,PATIENCE);return;}
+    offer();
+  }
+  function offer(){
+    if(!alive||shown)return;
+    direct.hidden=false;
     direct.focus({preventScroll:true});
   }
   film=me;
@@ -127,12 +138,13 @@ function play(url,{gated=false}={}){
 
 // Signed in, the opening carries on as the full film if it has not yet stopped
 // at the names. Resolves with the film, or null when a new film must start.
-function open(){
+function open({must=false}={}){
   const me=film;
   if(!me?.gated||me.landing)return Promise.resolve(null);
   return new Promise(resolve=>{
     me.opening=value=>{me.opening=null;resolve(value);};
-    me.post({type:'invited-open'});
+    me.must=must;
+    me.post({type:'invited-open',must});
   });
 }
 function showing(){return !!film;}

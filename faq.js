@@ -106,12 +106,12 @@
         action: ['onReveals','See the photo update','photos'], keywords: 'pictures photos gallery photographer photographs album'
       },
       {
-        id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we choose a song for each day?':'Where can I see our song requests?',
-        body: site.songsOpen(now())?['Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
-          'Choose Songs to make your picks. You can change them until the end of 1 May, UK time.',
+        id: 'music', topic: 'weekend', title: site.songsOpen(now())?'Can we add songs to the playlist?':'Where can I see our song requests?',
+        body: site.songsOpen(now())?['Yes please. Everyone on your invitation shares three picks: one track for Friday drinks, one for Saturday dancing and one for Sunday by the pool.',
+          'Open Playlist to add yours. You can change them until the end of 1 May, UK time.',
           'We’ll put the playlists together, so we can’t promise every request will be played.']:
-          ['Requests closed on 1 May. Open Songs to see any requests you sent and save a picture of your list.'],
-        action:['onSongs',site.songsOpen(now())?'Choose songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
+          ['Requests closed on 1 May. Open Playlist to see any requests you sent and save a picture of your list.'],
+        action:['onSongs',site.songsOpen(now())?'Add songs':'View songs'],keywords:'playlist DJ music requests soundtrack dance artist'
       },
       {
         id: 'pass', topic: 'travel', title: 'Can I save my travel details offline?',

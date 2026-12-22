@@ -6,8 +6,12 @@
   Object.assign(words.done,{
     title:'Does this look right?',stamp:'Review travel plan',review:'Share with Sophie & Joe?',
     warning:'This sends us your route and dates. It may replace a plan saved on another phone. Nothing is booked',
-    confirm:'Share my travel plan',saving:'Sharing your plan…',failed:'We couldn’t confirm that. Check your connection and try again'
+    confirm:'Share my travel plan',saving:'Sharing your plan…'
   });
+  // Only a phone that lost its connection is told to check it.
+  Object.defineProperty(words.done,'failed',{configurable:true,enumerable:true,get:()=>window.sjAccess?.ticketRefused?.()?
+    'Sorry, that didn’t save. Your plan is still on this phone. Please try again, or message Sophie or Joe':
+    'We couldn’t confirm that. Check your connection and try again'});
   Object.assign(words.stamped,{
     title:'Travel shared',hint:'Thank you! We’ve got your plan. You can change it here if you need to',
     change:'Change my travel plan'
@@ -34,11 +38,11 @@
       note:'We’ve got a newer plan from another phone',
       help:'Someone on your invitation has sent a newer plan. Their ticket stays on their phone. Only send another if something has changed'
     };
+    const trips=tickets.filter(Boolean), trip=trips.length>1?'We’ve got your separate journeys. View your tickets':local?sj.ticketLine(tickets[0],true):'';
     if(local || ctx.invite.travelReceived)return {
       state:local?'shared':'received',sent:true,remote:!local,
       title:'Travel shared',button:local?'View or change this ticket':'Update our travel plan',
-      note:local?'We’ve got your plan. View your ticket':
-        'We’ve got the plan sent from your other phone',
+      note:trip || 'We’ve got the plan sent from your other phone',
       help:local?'This is the ticket saved on this phone. If your plans change, please share the new details with us':
         'We’ve got a plan for your invitation. Your ticket stays on the phone you sent it from. You only need to share again if your plans change'
     };
@@ -60,6 +64,14 @@
     ['ITALY','Already in Italy','M19 10c0 4-7 12-7 12S5 14 5 10a7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'],
     ['ABROAD','Flying from elsewhere','M2 12h20M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 0c-6 5-6 15 0 20 6-5 6-15 0-20Z']
   ];
+  // A hire car and their own are the car above, public transport is the train.
+  const line=key=>ways.find(([k])=>k===key)[2];
+  const art={
+    ...Object.fromEntries(ways.map(([key,,d])=>[key,d])),
+    days:'M4 6h16v15H4zM4 11h16M8 3v5m8-5v5',edit:'M4 20l1-4.5 11-11 3.5 3.5-11 11L4 20Zm9.5-13 3.5 3.5',
+    hire:line('ROAD'),own:line('ROAD'),public:line('TRAIN'),taxi:'M9 4V2h6v2 '+line('ROAD'),
+    lift:'M7 11v10H3V11h4Zm0 0 4-8q3 0 2.6 3.4L13 10h6q2.4 0 2 2.4l-1.4 6.6q-.5 2-2.6 2H7'
+  };
   function symbol(d){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');
@@ -77,8 +89,10 @@
         tray.title='How are you getting there?';
         const options=el('div','tc-ways');
         for(const [key,name,line] of ways){
-          const btn=button('tc-way','',()=>key==='UK'?go('from','airports'):choose({kind:key}));
+          const on=key==='UK'?picked.length>0:plan.from===key;
+          const btn=button('tc-way'+(on?' tc-on':''),'',()=>key==='UK'?go('from','airports'):choose({kind:key}));
           btn.dataset.k='k-'+key;
+          btn.setAttribute('aria-pressed',on);
           btn.append(symbol(line),el('span','',name));
           options.append(btn);
         }
@@ -127,7 +141,7 @@
       tray.cta={key:'compare',text:routes===1?'See 1 route':routes?'Compare '+routes+' routes':'Choose where you land',fn:()=>go('route')};
     };
   }
-  function partyCopy(ctx,names,index,main){
+  function partyCopy(ctx,names,index,main,plan){
     const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
     if(!list)return {
       saved:'Nobody currently coming is on this ticket. Please check your reply',
@@ -137,11 +151,16 @@
     const label=list.length<=24?list:names.length===1?names[0]:names[0]+' + '+(names.length-1);
     const who=list.length<=30?list:names.length===1?list:names.length+' guests';
     const otherPhone=!main && ctx.invite.travelReceived;
+    const several=sj.store.travelCopy.read(ctx.invite.token).tickets.filter(Boolean).length>1;
     const effect=index?'Everyone else keeps their plan':otherPhone?'This replaces the route and dates from another phone':
-      main?'This updates the main journey':'We’ll get your route and dates';
+      main?(several?'This updates the main journey':'This updates the plan we’ve already got'):'We’ll get your route and dates';
+    const longer=['early','thu'].includes(plan.arrive) || plan.leave==='later';
     return {
+      nights:longer && ctx.household?.stay?.choice==='villa'?
+        'We have La Conca from Friday 28 to Monday 31 May, so any other nights are yours to arrange':'',
       label,review:'For '+who+'. '+effect+'. Nothing is booked',
       saved:'We’ve got this travel plan for '+list+(calendar.today(ctx.now())?'. '+window.sjVisit.delay:''),
+      see:!index && main && ctx.now()<calendar.dates.today?'See you on '+(main.arrive==='sat'?'Saturday 29 May':'Friday 28 May'):'',
       title:'Use the main journey?',
       remove:index && main?'Remove this separate ticket and include '+list+' on the main journey? '+sj.ticketLine(main):'',
       confirm:'Use the main journey'
@@ -149,18 +168,21 @@
   }
   function build(card){
     card.pickDeparture=departure(card);
+    card.art=key=>symbol(art[key]);
     card.singleReview=true;
     card.ticketCopy=(...args)=>partyCopy(card.ctx,...args);
     card.onClose(()=>card.ctx.updateTravel?.());
+    card.finish=()=>card.close();
     if(card.data==='planner'){
-      planner.build(card);
-      card.closeLabel('Back to arrival details');
-      card.beforeClose(()=>{
+      const back=card.finish=()=>{
         sj.cards.open('travel',card.ctx,{
           root:card.host,from:card.host.querySelector('.fh-travel'),data:'arrival'
         });
         return true;
-      });
+      };
+      planner.build(card);
+      card.closeLabel('Back to arrival details');
+      card.beforeClose(back);
       return;
     }
     if(card.data!=='arrival')return planner.build(card);
@@ -189,7 +211,7 @@
     const list=el('dl','arrival-dates');
     for(const [title,text] of [[arrival.in,friday],[arrival.out,monday]]){
       const group=el('div');
-      group.append(el('dt','',title),el('dd','',text));
+      group.append(el('dt','',title.replace(/(\d) /,'$1\u00a0')),el('dd','',text));
       list.append(group);
     }
     const showPass=()=>{

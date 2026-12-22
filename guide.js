@@ -6,7 +6,6 @@ const lines={
   plane:'M21 3c-1-1-3 0-4 1l-4.5 4.5L4 7 2 9l7 3-3.5 4-2.5-.5L2 17l3.5 1.5L7 22l1.5-1-.5-2.5L12 15l3 7 2-2-1.5-8.5L20 7c1-1 2-3 1-4Z',
   down:'M5 9l7 7 7-7',
   travel:'M3 17c5-9 11 3 17-5 M5 19l-2-2 1-3 M17 14c-2-3-4-5-4-7a4 4 0 0 1 8 0c0 2-2 4-4 7Z M16 7a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z M4 10l5-5M4 6l5 3',
-  wear:'M9 6a3 3 0 1 1 4 3l-1 1v2 M3 18l9-6 9 6c1 1 0 2-1 2H4c-1 0-2-1-1-2Z',
   faq:'M10 19H7l-4 3 1-6A8 8 0 0 1 3 12a9 8 0 1 1 15 6c-2 1-5 2-8 1Z M10 10a2.2 2.2 0 1 1 3 2l-1 1 M12 16h.01',
   songs:'M9 17V6l11-3v12 M9 9l11-3 M9 17c0 3-6 5-6 1 0-3 6-4 6-1Z M20 15c0 3-6 5-6 1 0-3 6-4 6-1Z',
   arrow:'M4 12h15m-6-6 6 6-6 6',
@@ -87,14 +86,14 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
   return {dialog,paint,updateControls};
 }
 
-function panorama(inner,el){
+function panorama(inner,el,names){
   const cover=el('div','gp-view');
   const count=inner.querySelector('.fh-count');
   const label=el('div','gp-view-text');
   const thanks=el('p','gp-thanks','Thank you for being there with us');
   const where=el('p','gp-where');
   where.append(el('span','','La Conca, Tuscany'),' ',el('span','','28–31 May 2027'));
-  label.append(el('p','gp-signature','Sophie & Joe'),where,count,thanks);
+  label.append(names('p','gp-signature'),where,count,thanks);
   cover.append(label);
   inner.before(cover);
   const sound=inner.closest('.fh')?.querySelector('.fh-sound');
@@ -143,7 +142,7 @@ function travelRequest({el,action,ctx}){
   ctx.updateTravel=()=>{
     const journey=travelCard.progress(ctx);
     request.hidden=ctx.now()>=window.sjCalendar.dates.today;
-    if(request.dataset.state===journey.state)return;
+    if(request.dataset.state===journey.state && note.textContent===journey.note)return;
     request.dataset.state=journey.state;
     request.toggleAttribute('data-sent',!!journey.sent);
     mark.replaceChildren(ink(journey.sent?'tick':'plane'));
@@ -194,7 +193,7 @@ function shareAccess({el,action,sharing,said}){
   return box;
 }
 
-export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,stayNote,sharing,said}){
+export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLine,stayNote,sharing,said}){
   const find=selector=>inner.querySelector(selector);
   const grid=find('.fh-ready-list');
   if(!grid)return;
@@ -202,7 +201,9 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
   for(const motion of inner.getAnimations({subtree:true})){
     if(motion.effect?.getTiming().iterations===1)motion.cancel();
   }
-  const showCover=panorama(inner,el);
+  const showCover=panorama(inner,el,names);
+  // The travel ticket and the saved pictures keep the script, which nothing on this page uses: have it ready.
+  document.fonts?.load('24px Italianno').catch(()=>{});
   const hello=find('.fh-hello');
   if(ctx.justReplied){
     hello.querySelector('.fm-kicker').textContent='Thank you';
@@ -215,7 +216,7 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
   hello.append(find('.fh-my-room'));
   find('.fh-launch-row').remove();
 
-  const weekend=find('.fh-weekend'),travel=find('.fh-travel'),wear=find('.fh-wear');
+  const weekend=find('.fh-weekend'),travel=find('.fh-travel');
   const dock=find('.fh-dock');
   const [,stay,,,songs]=dock.querySelectorAll('.fh-dk');
   const request=travelRequest({el,action,ctx});
@@ -230,7 +231,7 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
     onStay:()=>window.sjFirst.cards.open('stay',ctx,{root:document.getElementById('first'),from:faq}),
     onRoom:()=>ctx.openPlan('room',faq),
     onSaved:()=>showRecord(faq),
-    onTravel:()=>travel.click(),onConfirm:()=>request.hidden?travel.click():request.click(),onWeekend:()=>weekend.click(),onWear:()=>wear.click(),
+    onTravel:()=>travel.click(),onConfirm:()=>request.hidden?travel.click():request.click(),onWeekend:()=>weekend.click(),onWear:()=>window.sjFirst.cards.open('weekend',ctx,{root:document.getElementById('first'),from:faq,data:'guide'}),
     onPass:()=>ctx.openPlan('pass',faq),onSongs:()=>songs.click(),onEdit:edit,onAccess:preferences,
     onFood:()=>edit('food'),onReveals:key=>ctx.showReveal(key,faq),
     onAsk:window.sjAccess?.ask,get email(){return window.sjAccess?.asker?.()||'';}
@@ -248,8 +249,8 @@ export function guide({inner,el,action,ctx,profile,edit,preferences,foodLine,sta
   };
   travel.setAttribute('aria-label','Arrival and directions to La Conca');
   dock.setAttribute('aria-label','Explore our weekend');
-  dock.replaceChildren(shortcut(weekend,'weekend','Weekend'),shortcut(wear,'wear','Outfits'),
-    shortcut(travel,'travel','Arrival'),shortcut(songs,'songs','Songs'),shortcut(faq,'faq','FAQs'));
+  dock.replaceChildren(shortcut(weekend,'weekend','Weekend'),
+    shortcut(travel,'travel','Arrival'),shortcut(songs,'songs','Playlist'),shortcut(faq,'faq','FAQs'));
   grid.replaceWith(request);
 
   const account=el('details','gp-account');

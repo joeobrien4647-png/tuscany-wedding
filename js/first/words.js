@@ -228,16 +228,21 @@
       last: {
         title: 'And the last stretch?',
         options: { hire: 'Hire car', lift: 'Getting a lift', taxi: 'Taxi', public: 'Public transport', own: 'Own car' },
-        fact: 'By road: {drive}, {km} km',
-        liftNote: 'Just so we know, lifts are yours to sort out'
+        fact: '{drive}, {km} km',
+        liftNote: 'Yours to arrange with whoever’s driving'
       },
       days: {
         title: 'Which days?',
         arriving: 'Arriving',
         leaving: 'Leaving',
         span: '{from} to {to}',
+        stay: '{from}, staying on',
         arrive: { early: 'Earlier', thu: 'Thu 27', fri: 'Fri 28', sat: 'Sat 29' },
-        leave: { sun: 'Sun 30', mon: 'Mon 31', later: 'Staying on' }
+        leave: { sun: 'Sun 30', mon: 'Mon 31', later: 'Staying on' },
+        on: {
+          early: 'A longer trip', thu: 'The day before', fri: 'Welcome night', sat: 'The wedding',
+          sun: 'Pool day & BBQ', mon: 'Goodbyes', later: 'A longer trip'
+        }
       },
       done: {
         title: 'All set?',
@@ -249,7 +254,9 @@
         needReply: 'Reply first, then stamp',
         saving: 'Stamping your ticket',
         failed: 'Could not stamp it, please try again',
-        retry: 'Try again'
+        retry: 'Try again',
+        change: 'What’s changed?',
+        parts: { route: 'The route', last: 'The last stretch', days: 'The days' }
       },
       stamped: {
         title: 'Ticket stamped',
@@ -259,9 +266,10 @@
         who: 'Who is this ticket for?',
         next: 'Next',
         remove: 'Remove this ticket',
-        ticket: 'Ticket {n}'
+        ticket: 'Ticket {n}',
+        done: 'Done'
       },
-      price: { from: 'from about {price}', checked: 'checked {date}', live: 'See live prices' },
+      price: { from: 'from about {price}', checked: 'checked {date}', live: 'Not booked yet? See live prices' },
       load: { wait: 'Unfolding the map', failed: 'Could not load the map', retry: 'Try again' }
     },
     // The Weekend screen: four days, each with a short intro, the parts of the day and a few lines, all chosen by Joe.

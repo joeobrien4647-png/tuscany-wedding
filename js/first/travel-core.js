@@ -203,7 +203,9 @@
     const byDrive = (a, b) => a.driveRank - b.driveRank || a.fromRank - b.fromRank;
     const byAirport = (a, b) => a.fromRank - b.fromRank || a.driveRank - b.driveRank;
     const byPrice = (a, b) => (a.price && b.price ? a.price.gbp - b.price.gbp : a.price ? -1 : b.price ? 1 : 0) || byDrive(a, b);
-    rows.sort(sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive);
+    // A route with a note about its days misses the weekend, so it never comes before one that fits.
+    const misses = r => (r.notes.length ? 1 : 0), order = sort === 'airport' ? byAirport : sort === 'price' ? byPrice : byDrive;
+    rows.sort((a, b) => misses(a) - misses(b) || order(a, b));
     return rows.map(r => ({ from: r.from, to: r.to, airlines: r.airlines, notes: r.notes, driveRank: r.driveRank, price: r.price }));
   }
 
@@ -237,7 +239,7 @@
     return {
       from, to,
       last: plan.last ? box(T.last.options[plan.last]) : null,
-      days: a && l ? box(core.fill(T.days.span, { from: a, to: l })) : a || l ? box(a || l) : null
+      days: a && l ? box(core.fill(plan.leave === 'later' ? T.days.stay : T.days.span, { from: a, to: l })) : a || l ? box(a || l) : null
     };
   }
 
@@ -258,17 +260,19 @@
     return plan.froms.length ? core.fill(S.comparing, { n: plan.froms.length }) : S.empty;
   }
 
-  // The sourced lines for the last stretch from the landing airport: drive and distance, tolls, public transport.
-  // Empty when the plan lands nowhere the data knows.
+  // What is sourced about each way of doing the last stretch from the landing airport: the drive for a taxi, the drive
+  // and its tolls for a driver, the trains and buses. Empty when the plan lands nowhere the data knows.
   function lastFacts(plan, data, w) {
-    const airport = plan.to ? airportOf(data, plan.to) : null;
-    if (!airport) return [];
-    const d = driveOf(airport), lines = [];
-    if (text(d.label) && typeof d.km === 'number') lines.push(core.fill(w.travel.last.fact, { drive: d.label, km: Math.round(d.km) }));
-    if (isObject(d.tolls) && text(d.tolls.summary)) lines.push(d.tolls.summary);
-    const pt = isObject(airport.publicTransport) ? text(airport.publicTransport.summary) : '';
-    if (pt) lines.push(w.travel.last.options.public + ': ' + pt);
-    return lines;
+    const airport = plan.to ? airportOf(data, plan.to) : null, facts = {};
+    if (!airport) return facts;
+    const d = driveOf(airport), known = text(d.label) && typeof d.km === 'number';
+    const road = known ? core.fill(w.travel.last.fact, { drive: d.label.charAt(0).toUpperCase() + d.label.slice(1), km: Math.round(d.km) }) : '';
+    const driving = [road, isObject(d.tolls) ? text(d.tolls.summary) : ''].filter(Boolean).join('. ');
+    const trains = isObject(airport.publicTransport) ? text(airport.publicTransport.summary) : '';
+    if (driving) facts.hire = facts.own = driving;
+    if (road) facts.taxi = road;
+    if (trains) facts.public = trains;
+    return facts;
   }
 
   // The people coming, by their place on the invitation: [{ i, name }].
