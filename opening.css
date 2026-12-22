@@ -22,11 +22,11 @@ html.first-on body>#sj-cinema.gp-player,html.first-on body>#sj-finale[aria-hidde
 #first .sj-lit{stroke:#fff2bf;stroke-width:3.4}
 /* Their names, lettered as in the film (#invited-names). Every screen shares this and only sets a size.
    opsz 40 keeps the thin strokes on a phone. */
-#first .sj-names{
+:is(#first,#sj-answer) .sj-names{
   font:italic 500 1em/1.14 var(--display);font-variation-settings:"opsz" 40;
   letter-spacing:-.052em;color:#fff8e8;text-wrap:balance;
 }
-#first .sj-names span{color:var(--gold-hi);font-weight:400}
+:is(#first,#sj-answer) .sj-names span{color:var(--gold-hi);font-weight:400}
 /* As wide as the drawing above them. */
 #first .sj-loading strong{max-width:100%;font-size:min(14.3vw,63.6px)}
 #first .sj-place{font:500 clamp(14px,3.9vw,18px)/1.4 var(--ui);color:var(--gold-hi);letter-spacing:.02em;text-wrap:balance}

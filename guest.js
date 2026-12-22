@@ -172,16 +172,18 @@
         error.hidden=true;
         if(validate&&!validate())return;
         pending=true;button.disabled=true;
+        // Nothing is being saved when a page is only being opened again.
+        const opens=stage===0&&/^(Open|Try)/.test(submit);
         const data=new FormData(form);
         const feedback=setTimeout(()=>{
           if(form.isConnected){
             form.setAttribute('aria-busy','true');
-            button.textContent=stage===1?'One moment…':'Saving…';
+            button.textContent=stage===1||opens?'One moment…':'Saving…';
           }
         },300);
         const stillWaiting=setTimeout(()=>{
           if(form.isConnected){
-            error.textContent='Still waiting for confirmation. Please check your connection and keep this page open';
+            error.textContent=opens?'Still trying. Please check your connection':'Still waiting for confirmation. Please check your connection and keep this page open';
             error.hidden=false;
           }
         },7000);
@@ -207,10 +209,13 @@
     if(essentials?.forms)validate=essentials.forms.frame({pane,hero,page,form,progress,stage,el});
     // The sign-in card rises over the film's opening, and the first card after the
     // film over its last shot (cinema.js).
-    const over=stage===1||!!window.sjCinema?.showing?.();
+    // After a first yes a card rises over that moment instead (answer.js).
+    if(stage===1)window.sjAnswer?.stop();
+    const answer=window.sjAnswer?.showing()?window.sjAnswer:null;
+    const over=stage===1||!!answer||!!window.sjCinema?.showing?.();
     if(over)pane.classList.add('gp-handoff');
     setView(pane);
-    if(over)window.sjCinema?.land?.(pane);
+    if(over)(answer||window.sjCinema)?.land?.(pane);
     h.focus({preventScroll:true});return main;
   }
   async function signOut(){
@@ -369,7 +374,7 @@
   function review(section){
     const attending=count(draft)>0;
     const direct=section==='food'||section==='stay';
-    const prompt=direct?'Check your '+(section==='stay'?'stay':'food needs')+'. We’ll keep the rest of your answers as shown below':attending?'Check your plans before opening the weekend':'We’ll miss you. You can still change your answer until 28 February';
+    const prompt=direct?'Check your '+(section==='stay'?'stay':'food needs')+'. We’ll keep the rest of your answers as shown below':attending?'Check your plans before opening the weekend':'Check your answer before you send it. You can still change it until 28 February';
     const submit=direct||merged?'Save my changes':attending?'Save & open the weekend':'Send my regrets';
     const main=show(essentials?5:4,'Your reply',merged?'We’ve added your changes to the saved reply. Please check everyone’s food needs':prompt,
       submit,async()=>{
@@ -383,6 +388,7 @@
       state.profile=result.profile;state.revision=result.revision;merged=false;
       await afterLogin({replied:true,first});
     },direct?()=>section==='food'?food(true,true):details(true,true):attending?(essentials?food:details):reply);
+    if(attending&&!(state.profile&&count(state.profile)))window.sjAnswer?.warm();
     if(essentials){
       const total='£'+(sj.SHARE_GBP*count(draft)).toLocaleString('en-GB');
       essentials.forms.receipt(main,{draft,people,foodLine:essentials.foodLine,el,action,reply,details,food,total});
@@ -414,7 +420,8 @@
       // The opening may still be playing: if it has not stopped at the names, it carries on.
       const must=!state.profile;
       const film=await cinema.open({must})||cinema.play(access.film('first',must),{must});
-      const end=await film.landing;
+      // Nothing rises over the last shot for a household that can't come, so their film plays right out.
+      const end=await (state.profile&&!count(state.profile)?film.finished:film.landing);
       if(end==='cancel'){revealing=false;return;}
       if(end!=='missed')mark();
       next();
@@ -432,27 +439,52 @@
     }
     if(!state.profile){revision=state.revision;merged=false;base=copy(state.partial);draft=copy(state.partial);return draft ? reply() : begin();}
     if(!count(state.profile)){
-      const open=sj.repliesOpen(now());
-      show(0,'We’ll miss you',open?'Your reply has been saved. You can come back to this invitation if your plans change':'Your reply has been saved. Please contact Sophie or Joe if your plans change',open?'Change my reply':null,begin);
+      const owner=invite, open=sj.repliesOpen(now());
+      // The form and the film's last shot go into the evening first, and this page comes up from there.
+      if(window.sjAnswer&&!options?.dimmed&&(options?.replied||window.sjCinema?.showing?.()))
+        return window.sjAnswer.dim().then(()=>{
+          window.sjAnswer.stop();
+          if(owner===invite&&state?.signedIn)return afterLogin({...options,dimmed:true});
+        });
+      window.sjAnswer?.stop();
+      window.sjCinema?.stop?.();
+      const main=show(0,'We’ll miss you',open?'Your reply is saved. If your plans change, you can still say yes until 28 February':'Your reply is saved. If your plans change, please message Sophie or Joe',open?'Change my reply':null,begin);
+      window.sjAnswer?.no(main.closest('.gp-shell'),window.sjAnswer.named(invite),options?.replied===true);
       return;
     }
     const home=()=>openHome(options?.replied===true);
-    return essentials&&options?.first?askOthers(home):home();
+    if(!options?.first||!essentials)return home();
+    // The form goes and this moment covers the wait for whatever comes next. The reply is already saved, so if
+    // that cannot open, the guest is told so and can try again.
+    const answer=window.sjAnswer;
+    answer?.yes(answer.named(invite,state.profile.coming));
+    return askOthers(home).catch(error=>{
+      if(!answer?.showing())throw error;
+      return savedGuide(home);
+    });
   }
   // The same link opens for everyone invited, each with their own email, until every place is taken.
   // A household's first reply is followed by asking, by name, for the others' emails, which keeps their places for them.
   async function askOthers(home){
     const owner=invite, {coming,name}=state.profile;
-    const places=await request('sharers').then(found=>found.free.length,()=>0);
+    const places=await within(request('sharers'),8000).then(found=>found.free.length,()=>0);
     if(owner!==invite||!state?.signedIn)return;
     const others=people.filter((person,i)=>coming[i]&&person!==name).slice(0,places);
     if(!others.length)return home();
+    await window.sjAnswer?.clear();
+    if(owner!==invite||!state?.signedIn)return;
     // One box, however big the household: children and anyone sharing a phone need no email of their own.
     const one=others.length===1?others[0]:'', input=el('input'), kept=el('p','gp-small gp-kept');
-    let added=0;
+    let added=0, going=false;
     async function leave(){
+      if(going)return;
+      going=true;
+      // With a weak signal this can take a while, so the button says so.
+      const button=main.closest('form').querySelector('.gp-back');
+      const feedback=setTimeout(()=>{if(button.isConnected&&!host.inert)button.textContent='One moment…';},600);
       await home();
-      if(added)sj.home.toast((one||'They')+' can now open the same link and sign in');
+      clearTimeout(feedback);
+      if(added)sj.home?.toast((one||'They')+' can now open the same link and sign in');
     }
     const main=show(0,one?'Add '+one+'’s email':'Who else wants to sign in?',
       one?one+' can open the same link and sign in with their own email. Add it here to keep their place':
@@ -578,29 +610,43 @@
       sj.home.show({root:host,ctx:current});
     }});
   }
-  function savedGuide(retry){
+  async function savedGuide(retry){
     draft=null;
+    await window.sjAnswer?.clear();
+    if(!state?.signedIn)return;
     show(0,'Your reply is saved','We couldn’t open the weekend guide. Check your connection and try again','Open the guide',retry);
   }
+  // Firebase waits for its connection for as long as it takes, so a look-up on the way home gets this long.
+  // After that the guest is told, and can try again. Only time with the page awake counts: a phone that was put
+  // away meanwhile gets its chance to reconnect.
+  function within(work,ms){
+    let clock, left=ms/500;
+    const late=new Promise((_,fail)=>{clock=setInterval(()=>{if(--left<=0)fail(new Error('network timeout'));},500);});
+    return Promise.race([work,late]).finally(()=>clearInterval(clock));
+  }
   async function openHome(replied=false){
-    const opening=invite;
+    const opening=invite, here=()=>opening===invite&&!!state?.signedIn;
     const retry=()=>openHome(replied);
-    if(window.sjLoadGuide){
-      try{await window.sjLoadGuide();}
-      catch{
-        if(opening===invite && state?.signedIn)savedGuide(retry);
-        return;
+    try{
+      if(window.sjLoadGuide){
+        await within(window.sjLoadGuide(),20000);
+        if(!here())return;
+        connectGuide();
       }
-      if(opening!==invite||!state?.signedIn)return;
-      connectGuide();
+      const household=await within(sj.store.load(invite.token),12000);
+      if(!here())return;
+      if(essentials && (!state.profile || !count(state.profile)))return afterLogin();
+      if(!household?.reply)return savedGuide(retry);
+      await window.sjAnswer?.clear({leaving:true});
+      if(!here())return;
+      const layer=el('div','gp-landing');setView(layer);layer.remove();
+      sj.minute.play({root:host,quick:true});
+      sj.home.show({root:host,ctx:{invite,household,now,openPlan,justReplied:replied===true,weddingMs:window.sjCalendar?.weddingMs}});
+      window.sjAnswer?.home();
+    }catch{
+      // The page behind the moment after a reply cannot be used until something is put there.
+      if(here())return savedGuide(retry);
     }
-    const household=await sj.store.load(invite.token);
-    if(opening!==invite || !state?.signedIn)return;
-    if(essentials && (!state.profile || !count(state.profile)))return afterLogin();
-    if(!household?.reply)return savedGuide(retry);
-    const layer=el('div','gp-landing');setView(layer);layer.remove();
-    sj.minute.play({root:host,quick:true});
-    sj.home.show({root:host,ctx:{invite,household,now,openPlan,justReplied:replied===true,weddingMs:window.sjCalendar?.weddingMs}});
   }
   async function boot(){
     try{

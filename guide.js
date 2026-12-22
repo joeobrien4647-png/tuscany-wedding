@@ -104,8 +104,9 @@ function panorama(inner,el,names){
     if(image?.dataset.place===place)return;
     const next=window.sjFirst.weekendCard.cover(el,place);
     if(image)image.replaceWith(next);else cover.prepend(next);
-    // A whole photograph fades up, so a half-loaded one never shows. It only drifts in if the sparkles are on.
-    next.decode().catch(()=>{}).then(()=>{next.dataset.ready=inner.hasAttribute('data-still')?'still':'drift';});
+    // A whole photograph fades up, so a half-loaded one never shows. It only drifts in if the sparkles are on, and
+    // never after a first yes, when the same picture is already on the page (answer.js).
+    next.decode().catch(()=>{}).then(()=>{next.dataset.ready=inner.hasAttribute('data-still')||window.sjAnswer?.showing()?'still':'drift';});
   };
 }
 

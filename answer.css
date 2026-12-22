@@ -1,0 +1,112 @@
+/* The moment after a reply (answer.js). A yes: the day comes up over La Conca behind the names of everyone coming. */
+html.first-on body>#sj-answer{display:block;position:fixed;inset:0;z-index:1002;overflow:hidden}
+/* After the film the form stands above its last shot (opening.css), and this comes up over both. */
+html.sj-landed body>#sj-answer{z-index:1004}
+#sj-answer{
+  --gold-hi:#f4d297;--ui:"Jost","Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+  --display:"Bodoni Moda","Bodoni 72",Didot,"Times New Roman",serif;--script:"Italianno","Invitation italic",Georgia,serif;
+  --line:min(12.4vw,7.8svh,80px);
+  background:#0d1c2b;color:#fff8e8;text-align:center;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+#sj-answer>:not(.sj-answer-words){position:absolute;inset:0}
+.sj-answer-view{background:linear-gradient(165deg,#507873,#203b43 66%,#112a34);transform-origin:0 0;transition:transform 1.1s cubic-bezier(.32,.08,.2,1)}
+.sj-answer-view img{display:block;width:100%;height:100%;object-fit:cover;object-position:57% 50%}
+.sj-answer-view img[hidden]{display:none}
+.sj-answer-night{background:linear-gradient(180deg,#0a1525,#0d1c2b 58%,#13283a)}
+.sj-answer-sun{opacity:0;background:radial-gradient(ellipse 125% 58% at 78% 27%,#ffcd8bb3,#f0915a59 44%,transparent 74%)}
+.sj-answer-shade{background:linear-gradient(180deg,#0a1c2cc7,#0a1c2c94 24%,#0a1c2c2e 47%,transparent 60%,#0a1c2c40)}
+#sj-answer[data-day] .sj-answer-night{opacity:0}
+
+.sj-answer-words{
+  position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + clamp(14px,8svh,84px));
+  padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));
+  text-shadow:0 2px 14px #081421a6;transition:transform .9s cubic-bezier(.32,.08,.2,1),opacity .4s;
+}
+.sj-answer-words :is(h1,p){margin:0}
+.sj-answer-words h1{outline:none;font-weight:400;transition:transform .9s cubic-bezier(.32,.08,.2,1)}
+.sj-answer-saved{font:500 clamp(15px,4vw,18px)/1.3 var(--ui);color:#fff3da}
+.sj-answer-saved::before{content:"✓";margin-right:.45em;font-weight:600;color:var(--gold-hi)}
+/* Script tails and tops run past their line, and the reveal would cut them at the box: pad it and take the padding back. */
+.sj-answer-words :is(.sj-names,.sj-answer-line){display:block;padding:.3em .3em .36em;margin:-.3em -.3em -.36em}
+#sj-answer .sj-names{font-size:var(--size,60px);margin-top:calc(-.3em + clamp(6px,1.4svh,16px))}
+.sj-answer-line{font:400 var(--line)/1 var(--script);-webkit-text-stroke:.012em currentColor}
+.sj-answer-when{font:500 clamp(13px,3.5vw,17px)/1.3 var(--ui);letter-spacing:.17em;text-indent:.17em;text-transform:uppercase;color:var(--gold-hi)}
+.sj-answer-when::before{content:"";display:block;width:min(48vw,250px);height:1px;margin:clamp(8px,1.6svh,16px) auto clamp(9px,1.7svh,17px);background:linear-gradient(90deg,transparent,#f4d297b3 24%,#f4d297b3 76%,transparent)}
+.sj-answer-wait{margin-top:16px!important;min-height:1.4em;font:400 16px/1.4 var(--ui);color:#fff3da}
+:is(.sj-answer-saved,.sj-answer-when){transition:opacity .5s}
+#sj-answer.is-tight :is(.sj-answer-saved,.sj-answer-when,.sj-answer-wait),#sj-answer.is-covered .sj-answer-words{opacity:0}
+
+@media(max-height:440px){
+  .sj-answer-words{top:calc(env(safe-area-inset-top,0px) + 11px)}
+  .sj-answer-when::before{margin-block:4px 6px}
+}
+
+/* A card over it: only the card's own sheet stands on the picture (forms.css, .is-over-film). */
+html.sj-answer-card #first{z-index:1003;background:transparent}
+
+/* The weekend arrives: its picture is already up, and the words make way for it. */
+html.sj-answered #first .gp-panorama{opacity:1;transition:none}
+#sj-answer.is-lowering .sj-answer-view{transition:transform .42s ease-in}
+#sj-answer.is-leaving{opacity:0;pointer-events:none;transition:opacity .72s .24s ease-in-out}
+#sj-answer.is-leaving.is-aside{transition:opacity .45s .68s ease-in-out,clip-path .86s cubic-bezier(.32,.08,.2,1)}
+#sj-answer.is-leaving .sj-answer-view{transition-duration:.86s}
+#sj-answer.is-leaving .sj-answer-words{opacity:0;transition:opacity .34s}
+
+@media(prefers-reduced-motion:no-preference){
+  #sj-answer{animation:sj-come .45s ease-out backwards}
+  #sj-answer[data-day] .sj-answer-night{animation:sj-night 2.5s ease-in-out backwards}
+  #sj-answer[data-day] .sj-answer-sun{opacity:.3;animation:sj-sunrise 4.6s ease-in-out backwards}
+  #sj-answer[data-day] img{animation:sj-draw-in 7s cubic-bezier(.2,.6,.3,1) backwards}
+  .sj-answer-saved{animation:sj-come .7s .3s ease-out backwards}
+  .sj-answer-words :is(.sj-names,.sj-answer-line){
+    -webkit-mask:linear-gradient(90deg,#000 40%,transparent 60%) 0 0/250% 100%;mask:linear-gradient(90deg,#000 40%,transparent 60%) 0 0/250% 100%;
+    animation:sj-write 1.5s .6s cubic-bezier(.35,.1,.45,1) backwards;
+  }
+  .sj-answer-words .sj-answer-line{animation-duration:1.25s;animation-delay:1.5s}
+  .sj-answer-when{animation:sj-come .8s 2.1s ease-out backwards}
+  .sj-answer-when::before{animation:sj-rule .8s 2s cubic-bezier(.3,.1,.3,1) backwards}
+  .sj-answer-wait:not(:empty){animation:sj-come .6s ease-out backwards}
+}
+@media(prefers-reduced-motion:reduce){
+  #sj-answer :is(.sj-answer-view,.sj-answer-words,h1){transition:none}
+  #sj-answer.is-leaving{transition:opacity .2s}
+}
+@keyframes sj-night{from{opacity:1}}
+@keyframes sj-sunrise{from{opacity:0}42%{opacity:1}}
+@keyframes sj-draw-in{from{transform:scale(1.055)}}
+@keyframes sj-come{from{opacity:0}}
+@keyframes sj-write{from{-webkit-mask-position:100% 0;mask-position:100% 0}}
+@keyframes sj-rule{from{transform:scaleX(0)}}
+
+/* A no: the evening view fills the page. Their names and the words are at the top, the ways on at the foot. */
+#first .gp-shell.gp-missed{display:block;background:#0b1622}
+#first .gp-shell.gp-missed .gp-image{display:block;position:fixed;inset:0;height:auto;background:linear-gradient(180deg,#152a33,#0b1622)}
+#first .gp-shell.gp-missed .gp-image::before{background:linear-gradient(180deg,#07121cb8,#07121c80 24%,#07121c0d 42%,transparent 52%,#07121cc4 78%,#07121cf0)}
+#first .gp-missed .gp-image>:is(.gp-couple,.gp-place){display:none}
+/* The evening it comes up from is this page before its photograph. */
+#sj-answer.is-no>.sj-answer-night{background:linear-gradient(180deg,#07121cb8,#07121c80 24%,#07121c0d 42%,transparent 52%,#07121cc4 78%,#07121cf0),linear-gradient(180deg,#152a33,#0b1622)}
+#first .gp-missed .gp-image .gp-scene{object-position:50% 50%}
+#first .gp-shell.gp-missed .gp-panel{
+  position:relative;z-index:1;display:flex;align-items:center;min-height:100%;overflow:visible;background:none;text-shadow:0 1px 10px #07121ccc;
+  padding:calc(var(--top) + clamp(20px,8.5svh,88px)) max(22px,env(safe-area-inset-right)) calc(var(--bottom) + clamp(14px,3svh,30px)) max(22px,env(safe-area-inset-left));
+}
+#first .gp-missed .gp-page{flex:1;display:flex;flex-direction:column;align-items:center;max-width:720px;margin:0;text-align:center}
+#first .gp-missed .gp-page .sj-names{width:100%;font-size:var(--size,60px);overflow-wrap:normal}
+#first .gp-missed .gp-page h1.gp-heading{margin:.04em 0 0;font:400 min(12.4vw,7.8svh,80px)/1 var(--script);letter-spacing:0;-webkit-text-stroke:.012em currentColor}
+#first .gp-missed .gp-page .gp-lead{max-width:520px;margin-top:auto;padding-top:clamp(120px,26svh,300px);color:var(--ink);text-wrap:balance}
+#first .gp-missed .gp-page .gp-form{margin-top:18px}
+#first .gp-missed .gp-page .gp-controls{justify-content:center}
+#first .gp-missed .gp-page button.gp-next{
+  flex:none;min-height:48px;padding:10px 28px;border-radius:30px;border:1px solid var(--gold-hi);background:#0b1622a6;color:var(--gold-hi);
+}
+@media(hover:hover){#first .gp-missed .gp-page button.gp-next:not(:disabled):hover{background:#1c3039;color:#ffe7b8}}
+@media(hover:none){#first .gp-missed .gp-page button.gp-next:hover{background:#0b1622a6;color:var(--gold-hi)}}
+#first .gp-missed .gp-page .gp-foot{justify-content:center;gap:4px 30px;margin-top:10px}
+@media(prefers-reduced-motion:no-preference){
+  #first .gp-missed .gp-scene{opacity:0;transition:opacity .9s ease-out}
+  #first .gp-missed[data-day] .gp-scene{opacity:1}
+  #first .gp-missed.is-new .gp-scene{transition-duration:2.2s}
+  #first .gp-missed.is-new .gp-page>*{animation:sj-come .9s 1.9s ease-out backwards}
+  #first .gp-missed.is-new .gp-page>.sj-names{animation-delay:.5s}
+  #first .gp-missed.is-new .gp-page>h1.gp-heading{animation-delay:1.1s}
+}
