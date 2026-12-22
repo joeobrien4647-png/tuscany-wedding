@@ -1169,10 +1169,10 @@
   };
   const sheetScale = (t) => 1 + .07 * M * (1 - sine(span(t, T.cut[0], T.fly[0])));
   // The film's own time from the drawing to the shot from above (OVER), as [score, scene]: the glide down the page,
-  // the ink done by the bar line, the pencil quick, then the brush and its colour at the archive's own pace, the
-  // picture real by PEAK, and the drone's two bars of scene held over the three and a half that are left.
-  const DRAWN = bar(2), PEAK = bar(6) + BAR / 2, OVER = bar(10);
-  const DRAW = [[DRAWN, T.push[0]], [DRAWN + 1.28, T.cut[1]], [beat(8), T.pen[1]], [beat(8) + .6, T.dip[0]], [PEAK, T.fly[0]], [OVER, T.fly[1]]];
+  // the ink and the pencil done as the music gathers, then the brush, whose first colour lands with the strings
+  // (STRINGS), the picture real by the next bar line but one (PEAK), and the drone's two bars of scene over the rest.
+  const DRAWN = bar(2), STRINGS = bar(4), PEAK = bar(6), OVER = bar(10);
+  const DRAW = [[DRAWN, T.push[0]], [DRAWN + 1.28, T.cut[1]], [STRINGS - 1.15, T.pen[1]], [STRINGS - .7, T.dip[0]], [PEAK, T.fly[0]], [OVER, T.fly[1]]];
   const retime = (x, from, to) => {
     const k = DRAW.findIndex((node) => x < node[from]);
     return k < 1 ? x : mix(DRAW[k - 1][to], DRAW[k][to], span(x, DRAW[k - 1][from], DRAW[k][from]));
@@ -1181,10 +1181,10 @@
   // The drone film pulls away a little slower than it was cut (PACE), so the lift carries the names and the dates,
   // and comes back to its own speed through its dissolve into the shot from above, which stays on OVER. `LIFT` is
   // when it starts for that, and `POOL` when the phone's second file does.
-  const PACE = .8, pace = (v) => PACE + (1 - PACE) * sine(span(v, 3.4, 4.4));
+  const PACE = .55, pace = (v) => PACE + (1 - PACE) * sine(span(v, 3.4, 4.4));
   const taking = (from, to) => { let time = 0; for (let v = from; v < to - 1e-9; v += .01) time += .01 / pace(v + .005); return time; };
   const LIFT = OVER - taking(0, 4), POOL = OVER - taking(3.5, 4);
-  const ZOOM = 1.6, NEARING = 1.7, FOCUS = [.49, .53];
+  const ZOOM = 1.2, NEARING = 1.7, FOCUS = [.49, .53];
   const zoomAt = (t) => { const s = scoreOf(t); return Math.pow(ZOOM, M * (s < PEAK ? sine(span(s, PEAK - NEARING, PEAK)) : 1 - sine(span(s, PEAK, LIFT + .9)))); };
   const framed = (k) => 'translate3d(' + ((.5 - FOCUS[0]) * (k - 1) * W) + 'px,' + ((.5 - FOCUS[1]) * (k - 1) * H) + 'px,0) scale(' + k + ')';
   // Where a point of the drawing is on the stage, with the camera's move.
@@ -2041,7 +2041,7 @@
     const letter = T.tell[1][1] + .05;
     const start = cue === 'letter' ? letter - 1.7 : cue === 'aerial' ? PEAK : 0;
     const finish = SCORE_END + .55;
-    const MUSIC = 'audio/trailer-music.mp3';
+    const MUSIC = 'audio/invitation-music.mp3';
     const held = new AbortController();
     let offset = start, anchor = 0, active = false, manual = false, finished = false, ready = false;
     let frame = 0, notice = 0, fitted = false;

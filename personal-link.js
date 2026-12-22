@@ -69,7 +69,15 @@ async function openNames(link){
   const found=JSON.parse(new TextDecoder().decode(plain));
   const fits=named(found?.display) && found.display.length<=80 && Array.isArray(found.people) &&
     found.people.length<=12 && found.people.every(p=>named(p) && p.length<=40);
-  return fits?Object.freeze({display:found.display,people:Object.freeze([...found.people])}):null;
+  return fits?Object.freeze({display:written(found.display,found.people),people:Object.freeze([...found.people])}):null;
+}
+// The invitations hold first names in capitals, for an envelope. In handwriting they are written the usual way, each
+// as that person spells it: "WREN AND ROBIN" is "Wren & Robin".
+export function written(display,people){
+  if(display!==display.toUpperCase())return display;
+  const own=new Map(people.flatMap(person=>person.split(/\s+/)).map(name=>[name.toUpperCase(),name]));
+  const usual=name=>name.toLowerCase().replace(/(^|[-'\u2019])(\p{L})/gu,(_,before,letter)=>before+letter.toUpperCase());
+  return display.replace(/\s+AND\s+/g,' & ').replace(/[^\s&,]+/g,name=>own.get(name)||usual(name));
 }
 let sealed=null;
 const sealing=(match?openNames(value).catch(()=>null):Promise.resolve(null)).then(found=>sealed=found);

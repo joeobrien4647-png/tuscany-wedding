@@ -1,6 +1,6 @@
 import './invitation-core.js';
 import {readProfile,replyUpdate,essentials} from './essentials.js';
-import {personal} from './personal-link.js';
+import {personal,written} from './personal-link.js';
 import {initializeApp} from './firebase-app.js';
 import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,
   connectAuthEmulator,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from './firebase-auth.js';
@@ -270,7 +270,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if (!Array.isArray(people) || !people.length || people.length>8 || !people.every(n=>typeof n==='string' && n.trim())) throw new Error('Invite');
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
     personal.clear();
-    member={uid:user.uid,token:key,people,justJoined:verifiedNow===true,display:welcome.display||people.join(' & ')};
+    member={uid:user.uid,token:key,people,justJoined:verifiedNow===true,display:welcome.display?written(welcome.display,people):people.join(' & ')};
     const raw=await within(load(key));
     const membershipRef=ref(db,accessPath);
     const observe=s=>{if(s.val()?.inviteKey!==key || s.val()?.email!==user.email) invalidate();};
