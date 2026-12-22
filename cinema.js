@@ -6,6 +6,8 @@ let film=null, card=null, watch=null, sizes=null, up=false;
 const host=()=>document.getElementById('first');
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PATIENCE=12000;
+// iPhones and iPads that stop at iOS 15 lack the film’s units, so they play a copy without them (older_film.py).
+const fitting=url=>CSS.supports('width','1cqw')?url:url.replace('/invitation.','/invitation-older.');
 const RISE={duration:1400,easing:'cubic-bezier(.32,.08,.2,1)'};
 
 function cancel(){film?.finish('cancel');}
@@ -128,7 +130,7 @@ function play(url,{gated=false,must=false}={}){
   };
   frame.onerror=()=>fallback(true);
   frame.tabIndex=-1;
-  frame.src=url;
+  frame.src=fitting(url);
   stage.append(frame,direct);
   document.body.append(stage);
   alarm=setTimeout(fallback,1700);

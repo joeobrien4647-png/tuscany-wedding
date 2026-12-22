@@ -129,7 +129,7 @@ function details({show,el,draft,next,back,editing,fromStay}){
   if(!validStay(draft.stay))draft.stay='villa';
   const titles={villa:'You’re staying with us',own:'Staying nearby'};
   const leads={villa:'We’d love you to stay with us at La Conca, from the first pizza to the last breakfast',
-    own:'You’re welcome at everything, all weekend. You just need to book your own place to stay'};
+    own:'You’re welcome at everything, all weekend. Please book your own place to stay'};
   const main=show(3,titles[draft.stay],leads[draft.stay],
     fromStay?'Review my changes':editing?'Apply changes':'Continue to food',next,back,editing?'Cancel':'Back');
   const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading'), lead=form.parentElement.querySelector('.gp-lead');

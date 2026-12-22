@@ -471,7 +471,7 @@
         rows.forEach(function (r) {
           const a = airports().find(x => x.code === r.to);
           const on = plan.from === r.from && plan.to === r.to && plan.via !== 'change';
-          t.opts.appendChild(tripRow('r-' + r.from + r.to, core.fill(T.summary.trip, { from: ukName(r.from), to: shortName(a) }), driveLabel(a),
+          t.opts.appendChild(tripRow('r-' + r.from + r.to, core.fill(T.summary.trip, { from: ukName(r.from), to: shortName(a) }), driveLabel(a) && driveLabel(a) + ' drive',
             (r.airlines.length ? core.fill(T.route.usually, { names: r.airlines.join(', ') }) : '') + (r.notes.length ? ', ' + r.notes.join(', ') : ''), priceText(r.price), on,
             () => set({ route: { from: r.from, to: r.to, via: 'direct' } })));
         });

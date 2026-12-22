@@ -34,7 +34,7 @@
     };
   }
 
-  function questions({ resident, now=Date.now, journey, multiple, roomReady, device=phone() }) {
+  function questions({ resident, now=Date.now, journey, multiple, shared, roomReady, device=phone() }) {
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
@@ -87,7 +87,8 @@
       {
         id: 'reveals', topic: 'weekend', title: 'When will we hear more?',
         body: [
-          ...calendar.rows(resident).map(([key,title])=>[plan(key),title])
+          // Songs are open from the moment a household says yes, so a date would be wrong.
+          ...calendar.rows(resident).map(([key,title])=>[key==='songs'?calendar.status(key,now()):plan(key),title])
         ],
         action: ['onReveals', 'See all reveals'], keywords: 'unlock dates release calendar album itinerary'
       },
@@ -204,7 +205,7 @@
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
         body: ['There’s no password to remember. Open your personal invitation and use the email you signed in with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+          (shared?'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. ':'')+'Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
@@ -512,5 +513,5 @@
     back.focus({ preventScroll: true });
     return dismiss;
   }
-  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving };
+  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, questions };
 })(window);

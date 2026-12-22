@@ -339,13 +339,17 @@
       const total='£'+(sj.SHARE_GBP*count(profile)).toLocaleString('en-GB');
       essentials.forms.receipt(comparison,{draft:profile,people,foodLine:essentials.foodLine,el,total,changed});
     };
+    const kept=saved.profile || saved.partial;
+    const leaving=()=>{
+      if(kept)confirmLost(main,essentials.merge.leftOut(base,draft,kept,people),'Don’t save');
+    };
     render('Saved reply',saved.profile);
     if(separate){
       main.append(comparison,action('Review just my '+choice,'gp-revise gp-resume',()=>{
         combine(saved);
         review(section);
       }));
-      return;
+      return leaving();
     }
     render('Your answers on this phone',draft);
     main.append(comparison,action('Add my changes','gp-revise gp-resume',()=>{
@@ -355,6 +359,7 @@
       if(step==='stay')return details();
       return step==='food'?food():review();
     }));
+    leaving();
   }
   // Only what was touched on this phone changes. Everyone else’s saved food needs stay.
   function combine(saved){
@@ -362,12 +367,12 @@
     draft=essentials.merge.mergeReply(base,draft,latest,people);
     state=saved;revision=saved.revision;base=copy(latest);
   }
-  // A saved allergy never goes without a tick beside that person’s name.
-  function confirmLost(main){
-    for(const lost of essentials.merge.lostNeeds(base,draft,people)){
+  // An allergy never goes without a tick beside that person’s name.
+  function confirmLost(main,needs,verb){
+    for(const lost of needs){
       const label=el('label','gp-pick gp-remove'), box=el('input');
       box.type='checkbox';box.required=true;box.name='remove';
-      label.append(box,el('span','','Remove for '+lost.name+': '+essentials.foodLine(lost)));
+      label.append(box,el('span','',verb+' '+lost.name+'’s food needs: '+essentials.foodLine(lost)));
       main.append(label);
     }
   }
@@ -392,9 +397,9 @@
     if(essentials){
       const total='£'+(sj.SHARE_GBP*count(draft)).toLocaleString('en-GB');
       essentials.forms.receipt(main,{draft,people,foodLine:essentials.foodLine,el,action,reply,details,food,total});
-      confirmLost(main);
+      confirmLost(main,essentials.merge.lostNeeds(base,draft,people),'Remove');
       if(attending)main.append(el('p','gp-small gp-summary',essentials.stayNote(draft.stay)));
-      else if(state.profile && count(state.profile))main.append(el('p','gp-small','If nobody can come, we’ll also remove any songs you’ve requested'));
+      else if(state.profile && count(state.profile))main.append(el('p','gp-small',(people.length===1?'If you can’t come':'If nobody can come')+', we’ll also remove any songs you’ve requested'));
       return;
     }
     const list=el('dl','gp-review');

@@ -12,13 +12,16 @@ const cue=personal.cue(request.has('oobCode')||request.has('attempt'));
 // card rises over it. The whole film is for signed-in guests (guest.js).
 const tease=cue==='first'||(cue==='visit'&&!seen());
 const timeout=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-retry.addEventListener('click',event=>{
+// Takes over from the page's own reload, which covers these files failing to arrive.
+retry.onclick=event=>{
   event.preventDefault();
   // The address bar has already been cleared. Retry a failed module load
   // with the same unconsumed action, held in this tab's memory only.
   if(request.has('oobCode'))location.replace(personal.original);
   else location.reload();
-});
+};
+// The right link pasted over an open page changes only what follows the #, and no browser reloads for that.
+window.addEventListener('hashchange',()=>{if(personal.carries(location.hash))location.reload();});
 window.sjCinema=cinema;
 let attempts=0,codeReady,styleReady;
 function guideStyles(){
@@ -43,6 +46,7 @@ window.sjLoadGuide=()=>{
 };
 
 async function start(){
+  if(personal.missed)throw new Error('Could not connect');
   if(request.has('oobCode'))status.textContent='Checking your sign-in link…';
   if(tease){
     status.textContent='Opening the film…';

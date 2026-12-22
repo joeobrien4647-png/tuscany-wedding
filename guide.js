@@ -227,7 +227,7 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
   const faq=action('','fh-faq',()=>window.sjFAQ.open({
     trigger:faq,now:ctx.now,resident:status.dataset.stay==='villa',ink,
     get journey(){return window.sjFirst.travelCard.progress(ctx);},
-    get multiple(){return profile.coming.filter(Boolean).length>1;},
+    get multiple(){return profile.coming.filter(Boolean).length>1;},shared:!!sharing,
     roomReady:()=>window.sjFirst.home.roomReady(ctx.now(),ctx.household),
     onStay:()=>window.sjFirst.cards.open('stay',ctx,{root:document.getElementById('first'),from:faq}),
     onRoom:()=>ctx.openPlan('room',faq),

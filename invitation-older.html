@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#0a0d16">
+<title>Sophie &amp; Joe</title>
+<script>document.documentElement.classList.toggle('invited-dusk',new URLSearchParams(location.search).has('gate'));</script>
+<link rel="stylesheet" href="/fonts/local.css">
+<script>(()=>{const data=(window.parent!==window && (window.parent.sjAccess?.filmNames?.() || window.parent.sjSealedNames)) || {"display": "friends", "people": ["friends"]};window.sjInvite=data;})();</script>
+<style>
+  /* The trailer: a short film cut to its own music, told by one brush. It writes the guest's own names (from
+     their link) on a letter; it touches the page and a map blooms on it, and a paper plane flies the way from home
+     to Tuscany, where the paint lifts off and leaves the villa pressed into the foot of the page; the camera glides
+     down onto it, and there the brush
+     inks every line of it, pencil shades it, and only then does it dip and paint it in broad strokes; the painting
+     turns real, and the picture it made is the first frame
+     of real drone film, which lifts away as the strings come in and holds on each of the estate's places for two
+     bars, dissolving from one to the next under a line of words for each; the camera tilts up off the lake into the
+     night of the names, where a star lights them a letter at a time; the four
+     days, each held for two bars on one slow push with its own quiet moment, dissolving into the next; the site's own
+     sections all on one board as the music falls quiet, those open now lit and those still to come each with a line
+     on what it holds, under padlocks that open for a moment in the order of their days; then
+     a ring closes on the days left as the music comes back; and the brush signs off over the villa, whose lamps come on
+     with the last chord. Every picture, stroke, letter and spark is drawn from one clock (render(t)), so the
+     same page plays live from the music and frame by frame for a recording. */
+  :root {
+    --night: #0a0d16; --ink: #f5ecdc; --ink-soft: rgba(245, 236, 220, .78); --gold: #dcb76d; --gold-hi: #f3da9c;
+    --on-gold: #1c160a; --tomato: #b8432c; --paper: #f1e6cf; --pen: #2e241a;
+    --display: "Bodoni Moda", "Bodoni 72", Didot, "Times New Roman", serif;
+    --script: "Italianno", "Snell Roundhand", "Segoe Script", cursive;
+    --ui: "Jost", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: #05070c; overflow: hidden; }
+  #stage { position: fixed; inset: 0; margin: auto; width: 100vw; height: 100vh; height: 100dvh; container-type: size; overflow: hidden; background: var(--night); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  @media (min-aspect-ratio: 3/4) { #stage { width: calc(100vh * .5625); width: calc(100dvh * .5625); } }
+  #cam, .scene, .fill, .over { position: absolute; inset: 0; }
+  #cam { will-change: transform; }
+  .scene { visibility: hidden; overflow: hidden; }
+  .fill { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+  .over { pointer-events: none; }
+  .shade { background: linear-gradient(180deg, rgba(8, 10, 18, .55) 0%, rgba(8, 10, 18, 0) 28%, rgba(8, 10, 18, 0) 46%, rgba(8, 10, 18, .92) 100%); }
+  /* Over the four days, the corner "The plan" is written in: darker, so that its small words are not lost in the leaves. */
+  .strip .shade::before { content: ""; position: absolute; inset: 0; background: radial-gradient(calc(84 * var(--cqw)) calc(25 * var(--cqh)) at 0 env(safe-area-inset-top, 0px), rgba(8, 10, 18, .7), rgba(8, 10, 18, .62) 40%, rgba(8, 10, 18, .28) 72%, rgba(8, 10, 18, 0)); }
+  .caps { font-family: var(--ui); font-weight: 500; text-transform: uppercase; letter-spacing: .26em; color: var(--gold); }
+  .ch, .wi { display: inline-block; will-change: transform; }
+  .ch { white-space: pre; }
+  .wm { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .08em .04em .16em; margin: -.08em -.04em -.16em; }
+  .night { background: radial-gradient(120% 70% at 50% 46%, #141a2a 0%, var(--night) 62%); }
+
+  /* The drawing: paper, pencil shading, the painted wash and the ink strokes on canvases, and the brush that makes them. */
+  #s-draw { background: var(--paper); }
+  #sheet { position: absolute; inset: 0; background: var(--paper); will-change: transform; }
+  #pencil, #paint { mix-blend-mode: multiply; }
+  #pencil { opacity: 0; }
+  #tint { opacity: 0; mix-blend-mode: multiply; }
+  #ghost, #ink, #paint { width: 100%; height: 100%; }
+  #brush { position: absolute; left: 0; top: 0; width: calc(297 * var(--cqw)); height: calc(27 * var(--cqw)); margin-top: calc(-13.5 * var(--cqw)); transform-origin: 0 50%; overflow: visible; visibility: hidden; will-change: transform; filter: drop-shadow(calc(1.4 * var(--cqw)) calc(2.6 * var(--cqw)) calc(1.8 * var(--cqw)) rgba(46, 36, 26, .32)); }
+  #draw-cap { position: absolute; left: 0; right: 0; top: calc(calc(12 * var(--cqh)) + env(safe-area-inset-top, 0px)); text-align: center; font-size: calc(3.6 * var(--cqw)); color: var(--pen); }
+
+  /* The flight: real drone film, cut to the bars. Its first frame is the picture the drawing turns into. */
+  #s-flight { background: #0d1410; }
+  #flight { will-change: transform; }
+  .plate, .slide { visibility: hidden; }
+  .plate { -webkit-mask-size: cover; mask-size: cover; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  #p-light { position: absolute; left: -60%; width: 220%; top: -10%; height: 120%; visibility: hidden; mix-blend-mode: screen; will-change: transform; background: linear-gradient(104deg, rgba(255, 236, 200, 0) 38%, rgba(255, 236, 200, .2) 47%, rgba(255, 244, 222, .3) 50%, rgba(255, 236, 200, .2) 53%, rgba(255, 236, 200, 0) 62%); }
+  /* The names' card is one column: a snapshot of the two of them at the head; the names, the invitation and the dates;
+     and two snapshots at the foot. It is measured in --u, a hundredth of the width, or less on a screen too short for
+     its 193 of them, so that no snapshot ever lies on the lettering. It stands clear of --bar, the strip along the foot
+     where the site's player has its line and its buttons, and shares out whatever height is left (--spare). */
+  #s-title { --bar: calc(70px + env(safe-area-inset-bottom, 0px)); --u: min(calc(1 * var(--cqw)), (calc(100 * var(--cqh)) - var(--bar)) / 193); --spare: calc(calc(100 * var(--cqh)) - var(--bar) - 193 * var(--u)); }
+  @media (orientation: landscape) and (max-height: 480px) { #s-title { --bar: 10px; } }      /* there the player's strip is beside the film */
+  .print { position: absolute; left: calc(50 * var(--cqw)); top: calc(28 * var(--u) + .25 * var(--spare)); width: calc(58 * var(--u)); box-sizing: border-box; border: calc(1.9 * var(--u)) solid #f7f0e1; overflow: hidden; background: #f7f0e1; box-shadow: 0 calc(2.4 * var(--cqw)) calc(6 * var(--cqw)) rgba(5, 7, 12, .5); visibility: hidden; will-change: transform; }
+  #us-2, #us-3 { top: calc(calc(100 * var(--cqh)) - var(--bar) - 20.7 * var(--u) - .25 * var(--spare)); width: calc(46.5 * var(--u)); }
+  #us-2 { left: calc(calc(50 * var(--cqw)) - 23 * var(--u)); }
+  #us-3 { left: calc(calc(50 * var(--cqw)) + 23 * var(--u)); }
+  /* Each picture is brought in close on the two of them, about the point given. */
+  .print img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; transform: scale(1.2); transform-origin: 81% 21%; }
+  #us-2 img { aspect-ratio: 4 / 3; transform: scale(1.5); transform-origin: 45% 45%; }
+  #us-3 img { aspect-ratio: 4 / 3; transform: scale(1.25); transform-origin: 48% 38%; }
+  .haze { position: absolute; left: -60%; width: 220%; top: 4%; height: 46%; background: radial-gradient(closest-side at 30% 50%, rgba(255, 250, 240, .2), rgba(255, 250, 240, 0)), radial-gradient(closest-side at 72% 40%, rgba(255, 250, 240, .15), rgba(255, 250, 240, 0)); will-change: transform; }
+
+  /* The opening: the guest's names in the brush's hand, on a letter with the villa pressed into its paper. */
+  #s-open { background: var(--paper); }
+  #open-in { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+  /* The way there, on the letter's own page once it is written: a painted map, the way from home to Tuscany dashed
+     across it behind a paper plane, and a pin where the villa is pressed into the paper. */
+  #map { position: absolute; left: 0; top: 0; opacity: 0; mix-blend-mode: multiply; transform-origin: 0 0; will-change: transform; }
+  .maplab { position: absolute; left: 0; top: 0; font-size: calc(3.3 * var(--cqw)); color: var(--pen); white-space: nowrap; opacity: 0; text-shadow: 0 0 calc(1.4 * var(--cqw)) rgba(244, 236, 218, .95), 0 0 calc(.5 * var(--cqw)) rgba(244, 236, 218, .95); }
+  .plane { position: absolute; left: 0; top: 0; width: calc(19.5 * var(--cqw)); height: calc(14 * var(--cqw)); margin: calc(-7 * var(--cqw)) 0 0 calc(-9.75 * var(--cqw)); opacity: 0; overflow: visible; will-change: transform; }
+  #plane-sh { fill: rgba(46, 36, 26, .32); filter: blur(calc(.5 * var(--cqw))); }
+  #pin { position: absolute; left: 0; top: 0; width: calc(3.4 * var(--cqw)); height: calc(3.4 * var(--cqw)); margin: calc(-1.7 * var(--cqw)) 0 0 calc(-1.7 * var(--cqw)); border-radius: 50%; background: var(--tomato); opacity: 0; }
+
+  #leaf, #wmark { width: 100%; height: 100%; opacity: 0; }      /* the letter's cotton paper and, pressed into it, the villa */
+  #crest { position: absolute; left: 50%; top: calc(9 * var(--cqh)); width: calc(25 * var(--cqw)); height: calc(25 * var(--cqw)); margin-left: calc(-12.5 * var(--cqw)); overflow: visible; will-change: transform, opacity; }
+  .plane { position: absolute; left: 0; top: 0; width: calc(19.5 * var(--cqw)); height: calc(14 * var(--cqw)); margin: calc(-7 * var(--cqw)) 0 0 calc(-9.75 * var(--cqw)); opacity: 0; overflow: visible; will-change: transform; }
+  #hand { position: absolute; left: 0; right: 0; top: calc(27 * var(--cqh)); text-align: center; color: var(--pen); transform-origin: 50% 0; will-change: transform; }
+  .script { display: inline-block; font-family: var(--script); line-height: 1.05; white-space: nowrap; padding: 0 calc(2.5 * var(--cqw)); }
+  #dear { font-size: calc(15 * var(--cqw)); }
+  #tell { margin-top: calc(1.5 * var(--cqw)); }
+  .tell { font-size: calc(12.5 * var(--cqw)); }
+  #hand.long { top: calc(25 * var(--cqh)); }      /* names over two lines leave less room: the letter starts higher, its line a little smaller */
+  #hand.long .tell { font-size: calc(11 * var(--cqw)); }
+  .who { font-size: calc(27 * var(--cqw)); }
+  /* The letter's ink is coloured as it dries (render): the words show their own background, with room above and below
+     for the script's flourishes, given back by the margins so nothing moves. */
+  #hand .script { padding: .35em calc(2.5 * var(--cqw)); margin: -.35em 0; background-image: linear-gradient(var(--pen), var(--pen)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .title { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #s-title { padding: calc(57 * var(--u) + .25 * var(--spare)) 0 calc(var(--bar) + 42 * var(--u) + .25 * var(--spare)); }
+  #title-glow { position: absolute; left: calc(-20 * var(--cqw)); right: calc(-20 * var(--cqw)); top: calc(12 * var(--cqh)); height: calc(60 * var(--cqh)); background: radial-gradient(closest-side, rgba(244, 169, 92, .26), rgba(244, 169, 92, 0)); }
+  .title .names { position: relative; display: flex; flex-direction: column; align-items: center; will-change: transform; }
+  .title .name { font-size: calc(25 * var(--u)); line-height: .92; text-shadow: calc(.8 * var(--cqw)) calc(.8 * var(--cqw)) 0 var(--tomato); padding: .08em calc(1.6 * var(--cqw)) .16em; margin: -.08em 0 -.16em; }
+  .title .amp { position: relative; left: calc(4 * var(--u)); top: calc(.8 * var(--u)); font-size: calc(17 * var(--u)); line-height: calc(14.7 * var(--u)); padding: .3em .2em; margin: calc(.5 * var(--u) - .3em) 0 calc(1.5 * var(--u) - .3em); }      /* to the right of the p's tail */
+  /* Their names are lettered one way wherever they are written: the italic of the invitation's cover, the crest and the
+     seal, with a lighter ampersand in gold. The ids and :has() hold it where the site's build sets styles of its own;
+     there the names are also on the first place's slide. (opsz: the cut the face picks for large letters has strokes too
+     thin to draw on a phone.) */
+  #s-title .name, #s-title .amp, #end #end-names { font-family: var(--display); font-style: italic; font-weight: 500; font-variation-settings: "opsz" 40; letter-spacing: -.052em; }
+  #s-title .amp, #end #end-names .and { font-weight: 400; color: var(--gold-hi); }
+  .words .big:has(.and) { font-style: italic; font-weight: 500; font-variation-settings: "opsz" 40; font-size: calc(15 * var(--cqw)) !important; line-height: .925; letter-spacing: -.052em; }
+  .rule { height: 1px; width: calc(56 * var(--cqw)); background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .title .rule { width: calc(56 * var(--u)); margin-top: calc(5 * var(--u)); }
+  #sheen { position: absolute; inset: 0; pointer-events: none; color: transparent; background-image: linear-gradient(104deg, rgba(226, 170, 82, 0) 41%, rgba(226, 170, 82, .9) 46.5%, #fff6dc 50%, rgba(226, 170, 82, .9) 53.5%, rgba(226, 170, 82, 0) 59%); background-repeat: no-repeat; background-size: 200% 100%; background-position: 118% 0; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 calc(1.2 * var(--cqw)) rgba(255, 206, 120, .6)); }
+  #sheen * { color: transparent !important; text-shadow: none !important; will-change: auto; }      /* letters on layers of their own would be left out of the clip */
+  #invited { position: relative; margin: calc(3 * var(--u) - .2em) 0 -.2em; font-family: var(--script); font-size: calc(12 * var(--u)); line-height: 1; padding: .2em calc(2 * var(--cqw)); white-space: pre; }
+  .dates { margin-top: calc(4 * var(--cqw)); font-size: calc(4.5 * var(--cqw)); line-height: 1.5; text-align: center; }
+  #dates { margin-top: calc(3 * var(--u)); font-size: max(15px, calc(4.25 * var(--u))); }
+
+  .words { position: absolute; left: calc(7 * var(--cqw)); right: calc(7 * var(--cqw)); bottom: calc(calc(11 * var(--cqh)) + env(safe-area-inset-bottom, 0px)); }
+  .words .caps { font-size: calc(3.4 * var(--cqw)); display: inline-block; text-shadow: 0 0 calc(3 * var(--cqw)) rgba(8, 10, 18, .7); }
+  .words .big { font-family: var(--display); font-weight: 600; font-size: calc(13 * var(--cqw)); line-height: 1.02; margin-top: calc(2.4 * var(--cqw)); text-shadow: 0 calc(.4 * var(--cqw)) calc(5 * var(--cqw)) rgba(8, 10, 18, .55); }
+  .slide .big { font-size: calc(18 * var(--cqw)); font-weight: 700; white-space: nowrap; text-shadow: 0 calc(.4 * var(--cqw)) calc(4 * var(--cqw)) rgba(8, 10, 18, .85), 0 0 calc(1.4 * var(--cqw)) rgba(8, 10, 18, .55); }
+  .slide .caps { white-space: nowrap; text-shadow: 0 0 calc(2.4 * var(--cqw)) rgba(8, 10, 18, .95), 0 0 calc(.8 * var(--cqw)) rgba(8, 10, 18, .7); }
+  /* Where the picture is pale just behind the small line: a soft shade under the words, as at "The plan", that comes
+     and goes with the line. */
+  .pale { isolation: isolate; }
+  .pale .caps { position: relative; z-index: -1; }
+  .pale .caps::before { content: ""; position: absolute; z-index: -1; inset: calc(-11 * var(--cqw)) calc(-16 * var(--cqw)) calc(-26 * var(--cqw)); background: radial-gradient(closest-side, rgba(8, 10, 18, .74), rgba(8, 10, 18, .6) 45%, rgba(8, 10, 18, .24) 76%, rgba(8, 10, 18, 0)); }
+  .slide .sub { display: block; margin-top: calc(3 * var(--cqw)); font-size: calc(3.6 * var(--cqw)); }
+  .under { height: 2px; width: calc(34 * var(--cqw)); margin-top: calc(3 * var(--cqw)); background: var(--gold); transform-origin: left center; }
+  #plan { position: absolute; left: calc(7 * var(--cqw)); top: calc(calc(7 * var(--cqh)) + env(safe-area-inset-top, 0px)); visibility: hidden; text-shadow: 0 0 calc(2.4 * var(--cqw)) rgba(8, 10, 18, .95), 0 0 calc(.8 * var(--cqw)) rgba(8, 10, 18, .7); }
+  #plan .caps { font-size: calc(3.1 * var(--cqw)); }
+  #ticks { display: flex; gap: calc(1.2 * var(--cqw)); margin-top: calc(2.2 * var(--cqw)); width: calc(30 * var(--cqw)); }
+  #ticks i { flex: 1; height: 2px; background: rgba(245, 236, 220, .28); overflow: hidden; }
+  #ticks b { display: block; height: 100%; background: var(--gold-hi); transform-origin: left center; transform: scaleX(0); }
+  #num { position: absolute; right: calc(6 * var(--cqw)); top: calc(calc(5.5 * var(--cqh)) + env(safe-area-inset-top, 0px)); height: 1em; overflow: hidden; visibility: hidden; font-family: var(--display); font-weight: 700; font-size: calc(30 * var(--cqw)); line-height: 1; padding-right: calc(1 * var(--cqw)); color: var(--ink); text-shadow: calc(.6 * var(--cqw)) calc(.6 * var(--cqw)) 0 var(--tomato), 0 calc(.3 * var(--cqw)) calc(1.6 * var(--cqw)) rgba(8, 10, 18, .45); text-align: right; }
+  #num div { will-change: transform; }
+
+  #f-rig { will-change: transform; }
+  #f-sky { position: absolute; left: 0; right: 0; bottom: 88%; height: 150%; pointer-events: none;
+    background: linear-gradient(to top, rgba(250, 198, 128, 0) 0%, rgb(250, 198, 128) 7%, rgb(240, 156, 110) 15%, rgb(204, 110, 118) 24%, rgb(124, 74, 112) 35%, rgb(54, 44, 84) 48%, rgb(22, 24, 44) 61%, var(--night) 74%); }
+  .veil {opacity:0;mix-blend-mode:multiply}
+  #end { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; box-sizing: border-box; padding-top: calc(3.4 * var(--cqh)); isolation: isolate; }
+  #end-back { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(42 * var(--cqh)); object-fit: cover; z-index: -1; opacity: 0; transform-origin: 50% 100%; will-change: transform; -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, .22) 20%, #000 48%); mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, .22) 20%, #000 48%); }
+  #end .you, #end .dates, #end .kicker, #addr { text-shadow: 0 calc(.2 * var(--cqw)) calc(1.6 * var(--cqw)) rgba(8, 10, 18, .9); }
+  #end .kicker { font-size: calc(3.4 * var(--cqw)); }
+  #end .names { margin-top: calc(3 * var(--cqw)); height: 1.265em; font-size: calc(27 * var(--cqw)); }
+  #end-names { font-size: .625em; line-height: 1.68; }
+  #end .you { margin-top: calc(2 * var(--cqw)); font-size: calc(11 * var(--cqw)); text-align: center; }
+  #end-who { display: table; margin: 0 auto; }      /* the guest's names, under the question */
+  #end-who:empty { display: none; }
+  #end .rule { margin-top: calc(5 * var(--cqw)); }
+  #end .dates { margin-top: calc(5 * var(--cqw)); }
+  #fx { width: 100%; height: 100%; }
+  #vignette { background: radial-gradient(120% 90% at 50% 50%, rgba(5, 7, 12, 0) 55%, rgba(5, 7, 12, .5) 100%); }
+  #grain { opacity: .07; mix-blend-mode: overlay; }
+
+
+  /* A single portrait frame, with a soft extension of the same landscape on wide screens. */
+  :root { --foot:env(safe-area-inset-bottom,0px); --frame:min(100vw,66vh); --frame:min(100vw,66dvh); }
+  body { background:#0b1220; color:var(--ink); }
+  #stage { width:var(--frame); isolation:isolate; }
+  #invited-summary { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #flight, #lift, #invited-poster { position:absolute; inset:0; }
+  #flight, #lift { opacity:0; }
+  #invited-poster { background:linear-gradient(160deg,#364955,#121e32); }
+  #f-rig { background:#182332; }
+  /* Before sign-in the letter is written over a picture, and the paper would come in under its words. */
+  #stage.invited-intro #s-flight { visibility:visible!important; opacity:1!important; z-index:1; }
+  #stage.invited-intro #s-open { z-index:2; background:rgb(241 230 207 / calc(1 - var(--opening,1))); }
+  #stage.invited-intro :is(#leaf, #wmark, #crest) { filter:opacity(calc(1 - var(--opening,1))); }
+  /* The ink turns from cream to the pen's brown once the paper is mostly in, so the letters never sit mid-tone on
+     a mid-tone ground; the halo tightens as the paper comes up and holds the letters until the ink has turned. */
+  #stage.invited-intro #hand .script {
+    --halo:min(1, 2 - 2 * var(--ink,0));
+    --soft:calc(.4 + .6 * var(--opening,1));
+    -webkit-text-fill-color:rgb(255 248 234 / calc(1 - var(--ink,0)));
+    text-shadow:0 calc(calc(.5 * var(--cqw)) * var(--soft)) calc(calc(4 * var(--cqw)) * var(--soft)) rgb(4 11 9 / calc(.78 * var(--halo))),
+      0 0 calc(calc(1.2 * var(--cqw)) * var(--soft)) rgb(4 11 9 / calc(.6 * var(--halo))), 0 0 calc(.4 * var(--cqw)) rgb(4 11 9 / calc(.45 * var(--halo)));
+  }
+  #stage.invited-intro #f-rig::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(6,14,25,.14),rgba(6,14,25,.2) 39%,rgba(6,14,25,.69) 61%,rgba(6,14,25,.94));
+  }
+  #stage.invited-intro #s-flight > :not(#f-rig) { display:none; }
+  #stage.invited-intro #fx, #stage.invited-intro:not(.invited-writing) #brush { visibility:hidden!important; }
+  #stage.invited-intro #brush { z-index:3; }
+  /* Before sign-in the names are written over the film's dusk view of the lake (film_player.py). */
+  .invited-dusk #stage.invited-intro #s-flight > :is(#p-lake, #p-lake-far) { display:block; }
+  .invited-dusk #stage.invited-intro #s-flight::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(6,14,25,.14),rgba(6,14,25,.2) 39%,rgba(6,14,25,.69) 61%,rgba(6,14,25,.94));
+  }
+  /* With the words gone, the shade lifts off the view above the card. */
+  .invited-dusk #stage.invited-resting #s-flight::after { opacity:.45; transition:opacity 1.4s ease; }
+  /* Held before sign-in, the letter gives way to the card's own names as it rises. */
+  #stage.invited-resting #hand, #stage.invited-resting #invited-lead { opacity:0!important; transition:opacity .8s ease; }
+  #stage:not(.invited-intro):not(.invited-cover) #invited-lead { display:none; }
+  /* Signed in, the film waits on the letter's paper with its title in the pen's ink. The title stays where it
+     is and gives way as the brush starts to write. */
+  #stage.invited-cover #invited-heading { color:#3a2d1c; text-shadow:none; bottom:calc(max(calc(16 * var(--cqh)),172px) + var(--foot)); }
+  #stage.invited-cover #invited-heading p { color:#73500f; }
+  #stage.invited-cover #invited-names span { color:#a47a2c; }
+  /* The crest is on the waiting letter, and the light crosses it as the film starts. */
+  #stage.invited-cover #crest g { mask:none; }
+  #invited-lead { position:absolute; inset:0; pointer-events:none; opacity:var(--title,1); }
+  #invited-heading {
+    position:absolute; inset-inline:calc(3 * var(--cqw)); bottom:calc(calc(16 * var(--cqh)) + var(--foot)); text-align:center;
+    font:400 calc(4.2 * var(--cqw))/1.3 var(--ui); color:#fff8e8; text-shadow:0 2px 15px #040810a8;
+  }
+  #invited-heading p {
+    margin:0; color:#ffe1a1; font:500 max(11px,calc(3.45 * var(--cqw)))/1.4 var(--ui);
+    letter-spacing:.16em; text-transform:uppercase; text-wrap:balance;
+  }
+  #invited-names {
+    margin:.12em 0 .18em; font:italic 500 calc(15 * var(--cqw))/1.14 var(--display); letter-spacing:-.052em; white-space:nowrap;
+  }
+  #invited-names span { color:var(--gold-hi); font-weight:400; }
+  #invited-when { font-weight:500; letter-spacing:.075em; font-size:max(14px,calc(4.7 * var(--cqw))); font-variant-numeric:lining-nums; }
+  #invited-where { margin-top:.25em; font-size:max(13px,calc(4 * var(--cqw))); letter-spacing:.055em; }
+  .title .name { text-shadow:0 calc(.18 * var(--cqw)) calc(1.8 * var(--cqw)) #0a0d168a; font-weight:600; }
+  .slide .big { font-weight:600; }
+  .slide .and { color:var(--gold-hi); font-weight:400; }
+  .slide .sub { font-size:max(13px,calc(4.25 * var(--cqw))); letter-spacing:.17em; }
+  .strip .big { font-size:calc(11.4 * var(--cqw)); text-wrap:balance; }
+  .words { bottom:calc(max(calc(12.3 * var(--cqh)),76px) + var(--foot)); }
+  .words .caps { font-size:max(11.5px,calc(3.55 * var(--cqw))); }
+  .dates { font-size:max(13px,calc(4.25 * var(--cqw))); letter-spacing:.17em; }
+  #end { padding-top:calc(calc(8 * var(--cqh)) + env(safe-area-inset-top,0px)); }
+  #end .names { font-size:calc(24 * var(--cqw)); }
+  #end .you { margin-top:calc(3 * var(--cqw)); }
+  #end .kicker { font-size:max(11px,calc(3.45 * var(--cqw))); }
+  #end .rule, #end .dates { margin-top:calc(4 * var(--cqw)); }
+  #end-back { object-position:50% 100%; }
+  .strip { background-size:cover; background-position:center; }
+  .strip video:not(.moving) { opacity:0; }
+  #invited-controls {
+    position:fixed; z-index:10; left:50%; transform:translateX(-50%); bottom:0; width:var(--frame);
+    padding:18px clamp(14px,4.5vw,26px) calc(6px + var(--foot)); box-sizing:border-box;
+    color:#fff8e9; --accent:#ffe3a9; pointer-events:none; transition:color .7s ease;
+  }
+  /* The bar's ground turns with the picture, from paper to dark as the painting turns real, never in one frame. */
+  #invited-controls::before, #invited-controls::after {
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; transition:opacity .7s ease;
+  }
+  #invited-controls::before { background:linear-gradient(transparent,rgba(5,10,19,.66) 40%,rgba(5,10,19,.92)); }
+  #invited-controls::after { background:linear-gradient(transparent,rgba(242,231,210,.93) 40%,#f2e7d2); opacity:0; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls { color:#302619; --accent:#694515; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls::before { opacity:0; }
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls::after { opacity:1; }
+  #invited-progress { display:block; background:currentColor; background:color-mix(in srgb,currentColor 26%,transparent); height:1px; }
+  #invited-progress i { display:block; height:1px; background:var(--accent); transform:scaleX(0); transform-origin:left; }
+  #invited-actions { display:flex; align-items:center; justify-content:space-between; gap:3px; margin-top:3px; }
+  #invited-actions button {
+    color:inherit; background:transparent; cursor:pointer; font:500 14px/1.2 var(--ui);
+    padding:0 3px; min-height:44px; min-width:44px; margin:0; border:0; border-radius:3px; display:flex;
+    align-items:center; justify-content:center; gap:6px; text-align:center; touch-action:manipulation;
+    white-space:nowrap; pointer-events:auto; -webkit-tap-highlight-color:rgba(220,183,109,.22);
+  }
+  #invited-actions button[hidden], #invited-controls[hidden] { display:none!important; }
+  #invited-actions button:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+  #invited-actions button:hover span { text-decoration:underline; text-underline-offset:4px; }
+  #invited-actions button:active { opacity:.72; }
+  #invited-actions svg { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+  #invited-actions #invited-music { color:var(--accent); transition:color .7s ease; }
+  /* The film waits for one tap so that it can play with its music: one gold button, Skip kept quiet. */
+  #invited-hint { display:none; margin:0 0 10px; text-align:center; font:400 14px/1.3 var(--ui); letter-spacing:.04em; color:#fff8e9d9; }
+  .invited-waiting #invited-hint { display:block; }
+  .invited-waiting #invited-progress { display:none; }
+  .invited-waiting #invited-actions { flex-direction:column; align-items:stretch; gap:4px; margin-top:0; }
+  .invited-waiting #invited-actions #invited-start {
+    min-height:54px; border-radius:8px; background:#f3cf8e; color:#1b1508; font-size:17px; letter-spacing:.02em;
+    box-shadow:0 6px 26px #04081080;
+  }
+  .invited-waiting #invited-actions #invited-start svg { fill:currentColor; stroke-width:1; }
+  /* On the letter the button is the pen's ink, and the hint with it. */
+  #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-hint { color:#3a2d1ce6; }
+  .invited-waiting #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-start {
+    background:#2e241a; color:#fff6e2; box-shadow:0 6px 22px #2e241a47;
+  }
+  .invited-waiting #invited-actions #invited-start:hover span { text-decoration:none; }
+  .invited-waiting #invited-actions #skip { align-self:center; opacity:.86; }
+  .invited-waiting #invited-heading { bottom:calc(max(calc(16 * var(--cqh)),172px) + var(--foot)); }
+  .invited-waiting #stage { cursor:pointer; }
+  #invited-actions #invited-pause svg { stroke-width:2.4; }
+  #invited-status {
+    display:block; position:fixed; z-index:11; inset-inline:12px; top:calc(14px + env(safe-area-inset-top,0px));
+    margin:auto; max-width:30em; width:fit-content; pointer-events:none;
+    padding:6px 12px; border-radius:5px; font:400 14px/1.3 var(--ui); text-align:center;
+    color:#fff8e9; background:#0b1321eb; text-wrap:balance;
+  }
+  #invited-status:empty {display:none}
+  @media (min-aspect-ratio: 2/3) {
+    body::before {
+      content:""; position:fixed; inset:-8%; filter:blur(28px); opacity:.48;
+      background:linear-gradient(#0713247d,#071324e0) center 45% / cover;
+    }
+    /* The landscape spreads beside the frame only once the painting has turned real. */
+    .invited-real body::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/first.webp); }
+    .invited-dusk body::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/dusk.webp); }
+    body.last-picture::before { background-image:linear-gradient(#0713247d,#071324e0),url(images/trailer/night.webp); }
+    #stage { box-shadow:0 0 100px #04080fc2; }
+  }
+  @media (max-width:365px),(max-height:550px) {
+    #invited-actions button { font-size:13px; gap:4px; padding-inline:1px; }
+    #invited-actions svg { width:15px; height:15px; }
+    #invited-heading { bottom:calc(max(calc(15 * var(--cqh)),78px) + var(--foot)); }
+  }
+  @media (orientation:landscape) and (max-height:480px) {
+    #invited-controls, #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls {
+      left:auto; right:calc(25vw - var(--frame) / 4); bottom:50%; width:clamp(90px,29vw,154px); padding:0;
+      transform:translate(50%,50%); color:#fff8e9; --accent:#ffe3a9;
+    }
+    /* Beside the frame the bar stands on the dark surround, whatever the picture. */
+    #invited-controls::before, #invited-controls::after { display:none; }
+    #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-hint { color:#fff8e9d9; }
+    .invited-waiting #stage.paper:not(.invited-intro) + #invited-summary + #invited-controls #invited-start {
+      background:#f3cf8e; color:#1b1508; box-shadow:0 6px 26px #04081080;
+    }
+    #stage.invited-cover #invited-heading { bottom:calc(10 * var(--cqh)); }
+    #invited-actions { flex-direction:column; gap:5px; align-items:stretch; }
+    #invited-actions button { white-space:normal; }
+    #invited-heading { bottom:calc(10 * var(--cqh)); }
+    #invited-heading p { font-size:10px; letter-spacing:.07em; }
+    #invited-when, #invited-where { font-size:12px; }
+    .words { bottom:calc(9 * var(--cqh)); }
+    .words .caps, .dates, #end .kicker { font-size:max(10px,calc(3.45 * var(--cqw))); letter-spacing:.12em; }
+  }
+
+</style>
+</head>
+<body>
+<div id="stage" class="invited-intro" aria-hidden="true">
+  <div id="cam">
+    <div class="scene" id="s-draw">
+      <div id="sheet">
+        <canvas class="over" id="ghost"></canvas>
+        <img class="fill" id="tint" data-src="images/trailer/wash.webp" alt="">
+        <img class="fill" id="pencil" data-src="images/trailer/shade.webp" alt="">
+        <canvas class="over" id="paint"></canvas>
+        <canvas class="over" id="ink"></canvas>
+      </div>
+      <div class="caps" id="draw-cap">Tuscany, May 2027</div>
+    </div>
+
+    <div class="scene" id="s-open">
+      <div id="open-in">
+        <canvas class="over" id="leaf"></canvas>
+        <canvas class="over" id="wmark"></canvas>
+        <canvas id="map"></canvas>
+        <div class="caps maplab" id="lab-home">Home</div>
+        <div class="caps maplab" id="lab-tus">Tuscany</div>
+
+        <div id="pin"></div>
+        <svg class="plane" id="plane-sh" viewBox="-14 -10 28 20" aria-hidden="true"><path d="M13 0L-11 -8L-6 0L-11 8Z"/></svg>
+        <svg class="plane" id="plane" viewBox="-14 -10 28 20" aria-hidden="true"><path d="M13 0L-11 -8L-6 0Z" fill="#fffaf0"/><path d="M13 0L-11 8L-6 0Z" fill="#e6dcc6"/><path d="M13 0L-6 0L-8.5 4Z" fill="#c9bb9a"/><path d="M13 0L-11 -8L-6 0L-11 8ZM13 0L-6 0" fill="none" stroke="#2e241a" stroke-width=".8" stroke-linejoin="round"/></svg>
+        <svg id="crest" viewBox="-60 -60 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="crest-gild" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeac0"/><stop offset=".3" stop-color="#ddb66a"/><stop offset=".55" stop-color="#9c7130"/><stop offset=".78" stop-color="#e6c784"/><stop offset="1" stop-color="#a77934"/></linearGradient>
+            <linearGradient id="crest-sweep" gradientUnits="userSpaceOnUse" x1="-12" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <linearGradient id="crest-shine" gradientUnits="userSpaceOnUse" x1="-12" y1="0" x2="12" y2="0"><stop offset="0" stop-color="#fffaf0" stop-opacity="0"/><stop offset=".5" stop-color="#fffaf0" stop-opacity=".95"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></linearGradient>
+            <mask id="crest-mask" maskUnits="userSpaceOnUse" x="-70" y="-70" width="140" height="140"><rect x="-70" y="-70" width="140" height="140" fill="url(#crest-sweep)"/></mask>
+            <g id="crest-art">
+              <circle r="56" fill="none" stroke-width="1.2"/>
+              <circle r="52.5" fill="none" stroke-width=".55"/>
+              <text y="5" stroke="none" font-family="'Bodoni Moda', Didot, 'Times New Roman', serif" font-style="italic" font-weight="500" font-size="34" text-anchor="middle">S&amp;J</text>
+              <g id="crest-olive" stroke="none"></g>
+            </g>
+          </defs>
+          <g mask="url(#crest-mask)">
+            <use href="#crest-art" fill="#5e4320" stroke="#5e4320" opacity=".3" transform="translate(0 .9)"/>
+            <use href="#crest-art" fill="url(#crest-gild)" stroke="url(#crest-gild)"/>
+          </g>
+          <use href="#crest-art" fill="url(#crest-shine)" stroke="url(#crest-shine)"/>
+        </svg>
+        <div id="hand">
+          <div><span class="script" id="dear">Dear</span></div>
+          <div id="who"><div><span class="script who">friends,</span></div></div>
+          <div id="tell"><div><span class="script tell">you’re invited</span></div><div><span class="script tell">to our wedding in Tuscany</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scene" id="s-flight">
+      <div class="fill" id="f-rig">
+        <img id="invited-poster" class="fill" data-src="images/trailer/first.webp" alt="">
+        <video id="lift" class="fill" muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+        <video id="flight" class="fill" data-phone="images/trailer/phone/" data-src="images/trailer/flight.mp4"
+          muted playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+</div>
+      <img class="fill plate" id="p-front-far" data-src="images/trailer/v-front-far.webp" alt="">
+      <img class="fill plate" id="p-front" data-src="images/trailer/v-front.webp" alt="">
+      <img class="fill plate" id="p-lake-far" data-src="images/trailer/dusk-far.webp" alt="">
+      <img class="fill plate" id="p-lake" data-src="images/trailer/dusk.webp" alt="">
+      <div id="p-light"></div>
+      <div id="f-sky"></div>
+      <div class="haze" id="haze"></div>
+      <div class="over shade" id="f-shade"></div>
+      <div class="words slide"><div class="caps">La Conca, Tuscany</div><div class="big" style="font-size:calc(13.6 * var(--cqw))"><span class="wm"><span class="line">Sophie <span class="and">&amp;</span> Joe</span></span></div><div class="under"></div><div class="caps sub">28–31 May 2027</div></div>
+      <div class="words slide"><div class="caps">Four days together</div><div class="big" style="font-size:calc(15 * var(--cqw))"><span class="wm"><span class="line">Two villas</span></span></div><div class="under"></div></div>
+      <div class="words slide"><div class="caps">The big house</div><div class="big"><span class="wm"><span class="line">Santarsa</span></span></div><div class="under"></div></div>
+      <div class="words slide pale"><div class="caps">A short walk up the track</div><div class="big" style="font-size:calc(15 * var(--cqw))"><span class="wm"><span class="line">Vallorsaia</span></span></div><div class="under"></div></div>
+      <div class="words slide"><div class="caps">And the lake</div><div class="big" style="font-size:calc(13.5 * var(--cqw))"><span class="wm"><span class="line">Montedoglio</span></span></div><div class="under"></div></div>
+    </div>
+
+    <div class="scene title night" id="s-title">
+      <div id="title-glow"></div>
+      <div class="print" id="us"><img data-src="images/us/laugh.jpg" alt=""></div>
+      <div class="print" id="us-2"><img data-src="images/us/walk.jpg" alt=""></div>
+      <div class="print" id="us-3"><img data-src="images/us/carry.jpg" alt="" style="object-position: 68% 50%"></div>
+      <div class="names" id="names">
+        <div class="name" id="n-sophie">Sophie</div>
+        <div class="amp" id="n-amp">&amp;</div>
+        <div class="name" id="n-joe">Joe</div>
+      </div>
+      <div class="rule" id="rule"></div>
+      <div id="invited">invite you to their wedding</div>
+      <div class="caps dates" id="dates">28–31 May 2027</div>
+    </div>
+
+    <div class="scene strip">
+      <video class="fill" data-src="images/first/fri.mp4" data-poster="images/first/fri-lg.webp" muted playsinline preload="none"></video>
+      <div class="over shade"></div>
+      <div class="words"><div class="caps">Fri 28 May</div><div class="big">Welcome night</div></div>
+
+    </div>
+    <div class="scene strip">
+      <video class="fill" data-src="images/first/sat.mp4" data-poster="images/first/sat-lg.webp" muted playsinline preload="none"></video>
+      <div class="over shade"></div>
+      <div class="words"><div class="caps">Sat 29 May</div><div class="big">The wedding</div></div>
+
+    </div>
+    <div class="scene strip">
+      <video class="fill" data-src="images/first/sun.mp4" data-poster="images/first/sun-lg.webp" muted playsinline preload="none"></video>
+      <div class="over shade"></div>
+      <div class="words"><div class="caps">Sun 30 May</div><div class="big">Pool day &amp; BBQ</div></div>
+
+    </div>
+    <div class="scene strip">
+      <video class="fill" data-src="images/first/mon.mp4" data-poster="images/first/mon-lg.webp" muted playsinline preload="none"></video>
+      <div class="over shade"></div>
+      <div class="words"><div class="caps">Mon 31 May</div><div class="big">Breakfast and goodbyes</div></div>
+
+      <svg class="plane" id="plane-home" viewBox="-14 -10 28 20" aria-hidden="true"><path d="M13 0L-11 -8L-6 0Z" fill="#fffaf0"/><path d="M13 0L-11 8L-6 0Z" fill="#e6dcc6"/><path d="M13 0L-6 0L-8.5 4Z" fill="#c9bb9a"/><path d="M13 0L-11 -8L-6 0L-11 8ZM13 0L-6 0" fill="none" stroke="#2e241a" stroke-width=".8" stroke-linejoin="round"/></svg>
+    </div>
+    <div id="plan"><div class="caps">The plan</div><div id="ticks"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
+    <div id="num"><div id="num-roll"><div>28</div><div>29</div><div>30</div><div>31</div></div></div>
+
+    <div class="scene night" id="end">
+      <img id="end-back" data-src="images/trailer/night.webp" alt="">
+      <div class="caps kicker" id="end-k">La Conca, Tuscany</div>
+      <div class="names"><span class="script" id="end-names">Sophie <span class="and">&amp;</span> Joe</span></div>
+      <div class="you" id="end-ask"><span class="script" id="end-you">Coming to Tuscany?</span><span class="script" id="end-who"></span></div>
+      <div class="rule" id="end-rule"></div>
+      <div class="caps dates" id="end-dates">28–31 May 2027</div>
+    </div>
+
+    <canvas class="over" id="fx"></canvas>
+    <svg id="brush" viewBox="0 -10 220 20" aria-hidden="true">
+      <defs>
+        <linearGradient id="b-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e3ae"/><stop offset=".45" stop-color="#c79f56"/><stop offset="1" stop-color="#7d5f2a"/></linearGradient>
+        <linearGradient id="b-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9674a"/><stop offset=".5" stop-color="#b8432c"/><stop offset="1" stop-color="#6f2416"/></linearGradient>
+      </defs>
+      <path d="M52 -4.2C70 -6.4 100 -5 137 -1.8Q141 0 137 1.8C100 5 70 6.4 52 4.2Z" fill="url(#b-wood)"/>
+      <path d="M30 -4.9L53 -4.3V4.3L30 4.9Z" fill="url(#b-metal)"/>
+      <path d="M36 -4.7V4.7M47 -4.4V4.4" stroke="#6b5226" stroke-width=".5" fill="none"/>
+      <path id="tuft" d="M0 0C7 -1.2 13 -5.6 31 -4.8V4.8C13 5.6 7 1.2 0 0Z" fill="#2e241a"/>
+      <path d="M4 -.4C10 -1.6 16 -3.6 30 -3.4" stroke="rgba(255,255,255,.22)" stroke-width=".7" fill="none"/>
+    </svg>
+  </div>
+  <div class="over" id="vignette"></div>
+  <div class="over" id="grain"></div>
+
+
+  <div id="invited-lead">
+    <div id="invited-heading">
+      <p>You’re invited to our wedding</p>
+      <h1 id="invited-names">Sophie <span>&amp;</span> Joe</h1>
+      <div id="invited-when">28–31 May 2027</div>
+      <div id="invited-where">La Conca, Tuscany</div>
+    </div>
+  </div>
+
+</div>
+<p id="invited-summary">You’re invited to Sophie and Joe’s wedding at La Conca in Tuscany,
+  28–31 May 2027.</p>
+<div id="invited-controls" role="group" aria-label="Invitation playback">
+  <span id="invited-progress" aria-hidden="true"><i></i></span>
+  <p id="invited-hint">Best with your sound on</p>
+  <div id="invited-actions">
+    <button type="button" id="invited-music" aria-pressed="true" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 18V5l10-2v12M10 9l10-2"/>
+        <ellipse cx="6.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="15.5" rx="3.5" ry="2.5"/>
+      </svg><span>Play music</span>
+    </button>
+    <button type="button" id="invited-start" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg><span>Play with music</span>
+    </button>
+    <button type="button" id="invited-pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m10-14v14"/></svg><span>Pause</span>
+    </button>
+    <button type="button" id="skip">
+      <span>Skip</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+<span id="invited-status" role="status" aria-live="polite"></span>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage'), root = document.documentElement.style;
+  const measure = () => {
+    const box = stage.getBoundingClientRect();
+    root.setProperty('--cqw', box.width / 100 + 'px');
+    root.setProperty('--cqh', box.height / 100 + 'px');
+  };
+  measure();
+  addEventListener('resize', measure);
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  // Seconds on the trailer's clock. The music's bars are four beats at 120 a minute, 2.005 s, from its first note at
+  // 0.54 s. The way there (the map and the plane) takes WAY bars the music was not written with, after its second
+  // bar: it plays its bars 2 to 5 under them, then goes back to bar 2 and on as written (see play). `beat(k)` is bar
+  // line k of the film; `bar(k)` is where the film hears the music's own bar k go on from, WAY bars later from bar 2
+  // on, so everything after the way there keeps the music it was cut to.
+  const BAR = 2.005, WAY = 4, LATE = WAY * BAR;
+  const beat = (k) => Math.round((.54 + k * BAR) * 1000) / 1000;
+  const bar = (k) => beat(k < 2 ? k : k + WAY);
+  // Before the music the film has PRE seconds of its own, on the same clock at less than nothing: a sealed envelope
+  // comes in out of the stars and lies face up with the guest's names on it, turns over, its wax cracks, the two halves part, the flap lifts, and the letter rises and fills the frame.
+  const PRE = 4.6, E = { turn: [-3.5, -2.85], crack: -2.1, part: -1.9, flap: [-1.65, -1.05], rise: [-1.2, -.12] };
+  // Its coming in: a point of light high on the right falls toward the middle on a gold trail from COME[0], growing and
+  // spinning as it nears, and lands at COME[1].
+  const COME = [-4.5, -3.8];
+  // Before the film the envelope keeps its own clock: it comes in and lies face up with the guest's names on it a while
+  // (at FACE, for LINGER seconds), turns over, and stops just before its wax cracks (HOLD) until the guest presses the
+  // seal. `idle` is how long it has stood still, so the stars and the wax's glow carry on meanwhile; `shown` is where it
+  // is, and `pressed` when the seal was pressed.
+  const HOLD = -2.2, FACE = -3.7, LINGER = 2;
+  let idle = 0, shown = -PRE, pressed = null;
+  // The film's moments. The letter is written as the music finds its feet. On bar line 2 its words rise to the head
+  // of the page (`up`); the brush touches the page three times and the map blooms from each touch (`land`); the paper
+  // plane flies the way from home to Tuscany (`route`) and lands on a pin, which rests where the villa is pressed
+  // into the page; the map's paint lifts off and the villa is there (`lift`). WAY bars after the letter the camera
+  // glides down the page onto that villa (`push`), and the drawing, with the same villa pressed into its paper, takes
+  // over there (`cut`). The brush inks every line of the villa (`pen`) and pencil shades it; only then does it dip and
+  // paint it, from the music's bar 6, and the picture turns real as the strings come in on bar 8. Each of the estate's
+  // five places is then held for two bars (`fly`); over the second, seen from straight above, the brush rings the pool
+  // and writes a note of what happens there, and it leaves one on each place after it (see NOTES). At `night` the camera tilts up off the lake into the night of
+  // the names. The night dissolves into the names' card (`names`); the star reaches "Sophie" at `star`, and "Joe"
+  // rises on the low downbeat of bar 20 (`hit`). The four days have two bars each (`strip`). As the music's last chord
+  // of the theme rings out the site's sections come up on one board (`tease`), and the padlocks on those still to come
+  // open for a moment in the order of their days (`unlock`, one for each tile); in the quiet after
+  // them the days left fall on their board (`black`), to land as the music comes back (`stab`). Then the last card
+  // (`end`), to the music's end. The music falls into silence before that return: CUT seconds into it, it waits GAP
+  // seconds longer than it was written to, so the board can be read; `resumed(s)` is where the film hears second
+  // `s` of the music after that.
+  const GAP = 6.5, CUT = 67.2;
+  const resumed = (s) => Math.round((s + LATE + GAP) * 1000) / 1000;
+  const T = {
+    dear: [.25, .8], who: [1.15, 2.3], tell: [[2.45, 2.95], [3.1, 3.75]],
+    up: beat(2) - .15, land: [beat(2) + .45, beat(2) + 2.35], route: [beat(2) + 2.6, beat(2) + 6.3], lift: [bar(2) - .6, bar(2) + .3],
+    push: [bar(2), bar(2) + 1.45], cut: [bar(2) + 1.45, bar(2) + 1.6],
+    pen: [bar(2) + 1.75, bar(5) + .4], caption: bar(3) + 1.2, pencil: [bar(5) + .35, bar(6) - .25], dip: [bar(6) - .25, bar(6) + .3],
+    tint: [bar(6) + .3, bar(6) + 2.4], wash: [bar(6) + .3, bar(6) + 2.95], real: [bar(6) + 2.5, bar(8) - .12],
+    fly: [8, 10, 12, 14, 16].map(bar), night: bar(18),
+    names: bar(19) - .5, star: bar(20) - 1.44, hit: bar(20), amp: bar(20) - .36, joe: bar(20), rule: bar(20) + .56, invited: bar(20) + .81, dates: bar(20) + 1.66, sheen: bar(20) + 2.16,
+    prints: [bar(20) - .05, bar(19) + .4, bar(20) - .66],
+    strip: [bar(22), bar(24), bar(26), bar(28)], tease: bar(30), unlock: [1, 3.3, 5.6, 6.8].map((s) => bar(30) + s),
+    black: resumed(65.6), stab: resumed(67.7), end: resumed(69.1), out: resumed(76)
+  };
+  // The lines of words over the flight, in the page's order: [first bar, the bar it leaves on].
+  const SLIDES = [[8, 10], [10, 12], [12, 14], [14, 16], [16, 18]];
+  // The photos that fill the screen over the flight: [picture, first bar, bars, [pan x %, pan y %, zoom, turn in
+  // degrees] at its start and end, the point it zooms and turns about]. The zoom is always enough to hide the corners
+  // the turn would bare.
+  const PLATES = [['p-front', 14, 2, [30, 50, 1.06, -.5], [48, 50, 1.13, .3]], ['p-lake', 16, 2, [28, 50, 1.05, -.3], [38, 50, 1.13, .3], '36% 42%']];
+  // Each comes apart in depth: what is far off (the sky, the hills, the lake) is a picture of its own behind the photo,
+  // which is cut away where it shows, and it makes less of the move. Where it ends: [x, y, zoom], from the same start.
+  const DEPTH = { 'p-front': [38, 50, 1.09], 'p-lake': [32, 50, 1.08] };
+  // Light on the water of the lake: [picture, how many glints, where on the picture (u, v from 0 to 1) a glint may
+  // sit, whether the water is in the far layer].
+  const WATER = [
+    ['p-lake', 30, (a, b) => a < .8 ? [.31 + .44 * a, .512 - .0275 * a + .012 * (b - .5)] : [.23 + .5 * (a - .8), .535 - .1 * (a - .8) + .006 * (b - .5)], true]
+  ];
+  const INK = '#2e241a', SAGE = '#8a9651', RED = '#b8432c', GOLD = '#e9c877', DAB = .24, SIZE = .55, FINE = .34, FX = .8;
+  // A day's title is underlined by the brush between these moments after the day starts.
+  const LINE = [.7, 1.2];
+  // The days' own moments. Friday: a string of lights comes on. Sunday: sunlight glitters. Monday: a paper plane
+  // heads home. Their chance comes from a seed of its own, so nothing else in the film changes.
+  const dice = (seed) => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const BULBS = ((roll) => Array.from({ length: 15 }, () => [2.4 + 3 * roll(), 6.283 * roll()]))(dice(41));
+  const GLITTER = ((roll) => Array.from({ length: 40 }, () => [roll(), roll(), 2.2 + 3.4 * roll(), 6.283 * roll(), roll()]))(dice(97));
+  const garland = (u) => { const part = u < .5 ? u * 2 : u * 2 - 1; return [(-.03 + 1.06 * u) * W, (.262 - .012 * u + .05 * (1 - Math.pow(2 * part - 1, 2))) * H]; };
+  const homing = (p) => Math.pow(span(p, 1.5, 3.9), 1.1);
+  const homeward = (q) => { const r = 1 - q; return [(r * r * 1.15 + 2 * r * q * .45 - q * q * .2) * W, (r * r * .63 + 2 * r * q * .22 + q * q * .38) * H]; };
+  // Each day's card for the guest's names: when it settles in, when the brush writes the names on it, and how the wedding's lies.
+
+  // Where the brush dabs the drawing, as shares of the page: the villa first, then the sky and the ground.
+  // The way there. The map: real coasts (Natural Earth 1:50m, public domain; `ne-50m-land` in
+  // data/getting-there-sources.md), in hundredths of a degree of longitude and latitude, each point its step from the
+  // last; then what is drawn on them, in degrees. The way runs from London to La Conca. Where the brush touches it the colour blooms out from the touch, BLOOM seconds a
+  // touch. The painted map is bigger than the page (at least MAP of its width and height), so the view can travel
+  // with the plane; it closes in NEAR times as the plane sets off.
+  const LAND = [
+    [3080,4655,-14,-28,-44,-40,-40,-14,-14,2,-5,-3,-3,-12,7,-6,6,-20,-17,-50,-51,-8,0,16,4,6,-11,1,-9,-7,3,-11,-11,-24,8,0,-25,-27,2,-32,-10,-48,-10,-11,-14,4,-19,-3,-20,-21,-4,-44,-14,-4,-27,-24,23,-12,27,-30,1,-19,21,-30,14,-9,72,-24,-10,-22,-18,-4,-61,11,-25,-9,-17,2,-25,-4,-7,-13,-17,-15,-49,-19,-44,-38,-13,-5,5,24,20,13,27,10,7,9,-68,-2,-10,16,-15,7,-61,9,-15,6,-31,-13,-31,9,-40,-23,-32,3,-2,-7,14,-14,-5,-6,4,-6,16,-1,18,-8,13,-18,-18,13,-25,8,-9,1,-9,-4,-1,-4,25,-18,3,-9,-5,-5,-12,5,-17,20,-23,4,-4,-4,8,-15,21,-11,-5,-4,-24,7,-8,23,-41,18,-5,9,7,10,-29,-9,-4,-46,25,-24,14,-24,25,-20,10,-18,-18,-8,1,16,-17,7,-7,-2,-8,-5,5,-9,8,-14,10,1,-27,-14,-23,-3,45,-13,12,-7,11,-1,12,-13,20,-4,11,-14,29,-8,5,-13,4,-37,-4,-9,-5,0,-39,33,-8,2,-31,-7,-16,-8,12,-8,5,-18,19,-4,10,-14,-33,-11,-6,3,0,8,-16,8,-16,7,-5,-5,33,-69,-2,-21,12,-19,-18,8,-20,26,-6,0,-11,-1,-12,-21,0,-12,-6,3,-5,3,0,19,-30,33,-13,-4,-6,-25,-15,12,-16,22,0,12,11,11,-1,8,-11,15,-24,13,-4,10,-17,12,19,14,9,17,26,-2,17,15,12,-1,97,-36,-3,9,23,2,6,6,-3,5,-32,5,-41,21,-10,-8,-35,5,-50,-9,-14,17,-3,-12,-12,-2,-7,4,-12,26,-12,13,-9,3,-1,6,1,6,11,1,22,-4,4,2,-3,11,-34,-2,-31,25,-17,7,-11,22,-19,16,0,9,-15,24,-36,17,-9,7,-8,13,12,-4,2,4,-12,25,12,27,-2,50,14,21,0,15,-39,16,-7,11,-23,19,-26,13,2,6,-13,-1,-69,37,-25,4,-54,18,18,1,50,-18,-82,54,-51,15,-40,-2,-5,14,-44,25,-31,26,-7,9,16,3,19,-2,-49,33,-8,11,1,26,-5,11,-31,22,-24,4,-7,-18,-27,-32,-11,0,-23,27,-11,37,26,15,-15,14,-7,0,-9,-6,-26,6,-18,-13,-53,-18,-7,1,11,7,-5,1,-22,-10,-5,-21,17,-20,13,-7,-5,-12,-8,-5,-11,3,-3,-11,15,-50,29,-23,22,-7,65,-35,24,-39,21,-49,17,-18,36,-27,33,-19,30,-12,24,-2,55,3,21,-4,-2,-14,-24,-14,-1,-11,11,-7,54,-21,55,-17,37,-22,49,-19,37,-28,13,-15,2,-12,-14,-28,-26,12,-21,34,-39,3,-22,9,-8,10,-15,1,-10,-5,-26,-32,-15,-39,8,-11,22,-6,29,-20,6,-38,-7,-8,-15,2,-19,-5,-14,-9,-6,-8,-2,-31,-26,-16,-22,-31,-34,0,-7,9,-1,15,6,8,12,4,8,18,-2,13,9,10,23,5,1,18,-10,8,-9,33,-33,64,-10,6,-30,2,-34,17,-2,7,6,7,-4,9,-11,16,-7,4,-43,-7,12,13,-15,8,-26,0,0,6,-19,26,-13,11,-17,-1,-31,6,-16,-5,-5,3,-19,14,-22,6,-55,47,-27,14,-17,21,-34,13,-16,-3,-4,3,8,4,-1,7,-23,21,-14,6,-9,14,-20,3,1,23,-20,31,-13,44,-14,7,-32,8,-44,22,-53,10,-21,-7,-55,-47,-74,-18,-54,-33,-15,-17,-46,-13,-30,3,-14,8,-26,5,-9,12,-25,2,-1,7,-35,-7,-49,11,-17,11,-14,-3,-12,-10,-53,-27,-21,-28,-1,-7,5,-25,22,-30,-14,-3,-2,-10,9,-8,1,-14,-25,-17,-69,-30,-23,-18,-105,-23,-32,-24,18,-10,-17,-9,-12,-2,-23,-29,-33,-31,-37,-49,13,-46,17,-17,19,-7,4,-6,-25,-17,-33,-15,-14,-12,-3,-12,-10,-5,-17,-38,0,-6,10,-8,-10,-5,-51,-2,-31,-17,-16,-16,-14,-28,-17,-17,-8,-4,-12,8,-14,1,-34,-11,-36,4,-28,-5,-40,5,-54,-4,-30,-21,-26,-1,-24,-8,-19,-28,-9,1,-1,-8,-17,-4,-41,16,-19,24,-4,17,-11,4,-3,9,19,18,-10,0,-8,-8,-9,12,-40,24,3,9,-12,-8,-51,-3,-35,-16,-10,0,-20,7,-46,4,-25,-4,-9,-6,-6,1,19,40,2,30,-9,23,7,34,-7,15,21,-3,-13,10,-41,-7,-4,21,23,9,8,25,15,8,-17,-6,-18,-28,-22,-4,-11,3,-1,7,13,45,-3,9,23,20,31,58,-3,14,18,49,3,34,-15,56,5,5,-9,0,-4,7,11,17,-10,1,-1,16,20,16,-12,1,8,13,-8,6,0,17,-22,-5,0,7,10,14,-11,1,-20,17,6,19,31,16,33,1,29,10,-4,10,3,4,26,11,30,8,11,-4,9,1,24,-14,20,-5,16,4,82,1,23,5,19,-7,114,-16,21,-1,42,9,12,-2,16,4,57,-15,17,8,53,-12,35,2,36,9,14,12,25,100,7,10,9,3,-7,7,-9,-9,5,49,11,37,25,-15,14,-29,14,-9,-9,9,-15,38,-41,24,-1,6,18,-3,-7,18,-5,39,-24,4,-40,17,-30,35,7,17,-18,12,9,10,37,-4,-23,9,-38,-3,-15,3,-3,7,10,9,-12,6,-22,-2,4,9,-6,3,-28,-1,-9,7,-28,2,-46,13,-41,-2,-12,15,-25,7,5,5,25,4,5,4,-18,6,-7,6,34,1,-15,7,-33,-1,-4,9,4,9,19,8,47,9,35,0,24,10,24,3,23,-5,31,-25,24,11,37,0,8,-7,9,12,9,-7,44,2,-10,5,-8,10,-2,40,-23,29,-5,19,27,-1,22,4,11,-3,3,-19,9,-10,62,-3,36,-6,30,10,28,5,2,2,-16,-1,-15,5,6,19,43,16,62,14,17,9,18,16,-4,4,3,45,9,14,10,5,14,6,54,8,51,19,47,13,45,-3,13,4,10,-4,11,3,-21,5,-19,-3,-23,4,-14,9,10,5,19,1,15,-3,25,-11,14,1,-27,13,17,1,-23,20,8,12,45,38,29,63,12,-3,17,5,30,14,17,17,53,14,76,3,15,-11,23,-5,-15,10,6,18,10,10,42,4,38,-1,16,-15,-6,-7,9,-4,13,18,16,-10,0,-12,4,39,9,10,28,-4,31,2,11,-5,27,-21,19,-5,-15,5,-32,26,-33,7,-8,7,1,26,-13,5,-13,-2,0,11,30,7,1,7,-28,25,-2,20,-9,14,10,3,-2,17,-3,9,-49,18,7,38,-8,16,4,47,12,1,27,-6,12,-6,7,13,15,10,18,6,13,-9,5,31,-14,3,-12,-2,-22,-30,-30,-6,-20,9,2,10,33,26,81,6,53,41,30,4,27,11,8,1,-15,-12,-1,-6,9,-11,-2,-21,-23,-24,-1,-38,21,-10,36,0,8,-8,-7,-14,-10,-6,-22,-4,-11,8,-6,-3,-19,-38,-16,1,-11,-4,11,-8,-43,-27,8,-22,-21,-23,23,-4,6,-19,14,-3,13,-11,1,-9,-16,-11,27,2,7,-8,15,3,37,-12,28,6,5,-10,-5,-10,-20,-10,5,-7,24,0,30,-6,40,19,31,3,47,30,45,-6,12,-13,30,-14,28,1,14,-30,8,-5,63,-16,-2,18,-63,6,-1,12,-9,6,0,7,42,-20,13,-1,91,22,90,15,37,26,33,5,37,13,82,11,24,0,44,-16,4,-5,-36,12,23,-32,17,-6,14,-2,43,4,15,4,30,20,8,12,3,17,14,4,29,-1,28,15,34,30,10,22,-9,-27,-44,-37,30,-7,30,2,5,53,-18,35,-3,83,4,18,28,20,11,30,27,25,83,15,9,-12,49,-28,15,-23,36,-12,28,4,45,24,-2,39,-6,14,16,33,3,15,6,4,-2,5,-19,3,-10,-9,-13,-2,-34,9,-8,15,-13,7,-5,8,2,6,15,7,-18,0,-7,13,8,8,-4,3,5,8,-2,8,28,8,30,2,-3,8,13,1,20,9,20,-1,30,6,56,0,8,4,-1,8,111,-9,35,-10,92,-4,17,14,-5,17,5,6,7,1,20,-10,19,16,23,-4,20,2,20,17,52,-4,45,-9,4,3,1,6,-19,7,-26,16,-65,0,-26,14,-17,5,-15,16,13,-5,3,12,-14,7,-33,-11,-42,-4,-30,-6,-26,7,-25,-7,-42,-6,-1,6,8,13,-3,3,-19,-21,-17,-1,-26,6,9,-13,-9,1,-19,-8,-10,6,-50,-14,-56,-8,-15,-9,-11,2,-62,-7,-26,2,-28,-15,-22,-1,23,14,1,5,-12,3,-21,17,-8,-14,-14,-5,-19,0,-2,13,3,4,12,3,-8,5,7,10,-32,2,-41,11,-5,8,-19,-6,-17,7,-8,37,15,31,0,20,6,0,-7,7,11,4,-22,33,-13,7,8,29,-2,6,-15,7,-6,19,989,0,0,-1601],
+    [-1618,2300,-3,10,42,69,-1,5,-18,-17,8,17,31,23,40,41,15,7,13,17,12,68,38,85,24,17,22,7,37,25,40,91,23,26,16,7,32,3,48,12,56,25,35,33,59,35,64,75,18,30,5,24,-26,37,7,70,13,29,33,38,10,48,74,68,21,12,74,27,66,33,55,81,43,101,30,4,22,10,12,-3,-6,-4,0,-12,23,-27,27,-19,21,-7,30,-5,64,12,10,-5,20,-2,18,3,24,17,13,-28,93,-4,57,27,25,22,17,9,49,19,24,-4,14,1,20,23,16,10,66,28,29,8,108,9,25,-1,38,18,55,2,26,10,98,0,53,-25,44,15,33,6,19,8,8,11,16,4,9,-9,35,-8,31,5,-3,12,22,-3,48,-20,91,14,32,19,55,15,15,-3,-6,-10,5,-7,6,4,-1,7,21,0,11,-4,-1,-18,14,-17,-4,-8,12,-5,16,15,20,5,18,13,10,1,8,-20,-16,-13,-17,-25,-16,-7,-15,-16,2,-23,8,-14,41,-26,4,-29,8,-10,-43,-56,-63,-47,-1,-15,11,-21,15,-12,14,-7,26,3,1,-18,18,2,6,10,13,-7,6,-19,11,-6,-6,-6,14,-4,6,1,41,-13,47,-23,47,-6,53,12,26,-10,62,-11,35,-20,67,-12,18,-23,0,-19,14,-31,21,-23,41,-17,66,-5,105,-28,12,-8,24,-7,48,-36,27,-13,19,-2,16,2,30,12,42,39,14,28,-5,22,-14,26,-3,26,4,18,15,22,50,36,44,20,37,2,20,14,21,-3,35,1,90,-30,2,-29,18,-12,51,-5,33,-15,55,1,20,-4,15,-10,20,-35,15,-2,51,11,88,-15,48,-9,29,-17,29,-2,14,-9,54,-5,56,-22,36,10,50,30,12,4,17,-1,18,20,52,11,-4,-5,-32,-10,14,-2,30,6,0,-846],
+    [1803,6260,-20,-10,-11,0,-7,-5,-24,6,-3,-5,5,-12,20,-11,-12,-6,-13,-30,9,-19,-27,4,2,-6,-9,-9,1,-19,6,-7,-4,-3,4,-33,8,-14,-3,-11,11,-6,20,0,10,-10,30,5,20,-18,40,-16,-3,-10,26,-7,14,-14,6,-11,-2,-7,-69,-32,-31,-8,1,-3,15,-1,14,5,29,2,6,-6,-20,-4,-13,-18,-46,-15,-7,1,-78,-32,-66,1,-11,-2,58,-5,14,-10,-28,-6,12,-22,-7,-5,0,-24,-10,-1,-5,-10,10,-31,-17,-24,5,-19,-18,-36,-20,-21,-15,-28,-17,-9,-20,6,-30,-4,-55,1,-6,-3,3,-10,-19,2,-16,-7,-19,-15,-1,-10,14,-20,-16,-13,-37,3,-49,-8,-43,6,5,7,3,27,-50,54,24,-6,9,3,-14,18,20,1,6,7,-4,10,-16,4,-15,16,-15,9,-27,32,-10,22,-9,-2,-8,25,-15,4,-3,25,-15,3,-10,12,-2,22,-10,4,-8,-1,-4,50,-6,12,4,9,11,1,9,-5,0,3,-2,3,-54,8,-19,21,-4,37,-6,-6,3,-11,-17,-7,6,-14,-3,-10,-25,-27,-10,2,-12,-6,-12,-1,-4,7,-16,9,-8,-1,14,-10,-4,-4,-35,-11,8,-5,-7,-6,-8,-1,-6,-6,-25,-11,-41,-27,-35,-16,-13,1,-16,-7,-42,-6,-27,3,-19,-3,-10,5,-2,8,-8,1,-7,-9,-14,3,-4,2,14,10,-3,4,-27,1,-34,11,-34,14,-12,10,-7,11,4,24,5,4,49,-14,26,13,-4,2,-22,-7,-21,11,0,4,8,9,-2,11,45,26,-56,-21,-28,-6,-20,-12,-19,-1,-4,7,6,22,11,19,10,1,7,6,30,-5,10,7,35,9,-39,-2,-7,1,-3,5,34,22,7,15,21,12,17,6,5,-5,-4,-21,19,27,28,9,-65,-9,-20,-7,-24,-20,-3,-8,-18,-6,-20,-18,-35,-19,-3,19,10,15,-4,7,3,4,29,-2,19,5,-3,3,-24,0,-13,6,-11,10,-4,13,51,25,-41,-12,-12,7,-7,7,-4,33,9,3,41,-1,48,6,43,-4,36,6,19,-8,7,-11,4,2,-4,12,57,12,-21,1,-5,8,9,13,-11,-6,-5,-19,-11,-1,-23,-1,-28,5,-6,8,-11,-14,-11,-2,-30,4,-43,-2,-20,-5,-12,1,-31,14,-2,18,34,5,-17,6,-24,17,-2,10,7,9,49,0,55,-11,45,2,26,6,-60,-2,-66,10,-20,-1,-11,2,-6,7,4,13,10,3,12,-4,18,16,18,7,19,4,17,-7,13,0,37,6,11,6,-55,-6,-2,4,20,15,97,0,20,-6,20,5,-10,1],
+    [-274,5158,-24,-4,-31,-15,-27,2,-33,18,-35,-2,15,9,-19,2,-11,6,-21,0,-30,-11,-22,8,-8,15,-6,2,17,12,71,20,23,13,17,21,-10,7,4,9,-8,12,2,10,-26,-2,-32,-9,4,8,24,12,13,13,46,16,38,4,11,1,22,-9,-7,13,10,4,15,-13,17,1,-16,4,-16,16,1,8,13,14,-10,4,0,14,13,5,3,22,-30,-5,-40,34,-2,9,12,21,20,14,23,4,-51,0,-41,-17,-17,0,-12,7,-27,-9,-30,9,-9,-16,-23,17,-3,13,5,2,6,-2,38,51,-5,10,-16,10,6,23,25,1,-26,11,4,11,-13,-13,-16,-4,-14,-10,1,18,22,16,-38,-21,-4,-5,3,-20,-17,-38,-9,-6,-12,3,9,26,17,18,-11,1,1,24,7,20,35,51,-46,-23,-22,3,-10,13,-16,3,40,13,-13,5,12,6,15,14,3,13,-10,10,-13,5,-3,6,6,6,18,5,-10,2,-6,7,5,14,8,10,26,0,6,3,13,-3,-25,19,7,17,33,2,-7,9,1,17,15,7,11,-2,10,-6,22,6,6,-6,117,14,21,-2,-6,-22,-10,-9,-78,-36,-4,-11,17,-3,-22,-14,-5,-10,83,13,26,-4,96,3,21,-9,9,-14,-24,-21,-24,-40,-24,-22,-18,-13,-63,-15,42,4,24,-8,-2,-7,-10,-5,-21,-1,-20,-11,-18,-5,-43,6,18,-7,56,-7,21,8,24,0,45,-13,50,-33,42,-87,56,-20,59,-38,-13,-10,33,-41,-19,3,-20,10,-39,-2,37,-3,42,-22,14,-13,8,-18,-30,-25,23,-10,10,2,18,14,50,-1,32,-7,28,-14,6,-7,3,-21,-19,-38,-24,-13,-9,1,5,-13,-9,-4,-23,1,-21,-8,15,-4,-1,-12,-47,-10,11,2,16,-10,20,-3,53,0,-2,-18,-35,-13,-9,-12,-19,0,-57,-17,-40,6,-59,-6,-63,14,9,-8,-19,-7,-51,-3,7,-9,-8,-3,-31,4,-8,-4,-35,11,-22,1,-40,-9,-18,-31,-10,-8,-11,-1,-41,16,-53,-10,-28,-13,-11,-12,-11,-2,-20,9,-19,-6,-4,8,9,7,23,5,33,25,12,3,31,25,6,20,22,5,11,16,35,4,70,-2,71,53],
+    [3100,3684,-35,3,-7,-7,-2,-27,-11,-26,-6,-3,-16,7,-54,-15,-47,16,-8,8,-10,29,-7,3,-15,-4,-33,12,-18,1,-20,-16,-9,-2,7,12,-29,-1,-14,-6,-12,0,-8,3,1,4,54,8,23,20,-89,-1,-9,-4,-1,10,5,5,23,3,-1,9,-30,14,-7,21,-8,6,16,7,0,25,-35,8,-20,14,-10,-5,-29,13,5,9,8,0,-5,19,1,6,6,2,7,-1,8,-7,1,-14,7,-8,6,8,13,-5,24,4,4,4,-17,0,-6,3,-15,23,15,7,10,11,-20,7,4,16,-17,17,23,23,-1,3,-79,-8,7,52,13,3,43,38,27,0,11,5,16,1,5,-8,15,-6,25,1,12,5,-12,10,14,3,12,-2,-6,-11,3,-1,33,3,72,-1,4,3,-26,11,17,10,89,11,0,2,-49,5,-24,13,-7,7,10,21,17,1,60,-8,43,5,46,-12,19,1],
+    [-718,5506,15,2,8,10,48,6,34,-2,26,-30,15,-10,1,-6,-17,-8,0,-4,30,2,11,-16,-1,-6,-19,11,1,-17,10,-1,-5,-10,-22,-3,-19,-19,-20,4,6,-7,-19,-3,21,-41,-1,-21,12,-44,-14,-19,-5,-20,-13,-14,-11,-6,14,-9,-24,-6,-22,2,-11,-5,-7,9,-4,-8,-53,-7,-10,-11,-21,-4,-22,-12,-9,-2,-14,8,-12,0,6,-4,0,-11,-39,-10,-7,-6,-49,-8,-16,3,-28,-6,-10,1,13,12,19,8,-60,-8,37,22,15,5,-49,-10,-15,4,-10,-1,-4,7,47,25,-48,1,3,8,23,7,19,-4,17,1,-14,15,28,15,85,13,-21,8,-18,-13,-22,-1,-17,3,-21,-7,-15,-1,40,21,13,12,-7,5,16,15,27,5,10,6,-21,4,-37,-1,-11,9,-26,1,9,5,-30,2,4,7,-7,7,40,5,-19,6,1,7,32,7,0,8,-33,-2,5,23,-7,-1,-5,11,-11,-3,0,6,9,6,44,3,24,-1,17,-9,15,8,46,-5,-8,11,15,9,24,7,10,13,-33,-3,-30,7,38,21,-1,13,12,13,27,5,25,-1,-1,6,9,1,11,-14,-10,-15,18,8,-4,20,22,5,-7,6,6,1,35,-13,-21,-10,-5,-5],
+    [1563,3827,-40,-49,-13,-32,2,-12,11,-10,-6,-3,12,-15,-18,-22,0,-15,-33,2,-28,9,-13,17,-23,13,-23,0,-55,25,-19,13,-25,9,-28,2,-11,8,-9,15,11,23,19,13,16,-15,15,5,1,5,10,6,19,-1,3,-5,41,-15,26,6,24,-2,22,3,28,12,33,-2,16,8,6,-1,23,8],
+    [968,4082,12,-32,-16,-23,7,-25,-15,-85,-7,-3,-23,8,-11,-2,-9,4,-9,-28,-9,-5,-23,2,-23,28,-2,27,5,24,2,3,7,-2,1,11,-14,8,6,37,-12,21,-16,15,3,26,14,-6,21,0,25,10,41,31,5,-6,18,-5,15,-13,-6,-9],
+    [1257,5568,-33,-14,-2,-7,17,-8,2,-10,-32,-10,-4,-38,-19,-4,-12,15,-8,27,-37,1,-12,13,2,14,-7,13,-11,4,-3,8,34,3,14,13,2,6,15,2,6,-5,0,-18,13,-3,12,20,-7,7,35,15,10,0,21,-4,8,-5,-8,-11],
+    [946,4266,7,-11,3,-39,-16,-23,-3,-25,-18,-29,-38,20,8,11,-17,6,2,17,-12,0,8,17,-11,6,-2,6,10,6,-10,8,14,19,10,6,24,5,9,7,18,-2,1,23,3,8,6,0,6,-16],
+    [2379,3556,25,-3,5,6,8,1,3,-6,-9,-5,15,-2,5,-11,41,7,28,-2,10,-6,38,-4,25,4,2,-21,4,-2,24,10,14,0,15,9,-7,-26,-145,-12,-6,2,-3,14,-25,7,-87,10,-4,16,6,15,6,-6,7,14],
+    [1899,5781,-4,-7,-13,-3,-3,-23,12,-8,-13,-4,-8,-12,-22,-8,-14,-18,-19,-6,14,16,-18,19,4,7,-1,22,40,27,18,3,8,-3,10,9,17,-8],
+    [2269,5860,27,1,36,-16,-19,-1,-40,-21,-36,-1,-10,-6,-12,-19,-15,-4,-1,7,20,16,-31,10,-3,4,8,2,5,7,-12,11,14,1,8,-3,9,4,10,-1,6,7,22,5],
+    [1062,5561,20,-29,-4,-19,-15,-8,-19,0,-45,11,-13,20,0,16,43,9,22,-5],
+    [324,3976,16,2,5,-2,1,-6,-21,-31,-18,-9,-27,9,-10,15,-7,2,-13,-8,-13,9,0,4,41,24,38,12,4,-8,-6,-10],
+    [2347,3885,41,-16,25,-4,15,-43,8,-6,23,-4,-5,-14,-18,4,-15,10,-17,27,-28,1,-11,4,-3,11,-37,25,-22,7,-10,-3,-6,3,28,13,16,3],
+    [-633,5819,-22,-10,15,-1,-2,-6,-54,-27,-5,1,-7,5,22,11,-20,8,7,5,-10,5,0,8,6,4,14,-4,16,1,-5,11,54,20,4,-14],
+    [-617,5759,3,-28,7,-3,40,-3,-3,-5,-25,-15,-6,0,-3,15,-28,0,-12,13,-24,3,-8,8,5,6,13,1,-4,5,24,4,2,7,5,0],
+    [-1642,2815,-12,-12,-12,-2,-24,33,6,4,28,2,24,16,20,2,0,-5,-22,-15],
+    [1648,5624,-8,7,1,26,22,31,10,2,27,42,9,1,-3,-12,-18,-23],
+    [2639,3927,14,-10,7,-12,-11,2,6,-8,-8,-2,-31,6,-5,5,16,12,-9,-1,-11,-9,-16,4,-7,6,7,9,18,1,7,3,1,4,18,1,6,-5],
+    [2284,5878,-7,4,-11,-11,-12,-2,-7,2,-6,15,-35,8,40,3,13,11,6,1,5,-1,3,-7,18,-2,7,-7,3,-9],
+    [-129,6047,5,1,8,-6,11,2,-15,-43,-10,-13,-6,3,7,24,-3,4,-16,-2,-2,5,-14,2,-3,4,30,5,-8,14,-12,3,16,10,11,1],
+    [1371,5438,0,-10,-11,6,-12,0,-6,-9,-5,0,-18,8,-1,21,16,16,8,0,7,-8,17,-6,-8,-10],
+    [-1433,2806,-16,4,13,3,13,9,23,49,4,3,10,0,3,-15,-10,-34,-27,-8],
+    [1154,5483,20,-2,3,-13,-31,-5,-42,14,2,17,20,1],
+    [2777,3591,-6,5,5,11,-5,10,20,18,32,8,-16,-30,2,-6,-12,-2],
+    [-1542,2816,3,-29,-5,-6,-12,-6,-9,1,-16,13,0,10,13,16],
+    [-578,5634,-53,-5,-2,3,14,4,5,13,-18,8,3,4,15,4,19,-11,19,-5],
+    [1989,6041,35,-13,-5,-9,-15,-1,-1,-9,-29,1,-5,17,9,2,0,-8,7,1,2,8,-8,5,3,4],
+    [-665,6209,-17,5,-2,-4,12,-14,-9,2,-20,11,-16,19,21,4,33,-9],
+    [-416,5330,11,1,-32,-18,-18,13,-2,13,26,3],
+    [2600,3816,-12,11,11,8,-14,16,0,6,16,3,15,-6,0,-24],
+    [1505,5500,-37,10,9,20,36,-16,1,-5],
+    [-461,5406,-18,1,9,15,19,16,12,2,5,-13],
+    [-613,5593,7,-23,-19,-9,-6,0,4,6,-3,11,-19,-8,3,11,9,6,6,-1],
+    [-307,5901,25,-3,6,-2,-3,-5,-7,-2,-13,5,-21,-1,-4,7,-9,-3,2,16,15,1,11,-4,3,-4],
+    [-1378,2885,-8,2,7,19,26,8,7,10,4,-4,-6,-19,-23,-10],
+    [2063,3827,16,-13,-3,-7,-16,5,-8,-1,-7,12,-10,-5,6,16,11,-1,4,15],
+    [428,3983,-41,13,-2,10,21,1,16,-4,10,-13],
+    [141,3886,-19,4,3,7,5,1,5,10,21,4,7,-8],
+    [2010,3938,-22,8,-23,27,6,7,13,2,8,-5,-7,-10,11,-20,12,-4],
+    [-511,5545,-22,3,-6,14,7,9,7,1,9,-5,6,-18],
+    [2545,4003,-9,-22,-10,1,-1,7,-7,-6,-12,2,0,15,17,1,5,-5],
+    [-106,5069,-14,-9,-11,-1,-25,8,25,10],
+    [1104,3378,-18,-9,-14,5,2,15,18,0,10,-7],
+    [2674,3781,30,-4,2,-6,-22,-7,-26,8],
+    [1448,4462,-18,32,4,8,-5,13,7,2,3,-14,8,-6]
+  ];
+  const HOME = [-.1, 51.5], CONCA = [12.1426, 43.6073];
+  const MAPDABS = [[-2, 53.2], [2.5, 47], [11.5, 42.5]];
+  const RIVERS = [
+    [4.2, 45, 4.1, 46, 3.1, 47, 2.7, 47.7, 1.9, 47.9, .7, 47.4, -.5, 47.4, -1.5, 47.2, -2.15, 47.28],
+    [4.6, 47.6, 4.1, 48.3, 3, 48.4, 2.35, 48.86, 1.4, 49.1, 1.1, 49.44, .3, 49.45],
+    [1, 43.1, 1.44, 43.6, .6, 44.2, -.55, 44.84, -1.05, 45.55],
+    [5.4, 45.9, 4.85, 45.75, 4.85, 44.9, 4.7, 43.95, 4.75, 43.4],
+    [9.2, 47.65, 7.6, 47.6, 7.8, 48.6, 8.4, 49.4, 8.2, 50, 7.6, 50.4, 6.9, 51.1, 6.1, 51.85, 4.2, 51.95],
+    [14.6, 50.4, 13.7, 51.05, 12.6, 51.8, 11.7, 52.3, 10.6, 53.3, 9.9, 53.6, 9, 53.88],
+    [9, 48.1, 10, 48.4, 12.1, 49, 13.5, 48.55, 14.8, 48.2, 16.4, 48.2, 17.3, 47.9, 18.9, 47.8, 19, 46.6, 19, 45.6, 20.4, 44.85, 22, 44.5, 23, 43.8, 25.5, 43.65, 27.2, 44.1],
+    [8, 45.1, 9.2, 45.1, 10.6, 45, 11.6, 44.95, 12.4, 44.95],
+    [19.6, 50.1, 21.2, 50.4, 21.8, 51.3, 21, 52.25, 19.4, 52.6, 18.2, 53.1, 18.8, 53.8, 18.95, 54.3],
+    [-2.6, 40.5, -4, 39.9, -6, 39.7, -8, 39.4, -9, 38.8]
+  ];
+  // The high ground, range by range: [mountains (1) or hills (0), how many, how big, along longitude, latitude, ...].
+  const HILLS = [
+    [1, 7, .019, 6.3, 46.75, 8, 47.1, 9.6, 47.35, 11.2, 47.55, 12.8, 47.65, 14.7, 47.6],
+    [1, 9, .029, 6.75, 45.2, 7.2, 45.85, 8.3, 46.2, 9.6, 46.4, 11, 46.6, 12.4, 46.75, 14.2, 46.75],
+    [1, 3, .022, 6.6, 44.95, 6.9, 44.2],
+    [1, 5, .021, -1.1, 42.95, .8, 42.75, 2.3, 42.5], [0, 4, .015, -6.6, 43, -3.6, 42.95], [0, 4, .016, 2.6, 45.6, 3.2, 45, 3.4, 44.3],
+    [0, 4, .015, 9, 44.55, 10.2, 44.35, 11.1, 44.1], [0, 5, .016, 13.7, 41.95, 14.6, 41.4, 15.5, 40.5, 16.3, 39.2],
+    [1, 6, .018, 18.4, 49.3, 21.5, 49.2, 24, 48.3, 25.4, 47], [1, 4, .018, 25.6, 46, 25, 45.4, 22.8, 45.3], [0, 3, .013, 15.3, 50.85, 16.8, 50.2], [0, 3, .013, 12.4, 50.4, 13.2, 49.2],
+    [0, 6, .016, 15.6, 44.8, 17.4, 43.75, 20.2, 42.3], [1, 3, .017, 21, 40.5, 21.8, 38.8], [1, 4, .016, 22.9, 42.9, 24.8, 41.9],
+    [1, 4, .015, -5.1, 57.6, -4.3, 57.1, -4.6, 56.5], [0, 3, .011, -3.8, 53, -3.6, 52.1], [0, 2, .011, -2.8, 54.6, -2.1, 54.2],
+    [1, 6, .021, 6.9, 59.4, 8.4, 60.3, 9.4, 61.4], [0, 4, .014, -5.8, 40.2, -3.6, 41], [0, 2, .013, -2.3, 41.8, -1.1, 40.5], [1, 2, .016, -3.6, 37.15, -2.6, 37.25],
+    [0, 2, .012, 9.05, 42.35, 9.15, 41.9], [0, 2, .012, 9.1, 40.4, 9.2, 39.8], [0, 3, .012, 13.6, 37.8, 14.9, 37.8]
+  ];
+  // Woods, firs in the north and round crowns further south, [longitude, latitude, how many]; three cypresses by the
+  // villa; the waves on open water; and the compass.
+  const WOODS = [[-.7, 44.2, 5], [5.7, 49.9, 5], [9.3, 50.6, 4], [10.8, 52, 3], [14.6, 53, 5], [22.4, 53.3, 6], [24.6, 51.6, 4], [2.3, 46.6, 4], [1.6, 48, 2], [17.4, 51.6, 3], [15, 57.2, 6], [13.2, 58.6, 5], [16, 58.8, 4], [25.8, 57, 5], [-3.4, 55.4, 2]];
+  const WAVES = [[-9.6, 48.8], [-7, 49.5], [-10.2, 56.2], [-8.2, 58.7], [2.1, 56.3], [4.4, 57.2], [.9, 58.2], [3.2, 54.5], [-4.4, 45], [-10.4, 43.6], [-10.6, 50.4], [18.8, 56.2], [19.6, 58.4], [6.4, 41.7], [5.4, 40], [7, 38.6], [11.6, 40], [12.6, 38.9], [15.4, 43.1], [-10.8, 40.6], [18.6, 37.6], [19.6, 35.6], [1.4, 38.4], [17, 35.2]];
+  const CYPRESSES = [[11.02, 43.5, .0062], [11.42, 43.42, .0074], [10.86, 43.18, .0056]], COMPASS = [-7.6, 46.4];
+  const MAP = [1.25, 1.06], NEAR = 1.3, BLOOM = 1.5;
+  const WASHDABS = [[.5, .45], [.4, .13], [.7, .8], [.18, .84]];
+  // A day has two bars; every scene from the names on dissolves into the next over DISSOLVE seconds either side of its moment.
+  const DAY = 2 * BAR, DISSOLVE = .4;
+  // On the music's last chord the villa's lamps come on and the seal settles under the question. Before it the brush
+  // signs their names and asks: when, in seconds after the last card comes.
+
+  // The score now runs once from its first note through the complete last chord.
+  // The letter and the map use the archived scene clock, and so does everything
+  // from the shot from above on; between them the film keeps its own time (DRAW).
+  // Before sign-in the names are written over the dusk view, a bar LATER than the
+  // archived cut, and held there (INTRO is as far as that opening could run).
+  const INTRO = beat(3), LATER = BAR, SCORE_END = 76.016;
+  T.end = T.tease;
+  T.out = SCORE_END;
+  const STAMP = 71.24, SIGN = [.5, 1.25], ASK = [1.42, 2.12];
+  const endZoom = (t) => 1 + .05 * M * span(t, T.end, T.out + 1);                  // the villa under the last card drifts nearer
+  // Its lamps, as points of the 1400 by 931 picture.
+  const LAMPS = [[137, 487], [283, 500], [412, 487], [513, 456], [603, 406], [675, 349], [748, 440], [823, 520], [890, 580], [962, 627],
+    [1017, 657], [1075, 668], [1130, 672], [1183, 661], [1228, 641], [1272, 612], [667, 545]];
+  // When each comes on: the lantern on the wall first, then the string from left to right. And how much of their
+  // light is on by now, which is how light the villa is.
+  const LIT = LAMPS.map(([x], i) => STAMP + (i === LAMPS.length - 1 ? 0 : .15 + 1.35 * (x - 137) / 1135));
+  const lamplight = (t) => LIT.reduce((sum, at) => sum + sine(span(t, at, at + .8)), 0) / LIT.length;
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), fx = $('fx'), g = fx.getContext('2d'), inkEl = $('ink'), ig = inkEl.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = still ? 0 : 1;
+  const frames = /[?&]frames=1/.test(location.search);
+
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const span = (t, a, b) => clamp((t - a) / (b - a));
+  const mix = (a, b, p) => a + (b - a) * p;
+  const cubic = (p) => 1 - Math.pow(1 - p, 3);
+  const expo = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+  const sine = (p) => .5 - .5 * Math.cos(Math.PI * p);
+  const on = (el, yes) => { el.style.visibility = yes ? 'visible' : 'hidden'; };
+  const sub = (el, yes) => { el.style.visibility = yes ? 'inherit' : 'hidden'; };      // a part of a scene: seen only while its scene is
+  const days = () => Math.max(0, Math.ceil((Date.UTC(2027, 4, 29) - Date.now()) / 864e5));
+
+  // Letters and words, each in its own box, so a line can be written or raised in time.
+  const letters = (el) => {
+    [...el.childNodes].forEach((node) => {
+      if (node.nodeType !== 3) { node.classList.add('ch'); return; }
+      node.replaceWith(...[...node.textContent].map((ch) => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch; return s; }));
+    });
+    return [...el.children];
+  };
+  const words = (el) => {
+    const parts = el.textContent.split(' ');
+    el.textContent = '';
+    return parts.map((word, i) => {
+      const mask = document.createElement('span'), inner = document.createElement('span');
+      mask.className = 'wm'; inner.className = 'wi'; inner.textContent = word;
+      mask.appendChild(inner);
+      el.append(mask, i < parts.length - 1 ? ' ' : '');
+      return inner;
+    });
+  };
+  const rise = (el, p, by) => { el.style.opacity = p; el.style.transform = 'translate3d(0,' + ((1 - cubic(p)) * by * M) + 'px,0)'; };
+  const lift = (els, t, from, gap) => els.forEach((el, i) => {
+    el.style.transform = 'translate3d(0,' + ((1 - expo(span(t, from + i * gap, from + i * gap + .5))) * 112) + '%,0)';
+  });
+  // Letters that come up softly: each fades in and rises a little, with nothing to land.
+  const comeUp = (els, t, from, gap) => els.forEach((el, i) => {
+    const p = span(t, from + i * gap, from + i * gap + .6);
+    el.style.opacity = sine(p);
+    el.style.transform = 'translate3d(0,' + ((1 - cubic(p)) * 16 * M) + '%,0)';
+  });
+  const track = (el, p) => { el.style.opacity = p; el.style.letterSpacing = (.26 + .5 * M * (1 - cubic(p))) + 'em'; };
+  // The camera on the letter: it creeps in while the letter is written, so the page is never still, then glides down
+  // the page and in until the villa pressed into its foot lies exactly where the drawing's own is (`push`, worked out
+  // by pressPaper, with the drawing's slight closeness, sheetScale), so the drawing can take over with no join. The
+  // page moves as [x, y, scale] from its top left corner; all on it, and the brush writing on it, move together.
+  const CREEP_Y = .45;
+  let push = [0, 0, 1];
+  const paperAt = (t) => {
+    if (!M) return [0, 0, 1];
+    const c = 1 + .07 * sine(span(t, E.rise[1] - .1, T.push[0])), q = sine(span(t, T.push[0], T.push[1])), s = sheetScale(t);
+    const from = [(1 - c) * .5 * W, (1 - c) * CREEP_Y * H, c], to = [.5 * W + s * (push[0] - .5 * W), .5 * H + s * (push[1] - .5 * H), s * push[2]];
+    return from.map((v, i) => mix(v, to[i], q));
+  };
+  // Fresh ink: dark and glossy where the brush has just been, drying back to the pen's brown behind it.
+  const WET = [6, 10, 42], DRY = [46, 36, 26];
+  const drying = (r, t) => {
+    if (t >= r.to + 1.35 || t < r.from) {
+      if (r.wet !== false) { r.wet = false; r.el.style.backgroundImage = r.el.style.filter = ''; }
+      return;
+    }
+    r.wet = true;
+    const stops = [];
+    let most = 0;
+    for (let i = 0; i <= 8; i++) {
+      const at = mix(r.from, r.to, (100 * i / 8 + 5) / 104), w = t < at ? 1 : 1 - span(t - at, 0, 1.3);
+      if (t >= at) most = Math.max(most, w);
+      stops.push('rgb(' + DRY.map((d, j) => Math.round(mix(d, WET[j], w))).join(',') + ') ' + (12.5 * i) + '%');
+    }
+    r.el.style.backgroundImage = 'linear-gradient(90deg,' + stops.join(',') + ')';
+    r.el.style.filter = 'drop-shadow(0 0 calc(.2 * var(--cqw)) rgba(22,18,40,' + (.5 * most).toFixed(3) + '))';
+  };
+  const scribe = (el, p) => { el.style.webkitMaskImage = el.style.maskImage = 'linear-gradient(90deg,#000 ' + (p * 104 - 5) + '%,transparent ' + (p * 104 - 1) + '%)'; };
+
+  const openEl = $('s-open'), openIn = $('open-in'), hand = $('hand'), whoEl = $('who'), mapEl = $('map'), mg = mapEl.getContext('2d');
+  const draw0 = $('s-draw'), title = $('s-title'), end = $('end');
+  const caption = letters($('draw-cap')), sophie = letters($('n-sophie')), joe = letters($('n-joe'));
+  // The names' gold foil: a clear copy laid over them, which only a band of light shows through.
+  const sheen = $('names').cloneNode(true);
+  sheen.id = 'sheen';
+  sheen.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  sheen.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
+  $('names').appendChild(sheen);
+  // When each letter of "Sophie" lights, as the star runs along it, and the star's way there (both set by fit).
+  let ignite = sophie.map((el, i) => T.star + .12 * i), starRun = null;
+  // The three snapshots on the names' card, each with its tilt; where it lies is set by fit, how it is lying by render.
+  const PRINTS = [['us', -2.6], ['us-2', -6.2], ['us-3', 5.4]].map(([id, tilt]) => ({ el: $(id), tilt, box: [0, 0, 0, 0], seen: 0, drop: 0, turn: 0 }));
+  // The crest at the head of the letter: S&J in gold foil in a double ring, an olive sprig each side under the letters.
+  const crestEl = $('crest');
+  (() => {
+    const parts = [], f = (v) => v.toFixed(2);
+    [1, -1].forEach((side) => {
+      const at = (deg) => { const a = deg * Math.PI / 180; return [side * 41 * Math.cos(a), 41 * Math.sin(a)]; };
+      const stem = [];
+      for (let d = 98; d <= 152; d += 3) stem.push(at(d).map(f).join(' '));
+      parts.push('<path fill="none" stroke-width=".8" d="M' + stem.join('L') + '"/>');
+      const leaf = (deg, turn, len, hw) => {
+        const b = at(deg), p = at(deg - 1), q = at(deg + 1), tl = Math.hypot(q[0] - p[0], q[1] - p[1]), nl = Math.hypot(b[0], b[1]);
+        const tan = [(q[0] - p[0]) / tl, (q[1] - p[1]) / tl], nor = [b[0] / nl, b[1] / nl];
+        const dir = [tan[0] * Math.cos(turn) + nor[0] * Math.sin(turn), tan[1] * Math.cos(turn) + nor[1] * Math.sin(turn)];
+        const end = [b[0] + len * dir[0], b[1] + len * dir[1]], mid = [(b[0] + end[0]) / 2, (b[1] + end[1]) / 2], n = [-dir[1] * 2 * hw, dir[0] * 2 * hw];
+        parts.push('<path stroke="none" d="M' + f(b[0]) + ' ' + f(b[1]) + 'Q' + f(mid[0] + n[0]) + ' ' + f(mid[1] + n[1]) + ' ' + f(end[0]) + ' ' + f(end[1]) +
+          'Q' + f(mid[0] - n[0]) + ' ' + f(mid[1] - n[1]) + ' ' + f(b[0]) + ' ' + f(b[1]) + 'Z"/>');
+      };
+      [104, 112, 120, 128, 136, 144].forEach((deg, i) => leaf(deg, (i % 2 ? -1 : 1) * .62, 11.5 - .5 * i, 1.9));
+      leaf(152.5, 0, 8.5, 1.7);
+      [[117, -3.4], [139, 3.6]].forEach(([deg, off]) => {
+        const b = at(deg), nl = Math.hypot(b[0], b[1]);
+        parts.push('<circle stroke="none" cx="' + f(b[0] + off * b[0] / nl) + '" cy="' + f(b[1] + off * b[1] / nl) + '" r="2.1"/>');
+      });
+    });
+    $('crest-olive').innerHTML = parts.join('');
+  })();
+  const flight = $('flight'), flightEl = $('s-flight');
+  const paintEl = $('paint'), pg = paintEl.getContext('2d'), brush = $('brush'), wash = new Image();
+
+  const slides = [...document.querySelectorAll('.slide')].map((el, i) => ({
+    el, caps: el.querySelector('.caps'), big: el.querySelector('.big'), line: letters(el.querySelector('.line')), under: el.querySelector('.under'), sub: el.querySelector('.sub'),
+    from: bar(SLIDES[i][0]), to: bar(SLIDES[i][1]), lead: i ? .25 : .6
+  }));
+  const plates = PLATES.map(([id, at, bars, a, b, about]) => {
+    if (about) $(id).style.transformOrigin = $(id + '-far').style.transformOrigin = about;
+    const el = $(id), round = (about || '50% 50%').split(' ').map((n) => parseFloat(n) / 100);
+    return { el, from: bar(at), to: bar(at + bars), a, b, about: round, now: null, deep: false, mask: el.dataset.src.replace('.webp', '-mask.webp'),
+      far: { el: $(id + '-far'), end: DEPTH[id], about: round, now: null } };
+  });
+  // A photo comes apart only once its mask and far layer are in; until then it is the flat photo it was.
+  const deepen = (p) => {
+    const m = new Image();
+    m.src = p.mask;
+    return Promise.all([m.decode(), p.far.el.decode()]).then(() => { p.el.style.webkitMaskImage = p.el.style.maskImage = 'url("' + p.mask + '")'; p.deep = true; });
+  };
+  const strip = [...document.querySelectorAll('.strip')].map((el) => ({
+    el, pic: el.querySelector('.fill'), video: el.querySelector('video'),
+    caps: el.querySelector('.words .caps'), big: words(el.querySelector('.big'))
+  }));
+  strip.forEach((s) => { s.veil = document.createElement('div'); s.veil.className = 'over veil'; s.el.insertBefore(s.veil, s.el.querySelector('.words')); });
+  const ticks = [...document.querySelectorAll('#ticks b')];
+  let W = 0, H = 0, unit = 1;
+
+  function render(t) {
+    // The opening: the names are written, and the camera glides down the page onto the villa pressed into its foot.
+    const inOpen = t < T.cut[1] + .02;
+    on(openEl, inOpen);
+    stage.classList.toggle('paper', t >= E.rise[1] - .3 && t < T.real[0] + .5);
+    if (inOpen) {
+      rows.forEach((r) => { scribe(r.el, span(t, r.from, r.to)); drying(r, t); });
+      // The way there. The letter written, its words rise to the head of the page and grow small, and go on up and
+      // away as the view closes in on the map under them.
+      const up = M ? cubic(span(t, T.up, T.up + 1.2)) : span(t, T.up, T.up + .01), closing = M * sine(span(t, T.route[0] - .4, T.route[0] + 1.5)), near = 1 + (NEAR - 1) * closing;
+      const flown = sine(span(t, T.route[0], T.route[1])), high = Math.sin(Math.PI * flown), lifted = M * sine(span(t, T.lift[0], T.lift[1]));
+      hand.style.transform = up > 0 ? 'translate3d(0,' + (-21 * up - 30 * closing) * H / 100 + 'px,0) scale(' + (1 - .5 * up) + ')' : '';
+      hand.style.opacity = 1 - span(closing, .1, .7);
+      // The paper and what is on it: the light finds the gold crest as the page settles, sweeping across it; as the
+      // camera leaves for the villa the crest goes up and away and the cotton's grain fades, so the drawing's own paper
+      // can take over, while the villa pressed into the paper stays.
+      const paperIn = span(t, E.rise[1] - .12, E.rise[1] + .3), shineX = -100 + 200 * sine(span(t, -.15, .75)), crestGone = cubic(span(t, T.up - .25, T.up + .6));
+      $('leaf').style.opacity = paperIn * (1 - span(t, T.push[0] - .15, T.push[0] + .35));
+      $('wmark').style.opacity = paperIn * lifted;      // the pressed villa gives way to the map, and is there again when the paint lifts
+      $('crest-sweep').setAttribute('gradientTransform', 'translate(' + (shineX - 6) + ' 0) rotate(24)');
+      $('crest-shine').setAttribute('gradientTransform', 'translate(' + shineX + ' 0) rotate(24)');
+      crestEl.style.opacity = 1 - crestGone;
+      crestEl.style.transform = 'translate3d(0,' + (-12 * crestGone) * H / 100 + 'px,0)';
+      const [x, y, k] = paperAt(t);
+      openIn.style.transform = x || y || k !== 1 ? 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + k + ')' : '';
+      // The map blooms where the brush touches the page. A paper plane sets off from home and the way is dashed in
+      // behind it, the view travelling along; it lands on a pin in Tuscany, which comes to rest just where the villa
+      // is pressed into the paper. Then the paint lifts off the page, and the villa is there under the pin. (With
+      // reduced motion the view stays put, and the map, its marks still on it, dissolves into the drawing.)
+      chart(t);
+      const rest = M ? villaAt : there, focus = [mix(home[0], there[0], flown), mix(home[1], there[1], flown)], held = [mix(home[0], rest[0], flown), mix(home[1], rest[1], flown)];
+      const onMap = (pt) => [(pt[0] - focus[0]) * near + held[0], (pt[1] - focus[1]) * near + held[1]];
+      mapEl.style.opacity = 1 - lifted;
+      mapEl.style.transform = 'translate3d(' + (held[0] - focus[0] * near) + 'px,' + (held[1] - focus[1] * near) + 'px,0) scale(' + near + ')';
+      const over = way(flown), fore = way(Math.min(1, flown + .04)), aft = way(Math.max(0, flown - .04)), heading = Math.atan2(fore[1] - aft[1], fore[0] - aft[0]) * 180 / Math.PI;
+      const pinAt = onMap(there), homeAt = onMap(home), planeAt = onMap([over[0], over[1] - .035 * W * high]), shadeAt = onMap([over[0] + .012 * W * high, over[1] + .01 * W + .03 * W * high]);
+      const landed = span(t, T.route[1] - .05, T.route[1] + .45), marks = 1 - M * span(t, T.lift[0] + .5, T.lift[1] + .25);
+      const seen = span(t, T.route[0] - .6, T.route[0] - .2) * (1 - span(t, T.route[1] - .15, T.route[1] + .25));
+      const pose = (id, to, opacity, more) => { const el = $(id); el.style.opacity = opacity; el.style.transform = 'translate3d(' + to[0] + 'px,' + to[1] + 'px,0) ' + more; };
+      pose('pin', pinAt, span(landed, 0, .4) * marks, 'scale(' + (M ? 1.7 - .7 * cubic(landed) : 1) + ')');
+
+      pose('lab-home', homeAt, span(t, T.route[0] - .6, T.route[0] - .1) * (1 - M * span(t, T.lift[0], T.lift[0] + .5)), 'translate(-50%,-190%)');
+      pose('lab-tus', pinAt, span(t, T.route[1] + .2, T.route[1] + .7) * marks, 'translate(-50%,110%)');
+      pose('plane', planeAt, seen, 'rotate(' + heading + 'deg) scale(' + ((.68 + .23 * high) * near) + ')');
+      pose('plane-sh', shadeAt, seen * (1 - .45 * high), 'rotate(' + heading + 'deg) scale(' + ((.68 + .16 * high) * near) + ')');
+      openEl.style.opacity = 1 - span(t, M ? T.cut[0] : T.push[0] + .4, T.cut[1]);      // onto the drawing, with the same villa pressed into its paper
+    }
+
+    // The drawing, on the villa pressed into its paper: the brush inks every line, from the villa outwards; pencil
+    // shades it; only then does the brush dip and paint it in broad strokes, and the photo comes up under the last bar
+    // of the rise.
+    const inDraw = t >= (M ? T.cut[0] : T.push[0] + .4) - .1 && t < T.fly[0];      // with reduced motion the letter dissolves into it
+    on(draw0, inDraw);
+    if (inDraw) {
+      $('sheet').style.transform = framed(zoomAt(t)) + ' scale(' + sheetScale(t) + ')';
+      $('ghost').style.opacity = 1 - span(t, T.pencil[0], T.pencil[1]);
+      $('pencil').style.opacity = .92 * sine(span(t, T.pencil[0], T.pencil[1]));
+      // The first colour seeps out from the villa as the brush first touches it with paint; the paint proper goes over it.
+      const seep = span(t, T.tint[0], T.tint[1]), wet = 8 + 86 * cubic(seep);
+      $('tint').style.opacity = .4 * span(seep, 0, .25);
+      $('tint').style.webkitMaskImage = $('tint').style.maskImage = 'radial-gradient(circle at 48% 46%, #000 ' + (wet - 8) + '%, transparent ' + (wet + 22) + '%)';
+      caption.forEach((s, i) => { s.style.opacity = span(t, T.caption + i * .06, T.caption + .12 + i * .06); });
+      $('draw-cap').style.opacity = 1 - span(t, T.wash[0] + .2, T.wash[0] + .8);
+      pen(inked(t));
+      paint(t);
+    }
+
+    // The flight. The film's first frame comes up under the paint; as the strings come in the camera lifts away, and
+    // each of the estate's places is held for two bars, its line of words settling in and out, the film dissolving
+    // into the next. The photos of Vallorsaia and the lake lie over the film, each making one slow move in depth. At
+    // `night` the camera tilts up off the lake into the night of the names.
+    const inFlight = t >= T.real[0] && t < T.names + .9;
+    on(flightEl, inFlight);
+    if (inFlight) {
+      const from = T.fly[0], tilt = M ? sine(span(t, T.night, T.night + 2)) : 0, up = 112 * tilt;
+      $('f-rig').style.transform = tilt > 0 ? 'translate3d(0,' + up + '%,0)' : zoomAt(t) > 1.0005 ? framed(zoomAt(t)) : '';
+      // The sky above comes into view only as the camera tilts up into it. It lies over the photos, so its warm foot
+      // melts into the top of the lake's photo instead of meeting it in a line.
+      sub($('f-sky'), tilt > 0);
+      if (tilt > 0) $('f-sky').style.transform = 'translate3d(0,' + (up / 100 * H) + 'px,0)';
+      flightEl.style.opacity = Math.pow(span(t, T.real[0], T.real[1]), 1.6);
+      $('haze').style.opacity = span(t, from, from + 2) * (1 - tilt);
+      $('haze').style.transform = 'translate3d(' + (18 - (t - from) * 2.5 * M) + '%,0,0)';
+      $('f-shade').style.opacity = span(t, from + .3, from + 1.3) * (1 - span(t, T.night - .3, T.night + .6));
+      slides.forEach((s) => {
+        // Each line settles in over a second and is gone before its place dissolves into the next, so two never meet.
+        const out = Math.min(s.to, T.night) - .7, at = s.from + s.lead, seen = t >= s.from && t < out + .55;
+        sub(s.el, seen);
+        if (!seen) return;
+        const stay = 1 - span(t, out, out + .55);
+        track(s.caps, span(t, at + .05, at + .8) * stay);
+        lift(s.line, t, at + .15, .04);
+        s.big.style.opacity = stay;
+        s.under.style.transform = 'scaleX(' + (cubic(span(t, at + .5, at + 1.5)) * stay) + ')';
+        if (s.sub) rise(s.sub, span(t, at + .45, at + 1.25) * stay, 10);
+      });
+      let lit = null;
+      plates.forEach((p, i) => {
+        // Each photo dissolves in over the film and out into the next, the last staying as the camera tilts away.
+        const seen = t >= p.from - .4 && t < p.to + .4 || i === plates.length - 1 && t >= p.from - .4;
+        sub(p.el, seen);
+        sub(p.far.el, seen && p.deep);
+        p.now = p.far.now = null;
+        if (!seen) return;
+        const shown = span(t, p.from - .4, p.from + .4) * (i === plates.length - 1 ? 1 : 1 - span(t, p.to - .4, p.to + .4));
+        p.el.style.opacity = p.far.el.style.opacity = shown;
+        const lay = (el, [x, y, zoom, turn, dx, dy]) => {
+          el.style.objectPosition = x + '% ' + y + '%';
+          el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + zoom + ') rotate(' + turn + 'rad)';
+          return [x, y, zoom, turn, dx, dy];
+        };
+        p.now = lay(p.el, posed(p, i, t, false));
+        if (p.deep) {
+          p.el.style.webkitMaskPosition = p.el.style.maskPosition = p.el.style.objectPosition;
+          p.far.now = lay(p.far.el, posed(p, i, t, true));
+        }
+        lit = [span(t, p.from - .4, p.to + .4), i, shown * (1 - tilt)];
+      });
+      // A band of warm light drifts slowly across whichever photo is up.
+      sub($('p-light'), !!lit && !!M);
+      if (lit && M) {
+        const [p, i, shown] = lit, way = i % 2 ? -1 : 1;
+        $('p-light').style.opacity = shown * Math.pow(Math.sin(Math.PI * Math.min(1, p)), .6);
+        $('p-light').style.transform = 'translate3d(' + (way * (-17 + 34 * p)) + '%,0,0)';
+      }
+    }
+
+    // The names. The night of the tilt dissolves into their card; the star runs along "Sophie" and each letter comes up
+    // softly as it passes; the brush writes the ampersand, and "Joe" rises on the music's low downbeat. Then the line
+    // under them, the invitation and the dates. Three snapshots of the two of them settle in around the names as the
+    // names come, each in a pause between two of those moments, so that they are up for most of the card. It is all
+    // held, and the first day dissolves in over it.
+    const inTitle = t >= T.names && t < T.strip[0] + DISSOLVE;
+    on(title, inTitle);
+    if (inTitle) {
+      title.style.opacity = sine(span(t, T.names, T.names + .9));
+      sophie.forEach((el, i) => comeUp([el], t, ignite[i], 0));      // each letter as the star reaches it
+      comeUp(joe, t, T.joe, .07);
+      titled.forEach((m) => scribe(m.el, span(t, m.from, m.to)));
+      $('names').style.transform = 'scale(' + (1 + .03 * M * span(t, T.names, T.strip[0] + DISSOLVE)) + ')';
+      sheen.style.backgroundPosition = mix(142, -42, M * sine(span(t, T.sheen, T.sheen + 1.6))) + '% 0';      // the foil catches the light once all is in
+      $('rule').style.transform = 'scaleX(' + cubic(span(t, T.rule, T.rule + 1)) + ')';
+      rise($('dates'), span(t, T.dates, T.dates + .6), 12);
+      $('title-glow').style.opacity = .55 + .35 * sine(span(t, T.star - .4, T.hit + .8));      // the glow behind the names grows as they come
+      // The three snapshots, each at its own time (T.prints). The two at the foot come first, where
+      // nothing else is yet: one as the star runs along "Sophie", one as the ampersand is written. The one at the head
+      // waits until the brush that wrote the ampersand has gone from over it, and comes as "Joe" lands.
+      PRINTS.forEach((print, i) => {
+        const p = span(t, T.prints[i], T.prints[i] + 1.2), come = M * (1 - cubic(p));      // how far it still has to settle
+        print.seen = sine(span(p, 0, .55));
+        print.drop = 1.4 * come;
+        print.turn = print.tilt + (i % 2 ? 2.2 : -2.2) * (1 - .8 * come) + .5 * M * Math.sin(t * 1.3 + 2 * i);
+        sub(print.el, p > 0);
+        print.el.style.opacity = print.seen;
+        print.el.style.transform = 'translate(-50%,-50%) translate3d(0,' + print.drop * H / 100 + 'px,0) rotate(' + print.turn + 'deg) scale(' + (1 + .04 * come) + ')';
+      });
+    }
+
+    // The four days, two bars each. Each dissolves in over what came before, is held on one slow push, and has its own
+    // quiet moment (see draw); its date comes in, the brush underlines its title as the words rise, and something of
+    // the day's settles in for the guest's names.
+    strip.forEach((s, k) => {
+      const from = T.strip[k], next = T.strip[k + 1] || T.tease;
+      const seen = t >= from - DISSOLVE && t < next + DISSOLVE;
+      on(s.el, seen);
+      if (!seen) return;
+      const p = t - from;
+      s.el.style.opacity = sine(span(p, -DISSOLVE, DISSOLVE));
+      const dusk = !k && M && p < 2.4, front = 100 * mix(-.2, 1.2, span(p, .5, 2.3));      // Friday: dusk, lifted from the left as the lights come on
+      s.veil.style.opacity = dusk ? .92 : 0;
+      if (dusk) s.veil.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) ' + (front - 16) + '%,rgb(58,74,130) ' + (front + 16) + '%)';
+      s.view = M ? [50, 46, 1.08 + .1 * span(p, -DISSOLVE, DAY + DISSOLVE)] : [50, 50, 1.04];
+      s.pic.style.transformOrigin = s.view[0] + '% ' + s.view[1] + '%';
+      s.pic.style.transform = 'scale(' + s.view[2] + ')';
+      track(s.caps, span(p, .2, .95));
+      // Each word of the title rises as the brush's tip passes it, so the brush never lies across a word that is up.
+      s.big.forEach((el, i) => { const at = M && s.when ? s.when[i] : .5 + .12 * i; el.style.transform = 'translate3d(0,' + ((1 - cubic(span(p, at, at + .7))) * 112) + '%,0)'; });
+      if (k === 3) {      // the paper plane crossing the last day, on its way home
+        const q = M ? homing(p) : 0, ship = $('plane-home');
+        if (q <= 0 || q >= 1) ship.style.opacity = 0;
+        else {
+          const at = homeward(q), fore = homeward(Math.min(1, q + .02)), aft = homeward(Math.max(0, q - .02));
+          ship.style.opacity = span(q, 0, .05);
+          ship.style.transform = 'translate3d(' + at[0] + 'px,' + at[1] + 'px,0) rotate(' + (Math.atan2(fore[1] - aft[1], fore[0] - aft[0]) * 180 / Math.PI) + 'deg) scale(' + (1.05 + .25 * Math.sin(Math.PI * q)) + ')';
+        }
+      }
+    });
+    const inDays = t >= T.strip[0] - DISSOLVE && t < T.tease + DISSOLVE;
+    on($('plan'), inDays);
+    on($('num'), inDays);
+    if (inDays) {
+      $('plan').style.opacity = $('num').style.opacity = sine(span(t, T.strip[0] - .2, T.strip[0] + .6)) * (1 - sine(span(t, T.tease - DISSOLVE, T.tease + .2)));
+      ticks.forEach((b, i) => { b.style.transform = 'scaleX(' + span(t, T.strip[i], T.strip[i + 1] || T.tease) + ')'; });
+      const turn = [1, 2, 3].reduce((n, k) => n + sine(span(t, T.strip[k] - DISSOLVE, T.strip[k] + DISSOLVE)), 0);
+      $('num-roll').style.transform = 'translate3d(0,' + (-turn) + 'em,0)';
+    }
+
+    // The last card. The count dissolves into the night over the villa, which is dark; the brush signs their names and
+    // asks; and on the music's last chord the villa's lamps come on, one after another, and the seal settles under the
+    // question. With a guest's names, fireflies rise from the lit garden and settle on them.
+    const inEnd = t >= T.end - DISSOLVE;
+    on(end, inEnd);
+    if (inEnd) {
+      end.style.opacity = sine(span(t, T.end - DISSOLVE, T.end + DISSOLVE));
+      $('end-back').style.opacity = sine(span(t, T.end - .2, T.end + 1)) * mix(.34, .95, lamplight(t));
+      $('end-back').style.transform = 'scale(' + endZoom(t) + ')';
+      scribe($('end-names'), span(t, T.end + SIGN[0], T.end + SIGN[1]));
+      scribe($('end-you'), span(t, T.end + ASK[0], T.end + ASK[1]));
+      // The guest's names come in light: fireflies from the garden settle on the letters, and the ink follows them in.
+      const who = $('end-who');
+      if (M) { const p = mix(-10, 130, span(t, STAMP + 2.5, STAMP + 3.3)); who.style.webkitMaskImage = who.style.maskImage = 'linear-gradient(90deg,#000 ' + (p - 30) + '%,transparent ' + p + '%)'; }
+      else scribe(who, span(t, STAMP + .3, STAMP + .9));
+      who.style.textShadow = M && bugs.length ? '0 0 calc(2.4 * var(--cqw)) rgba(226,236,150,' + (.5 * span(t, STAMP + 2.5, STAMP + 3.1) * (1 - span(t, STAMP + 3.4, STAMP + 4.3))).toFixed(3) + '), 0 calc(.2 * var(--cqw)) calc(1.6 * var(--cqw)) rgba(8,10,18,.9)' : '';
+      track($('end-k'), span(t, STAMP + .5, STAMP + 1.3));      // once the brush has asked and gone, so it never lies across this line
+      $('end-rule').style.transform = 'scaleX(' + cubic(span(t, STAMP + .3, STAMP + 1.2)) + ')';
+      rise($('end-dates'), span(t, STAMP + .5, STAMP + 1.1), 12);
+    }
+    stage.classList.toggle('ended', inEnd);
+
+    const at = M && rows[0].box ? nib(t) : null;
+    on(brush, !!at);
+    if (at) {
+      const was = nib(t - .05), lean = was ? Math.max(-1, Math.min(1, (at[0] - was[0]) / (.12 * W))) : 0;
+      brush.style.transform = 'translate3d(' + at[0] + 'px,' + at[1] + 'px,0) rotate(' + (-52 + 9 * lean) + 'deg) scale(' + ((at[5] || SIZE) * (1 + .16 * at[2])) + ')';
+      brush.style.opacity = at[4] === undefined ? 1 : at[4];
+      $('tuft').setAttribute('fill', at[3]);
+    }
+
+    const f = Math.floor(t * 24);
+    $('grain').style.backgroundPosition = ((f * 37) % 96) + 'px ' + ((f * 61) % 96) + 'px';
+    draw(t);
+  }
+
+  const rand = ((seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; })(2027);
+
+  // The ink. Each stroke has its place in the order and a share of the time; finished strokes are kept on a second
+  // canvas so a frame only draws the ones in hand. Going back in time starts the page again. The strokes are put in
+  // the order a hand would take them: from the villa outwards, each starting where the last one stopped, as near as
+  // can be. One stroke is drawn at a time, so the brush's tip is always at the end of the line being drawn.
+  let strokes = null, keptTo = -1, sheet = null;
+  const kept = document.createElement('canvas');
+  const inked = (t) => mix(span(t, T.pen[0], T.pen[1]), sine(span(t, T.pen[0], T.pen[1])), .45);
+  const byHand = (paths, x, y) => {
+    const left = paths.slice(), out = [];
+    while (left.length) {
+      let best = 0, near = Infinity, turned = false;
+      left.forEach((f, i) => {
+        const a = Math.hypot(f[0] - x, f[1] - y), b = Math.hypot(f[f.length - 2] - x, f[f.length - 1] - y);
+        if (a < near) { near = a; best = i; turned = false; }
+        if (b < near) { near = b; best = i; turned = true; }
+      });
+      let [f] = left.splice(best, 1);
+      if (turned) f = f.reduce((all, v, i) => (i % 2 ? all : [f[i], f[i + 1], ...all]), []);
+      out.push(f);
+      x = f[f.length - 2]; y = f[f.length - 1];
+    }
+    return out;
+  };
+  const along = (s, part) => {
+    const reach = part * s.lens[s.lens.length - 1], f = s.flat;
+    const found = s.lens.findIndex((len) => len >= reach), i = found < 0 ? s.lens.length - 1 : Math.max(1, found);
+    const p = (reach - s.lens[i - 1]) / ((s.lens[i] - s.lens[i - 1]) || 1);
+    return [mix(f[2 * i - 2], f[2 * i], p), mix(f[2 * i - 1], f[2 * i + 1], p)];
+  };
+  const prepare = (data) => {
+    let total = 0;
+    const list = byHand(data.paths, .5 * data.w, .58 * data.h).map((flat) => {
+      const lens = [0];
+      for (let i = 2; i < flat.length; i += 2) lens.push(lens[lens.length - 1] + Math.hypot(flat[i] - flat[i - 2], flat[i + 1] - flat[i - 1]));
+      const at = total;
+      total += lens[lens.length - 1];
+      return { flat, lens, at, wide: 1.1 + .8 * rand(), done: false };
+    });
+    list.forEach((s) => { s.from = s.at / total; s.took = Math.max(1e-6, s.lens[s.lens.length - 1] / total); });
+    sheet = data;
+    strokes = list;
+  };
+  const place = (x, y) => { const k = Math.max(W / sheet.w, H / sheet.h); return [(W - sheet.w * k) / 2 + x * k, (H - sheet.h * k) / 2 + y * k]; };
+  // The brush dabs the page and the colour blooms out from the touch, as wet paint does. A dab is [x, y, the moment
+  // it touches]; `dabbing` is where the tip is on its way round them, and `bloom` is how far each has spread, as a
+  // mask with a soft, uneven edge.
+  const washDabs = () => WASHDABS.map(([x, y], i) => [x * W, y * H, T.wash[0] + i * (T.wash[1] - T.wash[0] - .95) / (WASHDABS.length - 1)]);
+  const dabbing = (dabs, t, colour, from) => {
+    const i = dabs.reduce((n, dab, k) => (t >= dab[2] ? k : n), -1);
+    if (i < 0) { const p = cubic(span(t, dabs[0][2] - .3, dabs[0][2])); return [...between(from, dabs[0], p), 1.2 * (1 - p), colour]; }
+    const [x, y, at] = dabs[i], next = dabs[i + 1];
+    if (!next || t < at + DAB) { const press = Math.sin(Math.PI * span(t, at, at + DAB)); return [x + .012 * W * press, y + .006 * W * press, 0, colour]; }
+    return hop([x, y], next, span(t, at + DAB, next[2]), colour);
+  };
+  const WOBBLE = Array.from({ length: 8 }, () => [6.283 * rand(), 6.283 * rand(), 6.283 * rand()]);
+  const bloom = (c, dabs, t, reach, took, soft = 1) => {
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.setLineDash([]);
+    c.fillStyle = c.shadowColor = '#000';
+    c.shadowBlur = .05 * W * soft;
+    dabs.forEach(([x, y, at], i) => {
+      const p = span(t, at, at + took);
+      if (p <= 0) return;
+      const r = reach * W * (1 - Math.pow(1 - p, 2.6)), w = WOBBLE[i % WOBBLE.length];
+      c.beginPath();
+      for (let k = 0; k <= 60; k++) {
+        const a = k / 60 * 6.2832, out = r * (1 + .1 * Math.sin(3 * a + w[0]) + .06 * Math.sin(7 * a + w[1]) + .035 * Math.sin(13 * a + w[2]));
+        c.lineTo(x + out * Math.cos(a), y + out * Math.sin(a));
+      }
+      c.closePath();
+      c.fill();
+    });
+  };
+  const sheetScale = (t) => 1 + .07 * M * (1 - sine(span(t, T.cut[0], T.fly[0])));
+  // The film's own time from the drawing to the shot from above (OVER), as [score, scene]: the glide down the page,
+  // the ink done by the bar line, the pencil quick, then the brush and its colour at the archive's own pace, the
+  // picture real by PEAK, and the drone's two bars of scene held over the three and a half that are left.
+  const DRAWN = bar(2), PEAK = bar(6) + BAR / 2, OVER = bar(10);
+  const DRAW = [[DRAWN, T.push[0]], [DRAWN + 1.28, T.cut[1]], [beat(8), T.pen[1]], [beat(8) + .6, T.dip[0]], [PEAK, T.fly[0]], [OVER, T.fly[1]]];
+  const retime = (x, from, to) => {
+    const k = DRAW.findIndex((node) => x < node[from]);
+    return k < 1 ? x : mix(DRAW[k - 1][to], DRAW[k][to], span(x, DRAW[k - 1][from], DRAW[k][from]));
+  };
+  const sceneOf = (s) => retime(s, 0, 1), scoreOf = (t) => retime(t, 1, 0);
+  // The drone film pulls away a little slower than it was cut (PACE), so the lift carries the names and the dates,
+  // and comes back to its own speed through its dissolve into the shot from above, which stays on OVER. `LIFT` is
+  // when it starts for that, and `POOL` when the phone's second file does.
+  const PACE = .8, pace = (v) => PACE + (1 - PACE) * sine(span(v, 3.4, 4.4));
+  const taking = (from, to) => { let time = 0; for (let v = from; v < to - 1e-9; v += .01) time += .01 / pace(v + .005); return time; };
+  const LIFT = OVER - taking(0, 4), POOL = OVER - taking(3.5, 4);
+  const ZOOM = 1.6, NEARING = 1.7, FOCUS = [.49, .53];
+  const zoomAt = (t) => { const s = scoreOf(t); return Math.pow(ZOOM, M * (s < PEAK ? sine(span(s, PEAK - NEARING, PEAK)) : 1 - sine(span(s, PEAK, LIFT + .9)))); };
+  const framed = (k) => 'translate3d(' + ((.5 - FOCUS[0]) * (k - 1) * W) + 'px,' + ((.5 - FOCUS[1]) * (k - 1) * H) + 'px,0) scale(' + k + ')';
+  // Where a point of the drawing is on the stage, with the camera's move.
+  const sheetAt = (x, y, t) => { const k = zoomAt(t), s = k * sheetScale(t); return [W / 2 + (x - W / 2) * s + (.5 - FOCUS[0]) * (k - 1) * W, H / 2 + (y - H / 2) * s + (.5 - FOCUS[1]) * (k - 1) * H]; };
+  const between = (a, b, p) => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
+  const hop = (a, b, p, colour) => [...between(a, b, sine(p)), .9 * Math.sin(Math.PI * p), colour];
+
+  // The names: one mark for each line the brush writes. `box` is where the line sits on the stage.
+  let rows = [];
+  const mark = () => {
+    const els = [...whoEl.querySelectorAll('.who')], each = (T.who[1] - T.who[0] - .15 * (els.length - 1)) / els.length;
+    hand.classList.toggle('long', els.length > 1);
+    rows = [{ el: $('dear'), from: T.dear[0], to: T.dear[1] }, ...els.map((el, i) => ({ el, from: T.who[0] + i * (each + .15), to: T.who[0] + i * (each + .15) + each })),
+      ...[...document.querySelectorAll('#tell .tell')].map((el, i) => { const at = T.tell[Math.min(i, T.tell.length - 1)]; return { el, from: at[0], to: at[1] }; })];
+    rows.forEach((r) => { r.n = Math.max(3, Math.round(r.el.textContent.length * 1.5)); });
+  };
+  const namesOf = (display) => {
+    const text = display.trim(), two = text.length > 14 && text.match(/^(.+?\s(?:&|and))\s+(.+)$/i);
+    return two ? [two[1], two[2] + ','] : [text + ','];
+  };
+  const setWho = (list) => {
+    whoEl.textContent = '';
+    list.forEach((text) => {
+      const row = document.createElement('div'), el = document.createElement('span');
+      el.className = 'script who'; el.textContent = text;
+      row.appendChild(el); whoEl.appendChild(row);
+    });
+    mark();
+  };
+  mark();
+  // The title card: what the brush writes there, where it comes in from and where it leaves to (as parts of the stage).
+  const CREAM = '#f5ecdc', HIGH = '#f3da9c', NIGHT = '#1a2030';
+  const titled = [
+    { el: $('n-amp'), from: T.amp, to: T.amp + .32, n: 2, colour: HIGH, door: [1.3, .2], out: [1.3, .25], leave: .4, size: SIZE },
+    { el: $('invited'), from: T.invited, to: T.invited + .85, n: 26, colour: CREAM, door: [-.2, .95], out: [1.3, .82], leave: .5, size: FINE }
+  ];
+
+  // The way there. `spot` is where a place lies on the page, by longitude and latitude. The land is painted once, on a
+  // canvas of its own (drawLand), and shown through the page's (chart) as far as the brush's touches have spread.
+  // `villaAt` is where the villa is pressed into the page; `mapped` is what the page's canvas shows just now.
+  const land = document.createElement('canvas');
+  let home = [0, 0], there = [0, 0], bend = [0, 0], villaAt = [0, 0], mapSize = [0, 0], mapped = null;
+  const spot = (lon, lat) => { const k = .96 * W / 18.2; return [.02 * W + (lon + 10.8) * .643 * k, .37 * H + (59.2 - lat) * k]; };
+  const curve = (p) => { const q = 1 - p; return [q * q * home[0] + 2 * q * p * bend[0] + p * p * there[0], q * q * home[1] + 2 * q * p * bend[1] + p * p * there[1]]; };
+  const way = curve;
+  const mapDabs = () => MAPDABS.map(([lon, lat], i) => [...spot(lon, lat), T.land[0] + i * (T.land[1] - T.land[0] - .4) / (MAPDABS.length - 1)]);
+  const drawLand = (q) => {
+    home = spot(...HOME); there = spot(...CONCA);
+    bend = [(home[0] + there[0]) / 2 + .2 * W, (home[1] + there[1]) / 2 - .12 * W];
+    // big enough for the view at the journey's end, when the pin lies on the pressed villa
+    const LW = Math.max(MAP[0] * W, there[0] + (W - villaAt[0]) / NEAR + .02 * W), LH = Math.max(MAP[1] * H, there[1] + (H - villaAt[1]) / NEAR + .02 * H);
+    if (land.width === Math.round(LW * q) && land.height === Math.round(LH * q)) return;      // drawn already, at this size
+    mapSize = [LW, LH];
+    land.width = mapEl.width = Math.round(LW * q); land.height = mapEl.height = Math.round(LH * q);
+    mapEl.style.width = LW + 'px'; mapEl.style.height = LH + 'px';
+    mg.setTransform(q, 0, 0, q, 0, 0);
+    mapped = null;
+    // Four sheets are laid together: two for the washes, which are soft and need no great size, and two for the pen.
+    const sheetOf = (el, k) => { el.width = Math.round(LW * k); el.height = Math.round(LH * k); const s = el.getContext('2d'); s.setTransform(k, 0, 0, k, 0, 0); s.lineJoin = s.lineCap = 'round'; return s; };
+    const blank = (k) => sheetOf(document.createElement('canvas'), k), soft = Math.min(q, 1.3);
+    const c = sheetOf(land, q), water = blank(soft), soil = blank(soft), edge = blank(q), ink = blank(q);
+    const sea = .34 * H, TURN = 6.2832, share = (a, b, p, r = p) => [mix(a[0], b[0], p), mix(a[1], b[1], r)];
+    let seed = 2027;
+    const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647, vary = (least, most) => least + (most - least) * dice();
+    const knots = Array.from({ length: 512 }, dice), press = (s) => { const i = Math.floor(s), f = s - i; return mix(knots[i & 511], knots[i + 1 & 511], f * f * (3 - 2 * f)); };
+    const onSheet = () => [vary(0, LW), vary(sea, LH)], pairs = (run) => run.reduce((all, v, i) => (i % 2 ? all : [...all, spot(v, run[i + 1])]), []);
+    const under = (s, how, paint) => { s.globalCompositeOperation = how; paint(); s.globalCompositeOperation = 'source-over'; };
+    // A run of points as a pen takes it, its corners just rounded, in short steps.
+    const traced = (pts, closed, round = .3) => {
+      const line = [], n = pts.length;
+      pts.forEach((p, i) => {
+        if (!closed && (i === 0 || i === n - 1)) { line.push(p); return; }
+        const a = share(p, pts[(i - 1 + n) % n], round), b = share(p, pts[(i + 1) % n], round), bits = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (2.5 * unit)));
+        for (let k = 0; k <= bits; k++) line.push(share(share(a, p, k / bits), share(p, b, k / bits), k / bits));
+      });
+      if (closed) line.push(line[0]);
+      return line;
+    };
+    // The pen: its line swells and thins as a hand's does, and is heavier (`lee`) on the sides turned from the light.
+    const nib = (s, line, weight, lee = 0) => {
+      let run = 511 * dice();
+      for (let i = 1; i < line.length; i++) {
+        const [x, y] = line[i - 1], [x2, y2] = line[i], len = Math.hypot(x2 - x, y2 - y) || 1;
+        run += len / (10 * unit);
+        if (x < -9 || y < sea - 9 || x > LW + 9 || y > LH + 9) continue;
+        s.lineWidth = weight * unit * (.5 + .9 * press(run)) * (1 + lee * Math.max(0, (.6 * (y2 - y) - .8 * (x2 - x)) / len));
+        s.beginPath(); s.moveTo(x, y); s.lineTo(x2, y2); s.stroke();
+      }
+    };
+    // Wet paint: a pool that fades out, and a stain with an uneven edge where the colour has gathered.
+    const pool = (s, [x, y], r, tint, deep) => {
+      const wet = s.createRadialGradient(x, y, 0, x, y, r);
+      wet.addColorStop(0, 'rgba(' + tint + ',' + deep + ')'); wet.addColorStop(1, 'rgba(' + tint + ',0)');
+      s.fillStyle = wet; s.fillRect(x - r, y - r, 2 * r, 2 * r);
+    };
+    const stain = (s, [x, y], r, tint, deep) => {
+      const turns = [vary(0, TURN), vary(0, TURN), vary(0, TURN)], flat = vary(.6, 1);
+      s.beginPath();
+      for (let k = 0; k < 44; k++) {
+        const a = k / 44 * TURN, out = r * (1 + .22 * Math.sin(2 * a + turns[0]) + .14 * Math.sin(5 * a + turns[1]) + .08 * Math.sin(11 * a + turns[2]) + .07 * dice());
+        s.lineTo(x + out * Math.cos(a), y + flat * out * Math.sin(a));
+      }
+      s.closePath();
+      s.fillStyle = 'rgba(' + tint + ',' + deep + ')'; s.fill();
+      s.lineWidth = 1.1 * unit; s.strokeStyle = 'rgba(' + tint + ',' + .8 * deep + ')'; s.stroke();
+    };
+    const all = new Path2D(), shores = LAND.map((run) => {
+      let lon = 0, lat = 0;
+      const pts = [];
+      for (let i = 0; i < run.length; i += 2) pts.push(spot((lon += run[i]) / 100, (lat += run[i + 1]) / 100));
+      const line = traced(pts, true);
+      line.forEach((p, i) => (i ? all.lineTo(...p) : all.moveTo(...p)));
+      all.closePath();
+      return line;
+    });
+    const trim = (s) => { s.fillStyle = s.strokeStyle = '#000'; s.fill(all); };
+    // The sea: a wash of blue, stained and pooled here and there, thinner towards the land and stopping just short of it.
+    water.fillStyle = 'rgba(108,154,186,.36)'; water.fillRect(0, sea, LW, LH - sea);
+    for (let i = 0; i < 44; i++) pool(water, onSheet(), vary(.08, .24) * W, ['66,116,162', '92,150,170', '120,164,196'][i % 3], .14);
+    for (let i = 0; i < 46; i++) stain(water, onSheet(), vary(.04, .17) * W, ['70,122,164', '84,140,170'][i % 2], .06);
+    under(water, 'destination-out', () => {
+      for (let i = 0; i < 24; i++) stain(water, onSheet(), vary(.03, .1) * W, '0,0,0', .09);
+      water.shadowColor = 'rgba(0,0,0,.5)'; water.shadowBlur = .07 * W * soft;
+      trim(water);
+      water.shadowColor = 'transparent';
+      water.strokeStyle = 'rgba(0,0,0,.8)'; shores.forEach((line) => nib(water, line, 3));
+    });
+    // The land: olive in the north warming to ochre in the south, stained, the paint gathered along the coast.
+    const warm = soil.createLinearGradient(0, sea, 0, LH);
+    warm.addColorStop(0, 'rgba(148,162,104,.66)'); warm.addColorStop(.5, 'rgba(164,166,96,.64)'); warm.addColorStop(1, 'rgba(208,176,110,.68)');
+    soil.fillStyle = warm; soil.fillRect(0, 0, LW, LH);
+    for (let i = 0; i < 70; i++) pool(soil, onSheet(), vary(.05, .16) * W, ['104,120,50', '206,176,92', '128,142,62', '190,160,86'][i % 4], .2);
+    for (let i = 0; i < 150; i++) stain(soil, onSheet(), vary(.018, .09) * W, ['92,110,42', '196,166,80', '112,130,52', '168,142,72'][i % 4], .075);
+    under(soil, 'destination-out', () => { for (let i = 0; i < 46; i++) stain(soil, onSheet(), vary(.015, .06) * W, '0,0,0', .1); });
+    [[18, .05], [11, .07], [6, .11], [2.8, .2]].forEach(([wide, deep]) => { soil.lineWidth = wide * unit; soil.strokeStyle = 'rgba(88,98,40,' + deep + ')'; soil.stroke(all); });
+    ink.strokeStyle = '#527f9a';
+    RIVERS.forEach((run) => {
+      const line = traced(pairs(run), false, .45).map(([x, y], i) => [x + 1.6 * unit * (press(i / 2.2) - .5), y + 1.6 * unit * (press(i / 2.2 + 90) - .5)]), half = line.length >> 1;
+      nib(ink, line.slice(0, half + 1), .6); nib(ink, line.slice(half), .95);
+    });
+    // The high ground, the far first, each hiding what is behind it: a lit side, a shaded side and its hatching. The
+    // hills are low and rounded where the mountains are sharp.
+    ink.strokeStyle = ink.fillStyle = INK;
+    const body = (s, pts) => { s.beginPath(); pts.forEach((p) => s.lineTo(...p)); s.closePath(); s.fill(); };
+    const hide = (pts) => under(ink, 'destination-out', () => body(ink, pts));
+    const over = (tint, pts) => { soil.fillStyle = tint; body(soil, pts); };
+    HILLS.flatMap(([high, many, size, ...run]) => {
+      const line = traced(pairs(run));
+      return Array.from({ length: many }, (_, i) => {
+        const [x, y] = line[Math.round(i / Math.max(1, many - 1) * (line.length - 1))];
+        return [high, x + vary(-.3, .3) * size * W, y + vary(-.35, .35) * size * W, size * W * vary(.72, 1.15)];
+      });
+    }).sort((a, b) => a[2] - b[2]).forEach(([high, x, y, s]) => {
+      const lean = vary(-.16, .16), rise = high ? vary(.66, .92) : vary(.2, .32), round = high ? .2 : .48;
+      const top = [x + lean * s, y - rise * s], left = [x - vary(.85, 1.05) * s, y + .5 * s], right = [x + vary(.9, 1.1) * s, y + .5 * s], foot = [x + vary(.1, .32) * s, y + .55 * s];
+      const west = traced([left, share(left, top, .36, .5), share(left, top, .55, high ? .56 : .82), share(left, top, .82, high ? .9 : 1), top], false, round);
+      const east = traced([top, share(top, right, .24, high ? .34 : .06), share(top, right, .44, high ? .42 : .3), share(top, right, .7, .76), right], false, round);
+      const ridge = [top, [x + (lean + .12) * s, mix(top[1], foot[1], .28)], [x + (lean - .08) * s, mix(top[1], foot[1], .5)], [x + (lean + .12) * s, mix(top[1], foot[1], .75)], foot];
+      hide([...west, ...east]);
+      under(soil, 'destination-out', () => over('rgba(0,0,0,' + (high ? .5 : .3) + ')', [...west, ...ridge.slice(1)]));
+      over('rgba(108,92,60,' + (high ? .42 : .34) + ')', [...ridge, ...east.slice().reverse()]);
+      nib(ink, west, high ? .85 : .7); nib(ink, east, high ? 1.2 : .95);
+      for (let k = 1, lines = high ? 6 : 4; k < lines; k++) {
+        const p = k / lines, a = [mix(top[0], foot[0], p) + (high ? .05 : .22) * s, mix(top[1], foot[1], p)], reach = (high ? 1 : .8) * (.1 + .46 * p) * s * vary(.7, 1.1);
+        nib(ink, [a, [a[0] + reach, a[1] + (high ? .6 : .42) * reach]], .52);
+      }
+    });
+    // The trees: a crown, its shaded side scribbled in, and a stem.
+    const tree = ([x, y, s, kind]) => {
+      const crown = kind === 'fir' ? traced([[x, y - 1.9 * s], [x + .42 * s, y - .7 * s], [x + .85 * s, y + .75 * s], [x, y + .95 * s], [x - .8 * s, y + .75 * s], [x - .4 * s, y - .7 * s]], true, .2)
+        : kind === 'cypress' ? traced([[x + .08 * s, y - 3 * s], [x + .5 * s, y - 1.5 * s], [x + .66 * s, y + .1 * s], [x + .3 * s, y + 1 * s], [x - .34 * s, y + 1 * s], [x - .62 * s, y + .1 * s], [x - .42 * s, y - 1.5 * s]], true, .4)
+        : traced(Array.from({ length: 9 }, (_, k) => { const a = k / 9 * TURN, r = s * vary(.72, 1.18); return [x + 1.05 * r * Math.cos(a), y - .15 * s + r * Math.sin(a)]; }), true, .4);
+      hide(crown); over(kind ? 'rgba(62,84,42,.5)' : 'rgba(80,96,34,.42)', crown);
+      nib(ink, crown, .58, .7);
+      nib(ink, [[x, y + .9 * s], [x + .05 * s, y + 1.45 * s]], .7);
+      nib(ink, [[x + .12 * s, y - .45 * s], [x + .5 * s, y - .1 * s], [x + .22 * s, y + .1 * s], [x + .52 * s, y + .45 * s]], .45);
+    };
+    WOODS.forEach(([lon, lat, many]) => Array.from({ length: many }, (_, i) => {
+      const [x, y] = spot(lon, lat), a = 2.4 * i + lon, out = .0066 * W * Math.sqrt(i + .3);
+      return [x + 1.35 * out * Math.cos(a), y + .8 * out * Math.sin(a), .0066 * W * vary(.8, 1.2), lat > 55 ? 'fir' : ''];
+    }).sort((a, b) => a[1] - b[1]).forEach(tree));
+    CYPRESSES.forEach(([lon, lat, size]) => tree([...spot(lon, lat), size * W, 'cypress']));
+    under(soil, 'destination-in', () => trim(soil));
+    // The water's edge, hatched as an engraver would: level strokes, long and short, out from the coast.
+    edge.strokeStyle = 'rgba(48,66,80,.5)'; edge.lineWidth = .55 * unit;
+    edge.beginPath();
+    for (let y = sea; y < LH; y += 2.3 * unit) { edge.moveTo(0, y); for (let x = 0; x <= LW; x += 9 * unit) edge.lineTo(x, y + .8 * unit * (press(x / (24 * unit) + y) - .5)); }
+    edge.stroke();
+    const shallows = blank(soft);
+    shallows.strokeStyle = '#000'; shores.forEach((line) => nib(shallows, line, 10));
+    under(edge, 'destination-in', () => edge.drawImage(shallows.canvas, 0, 0, LW, LH));
+    under(edge, 'destination-out', () => {
+      trim(edge);
+      [-.08, 0, .08].forEach((dx) => pool(edge, [there[0] + dx * W, there[1] + .052 * W], .06 * W, '0,0,0', .9));      // and none behind the word Tuscany
+    });
+    // The coast itself, the waves, and a compass out in the Atlantic, every other face of its star inked in.
+    shores.forEach((line) => nib(ink, line, .85, .6));
+    WAVES.forEach(([lon, lat]) => {
+      const [x, y] = spot(lon, lat), s = .009 * W * vary(.85, 1.2);
+      [[0, 0, 1], [1.6, 1, .62]].forEach(([dx, dy, k]) => nib(ink, traced([[-2.2, .1], [-1.2, -.42], [0, 0], [1.2, .42], [2.2, -.1]].map(([a, b]) => [x + (dx + k * a) * s, y + (dy + k * b) * s]), false, .45), .58));
+    });
+    const [cx, cy] = spot(...COMPASS), R = .05 * W, out = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)], ring = (r, bits) => Array.from({ length: bits + 1 }, (_, k) => out(k / bits * TURN, r));
+    nib(ink, ring(R, 48), .9, .5); nib(ink, ring(.83 * R, 48), .5);
+    ring(.83 * R, 32).forEach((p, k) => nib(ink, [p, out(k / 32 * TURN, R)], .5));
+    [1, 3, 5, 7, 0, 2, 4, 6].forEach((k) => [-1, 1].forEach((side) => {
+      const a = (k - 2) * TURN / 8, face = [[cx, cy], out(a + side * TURN / 16, (k % 2 ? .2 : .24) * R), out(a, (k % 2 ? .66 : k ? 1.1 : 1.32) * R)];
+      if (side > 0) body(ink, face); else hide(face);
+      nib(ink, [...face, face[0]], .5);
+    }));
+    [[-1, 1, -1, -1, .75], [-1, -1, 1, 1, 2], [1, 1, 1, -1, .75], [-1.5, 1, -.5, 1, .7], [-1.6, -1, -1, -1, .7], [.5, -1, 1.5, -1, .7]].forEach(([a, b, a2, b2, weight]) => {      // its N
+      const y = cy - 1.72 * R, s = .0115 * W;
+      nib(ink, [[cx + .85 * a * s, y + b * s], [cx + .85 * a2 * s, y + b2 * s]], weight);
+    });
+    [[water, 1], [soil, 1], [edge, 1], [ink, .86]].forEach(([s, deep]) => { c.globalAlpha = deep; c.drawImage(s.canvas, 0, 0, LW, LH); });
+    c.globalAlpha = 1;
+    [water, soil, edge, shallows, ink].forEach((s) => { s.canvas.width = 0; });      // a phone has little room for sheets no longer wanted
+    // Its head, under the letter's words, feathers out unevenly into the paper.
+    under(c, 'destination-out', () => {
+      const head = c.createLinearGradient(0, sea, 0, sea + .035 * H);
+      head.addColorStop(0, 'rgba(0,0,0,1)'); head.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = head; c.fillRect(0, 0, LW, sea + .035 * H);
+      for (let i = 0; i < 40; i++) pool(c, [vary(0, LW), sea + vary(0, .028) * H], vary(.03, .08) * W, '0,0,0', .8);
+    });
+    c.getImageData(0, 0, 1, 1);      // finished now, while the film waits, not at the moment the map first shows
+  };
+  // What the page shows of the map at a moment: the land as far as the touches have bloomed, then the way as far as
+  // the plane has flown. Painted again only when one of those has changed.
+  function chart(t) {
+    const whole = t >= T.land[1] + .5, r = sine(span(t, T.route[0], T.route[1])), now = t < T.land[0] ? 'bare' : whole ? 'whole ' + r.toFixed(4) : 'wet ' + t;
+    if (now === mapped) return;
+    mapped = now;
+    const [LW, LH] = mapSize, q = mapEl.width / LW;
+    mg.globalCompositeOperation = 'source-over';
+    mg.shadowBlur = 0; mg.globalAlpha = 1;
+    mg.clearRect(0, 0, LW, LH);
+    if (t < T.land[0]) return;
+    if (whole) mg.drawImage(land, 0, 0, LW, LH);
+    else {
+      bloom(mg, mapDabs(), t, .62, BLOOM, .7 * q);
+      mg.globalAlpha = cubic(span(t, T.land[1] - .4, T.land[1] + .5));
+      mg.shadowBlur = .02 * W * q;
+      mg.fillRect(-.1 * W, .3 * H, LW + .2 * W, LH);      // the whole map, to above the highest land, so no corner is left half painted
+      mg.shadowBlur = 0; mg.globalAlpha = 1;
+      mg.globalCompositeOperation = 'source-in';
+      mg.drawImage(land, 0, 0, LW, LH);
+      mg.globalCompositeOperation = 'source-over';
+    }
+    if (r <= 0) return;
+    mg.fillStyle = INK;
+    mg.beginPath(); mg.arc(home[0], home[1], .011 * W, 0, 6.283); mg.fill();
+    mg.strokeStyle = RED; mg.lineWidth = .006 * W; mg.lineCap = 'butt'; mg.setLineDash([.022 * W, .02 * W]);
+    mg.beginPath();
+    mg.moveTo(...way(0));
+    for (let v = 1 / 90; v < r; v += 1 / 90) mg.lineTo(...way(v));
+    mg.lineTo(...way(r));
+    mg.stroke();
+    mg.setLineDash([]);
+  }
+
+
+  let sign = { box: [0, 0, 0, 0], n: 14 }, you = { box: [0, 0, 0, 0], n: 16 };
+
+  // The 315 numbers the old brush wipe drew are still drawn, so everything after keeps the chance it had.
+  for (let i = 0; i < 315; i++) rand();
+
+
+  // The brush comes back for the colour, loaded with paint, as it does in the archive: it touches the drawing at
+  // each of the wash's dabs, the colour blooming out from every touch, and is gone before the camera moves in.
+  const washBrush = t => {
+    if (!strokes || t < T.dip[0] || t >= T.fly[0]) return null;
+    const dabs = washDabs(), last = dabs[dabs.length - 1], away = [1.3 * W, .82 * H];
+    const onSheet = ([x, y, up, colour]) => [...sheetAt(x, y, t), up, colour];
+    if (t < T.dip[1]) { const p = cubic(span(t, T.dip[0], T.dip[1])); return onSheet([...between(away, dabs[0], p), 1 - p, SAGE]); }
+    if (t < last[2] + DAB) return onSheet(dabbing(dabs, t, SAGE, away));
+    const p = Math.pow(span(t, last[2] + DAB, last[2] + DAB + .3), 2);
+    return p >= 1 ? null : onSheet([...between(last, [1.3 * W, .7 * H], p), p, SAGE]);
+  };
+  const nib = t => {
+    if (t >= T.dip[0]) return washBrush(t);
+    if (t < T.who[0] || t > T.who[1]) return null;
+    const row = rows.find(r => t >= r.from && t <= r.to);
+    if (!row || !row.box) return null;
+    const [left, top, width, height] = row.box;
+    const [x, y, zoom] = paperAt(t);
+    const p = span(t, row.from, row.to);
+    const lift = .035 * Math.sin(6 * Math.PI * p);
+    const alpha = .88 * sine(span(p, 0, .14)) * sine(1 - span(p, .84, 1));
+    return [x + zoom * (left + width * p), y + zoom * (top + height * (.6 - lift)), 0, INK, alpha, FINE];
+  };
+  // The paint: the wash shows where the brush has been. Its strokes are wide and soft, and wider again a moment
+  // behind the brush, as wet paint spreads; at the end it runs to the edges of the sheet.
+  function paint(t) {
+    pg.globalCompositeOperation = 'source-over';
+    pg.shadowBlur = 0;
+    pg.clearRect(0, 0, W, H);
+    if (t < T.wash[0] || !wash.naturalWidth) return;
+    bloom(pg, washDabs(), t, .55, 1.25);
+    pg.shadowBlur = 0;
+    pg.globalAlpha = cubic(span(t, T.wash[1] - .3, T.wash[1] + .4));
+    pg.fillRect(0, 0, W, H);
+    pg.globalAlpha = .96;
+    pg.globalCompositeOperation = 'source-in';
+    const k = Math.max(W / wash.naturalWidth, H / wash.naturalHeight);
+    pg.drawImage(wash, (W - wash.naturalWidth * k) / 2, (H - wash.naturalHeight * k) / 2, wash.naturalWidth * k, wash.naturalHeight * k);
+  }
+  const stroke = (c, s, part) => {
+    const reach = part * s.lens[s.lens.length - 1], f = s.flat;
+    c.lineWidth = s.wide * unit;
+    c.beginPath();
+    c.moveTo(...place(f[0], f[1]));
+    for (let i = 1; i < s.lens.length; i++) {
+      if (s.lens[i] <= reach) { c.lineTo(...place(f[2 * i], f[2 * i + 1])); continue; }
+      c.lineTo(...place(...along(s, part)));
+      break;
+    }
+    c.stroke();
+  };
+  function pen(p) {
+    ig.setTransform(1, 0, 0, 1, 0, 0);
+    ig.clearRect(0, 0, inkEl.width, inkEl.height);
+    if (!strokes || !W) return;
+    const kc = kept.getContext('2d');
+    if (p < keptTo) { kc.setTransform(1, 0, 0, 1, 0, 0); kc.clearRect(0, 0, kept.width, kept.height); strokes.forEach((s) => { s.done = false; }); }
+    keptTo = p;
+    const scale = inkEl.width / W;
+    [kc, ig].forEach((c) => { c.setTransform(scale, 0, 0, scale, 0, 0); c.strokeStyle = 'rgba(46,36,26,.86)'; c.lineCap = c.lineJoin = 'round'; });
+    const live = [];
+    strokes.forEach((s) => {
+      if (s.done) return;
+      const part = (p - s.from) / s.took;
+      if (part >= 1) { stroke(kc, s, 1); s.done = true; } else if (part > 0) live.push([s, part]);
+    });
+    ig.setTransform(1, 0, 0, 1, 0, 0);
+    ig.drawImage(kept, 0, 0);
+    ig.setTransform(scale, 0, 0, scale, 0, 0);
+    live.forEach(([s, part]) => stroke(ig, s, part));
+  }
+
+  // Embers and sparks on a canvas. Every one is a closed function of the clock, so a frame can be drawn on its own.
+  const embers = Array.from({ length: 46 }, () => ({ x: rand(), y: rand(), v: .02 + .05 * rand(), sway: .01 + .03 * rand(), w: .4 + 1.2 * rand(), ph: 6.28 * rand(), r: .5 + 1.3 * rand() * rand(), tw: 1 + 3 * rand() }));
+  const burst = (at, ox, oy, n, ring) => Array.from({ length: n }, () => { const a = 6.28 * rand(), sp = .25 + .95 * rand(), off = ring || .12 * rand(); return { at, ox: ox + Math.cos(a) * off, oy, dy: Math.sin(a) * off, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - .25, life: 1 + 1.1 * rand(), r: 1.2 + 2 * rand() }; });
+  for (let i = 0; i < 1000; i++) rand();      // the dice of the old bursts on the names, so everything made after keeps its place
+  const sparks = burst(E.part, .5, .47, 54);
+  for (let i = 0; i < 2800; i++) rand();      // and of the old bursts on the count and the seal, and the fireworks before them
+  const glints = WATER.map(([id, n, where, far]) => ({
+    plate: plates.find((p) => p.el.id === id), far,
+    at: Array.from({ length: n }, () => ({ uv: where(rand(), rand()), w: 3 + 5 * rand(), ph: 6.283 * rand(), r: .45 + .55 * rand() }))
+  }));
+  // A plate's pan, zoom, turn and float at `t`, or its far layer's (`far`), which makes less of the move. With the
+  // last plate the float takes in the camera's tilt up into the night.
+  const posed = (p, i, t, far) => {
+    const up = 112 * (M ? sine(span(t, T.night, T.night + 2)) : 0), move = M * sine(span(t, p.from - .4, p.to + .4)), end = far ? p.far.end : p.b;
+    const turn = mix(p.a[3], p.b[3], move) * Math.PI / 180, zoom = mix(p.a[2], end[2], move);
+    const low = p.about[1] === 1;                                   // turning about the bottom edge would bare a bottom corner
+    const dx = low ? 0 : M * .5 * unit * Math.sin(t * .9 + i), dy = (low ? .5 * W * zoom * Math.abs(Math.sin(turn)) + 1 : M * .4 * unit * Math.sin(t * .7 + 2 * i)) + up / 100 * H;
+    return [mix(p.a[0], end[0], move), mix(p.a[1], end[1], move), zoom, turn, dx, dy];
+  };
+  // Where a point of a plate's picture sits on the stage, given the picture's size and its pan, zoom, turn and float.
+  const onPose = (p, [wide, high], [px, py, zoom, turn, dx, dy], u, v) => {
+    const k = Math.max(W / wide, H / high), w = wide * k, h = high * k, ox = p.about[0] * W, oy = p.about[1] * H;
+    const x = (W - w) * px / 100 + u * w - ox, y = (H - h) * py / 100 + v * h - oy, c = zoom * Math.cos(turn), sn = zoom * Math.sin(turn);
+    return [ox + dx + c * x - sn * y, oy + dy + sn * x + c * y];
+  };
+  const onPlate = (p, u, v) => onPose(p, [p.el.naturalWidth, p.el.naturalHeight], p.now, u, v);
+  const dot = document.createElement('canvas');
+  dot.width = dot.height = 32;
+  (() => { const c = dot.getContext('2d'), grad = c.createRadialGradient(16, 16, 0, 16, 16, 16); grad.addColorStop(0, 'rgba(255,240,205,1)'); grad.addColorStop(.3, 'rgba(243,205,130,.75)'); grad.addColorStop(1, 'rgba(243,190,110,0)'); c.fillStyle = grad; c.fillRect(0, 0, 32, 32); })();
+  // The letter's paper, painted for the stage's size: cotton, so a soft cloudiness, short fibres caught in it and a fine
+  // tooth; and on its own canvas, pressed faintly into the paper under the writing, the villa the brush draws later, in
+  // an oval that fades at its edge.
+  const pressPaper = (k) => {
+    const leafEl = $('leaf'), lx = leafEl.getContext('2d'), weave = dice(113);
+    leafEl.width = W * k; leafEl.height = H * k; lx.setTransform(k, 0, 0, k, 0, 0);
+    for (let i = 0; i < 30; i++) {
+      const x = W * weave(), y = H * weave(), r = (.12 + .25 * weave()) * W, ink = weave() < .5 ? '150,118,76,' : '255,251,240,', cloud = lx.createRadialGradient(x, y, 0, x, y, r);
+      cloud.addColorStop(0, 'rgba(' + ink + (ink[0] === '1' ? .05 : .09) + ')'); cloud.addColorStop(1, 'rgba(' + ink + '0)');
+      lx.fillStyle = cloud; lx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    lx.lineCap = 'round';
+    for (let i = 0; i < 520; i++) {
+      const x = W * weave(), y = H * weave(), len = (3 + 11 * weave()) * unit, a = 6.283 * weave(), bend = (weave() - .5) * .8 * len, dark = weave() < .55;
+      lx.strokeStyle = dark ? 'rgba(122,94,60,' + (.06 + .1 * weave()).toFixed(3) + ')' : 'rgba(255,253,247,' + (.3 + .4 * weave()).toFixed(3) + ')';
+      lx.lineWidth = (.25 + .45 * weave()) * unit;
+      lx.beginPath(); lx.moveTo(x, y);
+      lx.quadraticCurveTo(x + .5 * len * Math.cos(a) - bend * Math.sin(a), y + .5 * len * Math.sin(a) + bend * Math.cos(a), x + len * Math.cos(a), y + len * Math.sin(a));
+      lx.stroke();
+    }
+    const tooth = document.createElement('canvas');
+    tooth.width = tooth.height = 128;
+    const tx = tooth.getContext('2d'), grain = tx.createImageData(128, 128);
+    for (let i = 0; i < 128 * 128; i++) { const v = weave(); grain.data.set(v < .5 ? [92, 70, 44, Math.round(40 * (.5 - v))] : [255, 253, 246, Math.round(46 * (v - .5))], 4 * i); }
+    tx.putImageData(grain, 0, 0);
+    lx.fillStyle = lx.createPattern(tooth, 'repeat'); lx.fillRect(0, 0, W, H);
+    const markEl = $('wmark'), wx = markEl.getContext('2d');
+    markEl.width = W * k; markEl.height = H * k; wx.setTransform(k, 0, 0, k, 0, 0);
+    if (!strokes) return;
+    const s = .7 * W / 660, [cx, cy] = villaAt;
+    wx.lineCap = wx.lineJoin = 'round'; wx.strokeStyle = 'rgba(104,80,52,.2)'; wx.lineWidth = 1.3 * unit; wx.filter = 'blur(' + (.45 * unit).toFixed(2) + 'px)';
+    wx.beginPath();
+    strokes.forEach(({ flat }) => {
+      wx.moveTo(cx + (flat[0] - 330) * s, cy + (flat[1] - 780) * s);
+      for (let i = 2; i < flat.length; i += 2) wx.lineTo(cx + (flat[i] - 330) * s, cy + (flat[i + 1] - 780) * s);
+    });
+    wx.stroke();
+    wx.filter = 'none';
+    wx.globalCompositeOperation = 'destination-in';
+    wx.translate(cx, cy); wx.scale(1, 260 / 330);
+    const oval = wx.createRadialGradient(0, 0, 0, 0, 0, 330 * s);
+    oval.addColorStop(0, 'rgba(0,0,0,1)'); oval.addColorStop(.6, 'rgba(0,0,0,.85)'); oval.addColorStop(1, 'rgba(0,0,0,0)');
+    wx.fillStyle = oval; wx.fillRect(-4 * W, -4 * H, 8 * W, 8 * H);
+    wx.globalCompositeOperation = 'source-over';
+    // The drawing takes over from the letter with the same villa pressed into its paper, where its own lines will run;
+    // `push` is how the page must move for its villa to lie there too.
+    const cover = Math.max(W / sheet.w, H / sheet.h), grow = cover / s;
+    push = [(W - sheet.w * cover) / 2 + 330 * cover - grow * cx, (H - sheet.h * cover) / 2 + 780 * cover - grow * cy, grow];
+    const ghostEl = $('ghost');
+    ghostEl.width = W * k; ghostEl.height = H * k;
+    ghostEl.getContext('2d').drawImage(markEl, push[0] * k, push[1] * k, markEl.width * grow, markEl.height * grow);
+  };
+  // Night coming on over the villa: as the camera tilts up off it into the sky, stars come out one by one, the highest
+  // (in the darkest sky) first. Each is placed where it sits in the last frame of the tilt, and the tilt brings it down
+  // into view. Those where the names will be go as their card comes, those under the snapshot at its head as that
+  // comes, and the rest once the names are in.
+  const STARS = ((roll) => Array.from({ length: 70 }, () => {
+    const y = .02 + .6 * Math.pow(roll(), 1.2);
+    return { x: .03 + .94 * roll(), y, r: .45 + .8 * Math.pow(roll(), 3), on: .08 + .5 * y / .62 + .25 * roll(), w: 1.5 + 4 * roll(), ph: 6.283 * roll() };
+  }))(dice(127));
+  const starlight = (t) => {
+    const dark = span(t, T.night + .3, T.night + 2.4), gone = sine(span(t, T.hit + .3, T.hit + 1.6)), clear = 1 - span(t, T.names, T.names + .9);
+    if (dark <= 0 || gone >= 1) return;
+    const tilt = sine(span(t, T.night, T.night + 2)), keep = starRun ? starRun.guard : [0, 0, 0, 0];
+    STARS.forEach((s) => {
+      const x = s.x * W, y = (s.y - 1.12 * (1 - tilt)) * H, home = s.y * H, r = s.r * unit;
+      const lit = span(dark, s.on, s.on + .2) * (1 - gone) * (x > keep[0] && x < keep[0] + keep[2] && home > keep[1] && home < keep[1] + keep[3] ? clear : 1);
+      if (lit <= .01 || y < -8) return;
+      g.globalAlpha = lit * (.65 + .35 * Math.sin(t * s.w + s.ph));
+      g.drawImage(DOTS[2], x - 4 * r, y - 4 * r, 8 * r, 8 * r);
+    });
+    g.globalAlpha = 1;
+  };
+  // The star again. As night comes on, one star shows in the gold of the sky, brighter than the rest and glinting as the
+  // one that brought the envelope did; as the names' card comes it glides off across the sky, curls round and runs
+  // along "Sophie", lighting each letter as it reaches it (ignite), and comes to rest past the last and fades. Its way is set by fit.
+  const RUN = .7;      // seconds along "Sophie"
+  const STARDUST = ((roll) => Array.from({ length: 44 }, () => ({ at: roll(), off: 10 * (roll() - .5), turn: 6.283 * roll(), life: .4 + .6 * roll(), r: .6 + 1.1 * roll(), w: 9 + 14 * roll(), ph: 6.283 * roll(), fall: .015 + .03 * roll() })))(dice(137));
+  const starAt = (t) => {
+    const { pts, at } = starRun;
+    if (t <= at[0]) return pts[0];
+    if (t >= at[at.length - 1]) return pts[pts.length - 1];
+    let i = 0;
+    while (t > at[i + 1]) i++;
+    const u = (t - at[i]) / (at[i + 1] - at[i]), a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
+    return [0, 1].map((j) => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u));
+  };
+  const shooter = (t) => {
+    if (!starRun) return;
+    const go = starRun.at[0], end = starRun.at[starRun.at.length - 1];
+    if (t < T.night + .8 || t > end + 2.2) return;
+    const sink = -1.12 * (1 - sine(span(t, T.night, T.night + 2))) * H;      // it sits in the sky the tilt is still bringing down
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    const held = span(t, T.night + .8, T.night + 1.4) * (1 - span(t, go, go + .25));
+    if (held > 0) {
+      const [x, y0] = starRun.pts[0], y = y0 + sink, tw = .85 + .15 * Math.sin(t * 5), arm = unit * (9 + 2 * Math.sin(t * 2.3));
+      put(x, y, unit * 3.2, held * tw);
+      g.globalAlpha = .75 * held * tw; g.strokeStyle = '#fff2cf'; g.lineWidth = .9 * unit;
+      g.beginPath(); g.moveTo(x - arm, y); g.lineTo(x + arm, y); g.moveTo(x, y - arm); g.lineTo(x, y + arm); g.stroke();
+    }
+    if (t > go && t < end + .4) {
+      // The trail: four whole strokes back from the head, each shorter and wider than the last, so it tapers and
+      // brightens towards the head without beading where short pieces would overlap.
+      const head = starAt(Math.min(t, end)), fade = 1 - sine(span(t, end - .5, end + .2));
+      g.lineJoin = 'round'; g.strokeStyle = '#f7d996';
+      for (let j = 0; j < 4; j++) {
+        const reach = .5 * (4 - j) / 4;
+        g.globalAlpha = .26 * fade; g.lineWidth = unit * (.7 + 1.05 * j);
+        g.beginPath(); g.moveTo(head[0], head[1] + sink);
+        for (let i = 1; i <= 24; i++) {
+          const then = t - reach * i / 24;
+          if (then < go) break;
+          const p = starAt(Math.min(then, end));
+          g.lineTo(p[0], p[1] + sink);
+        }
+        g.stroke();
+      }
+      put(head[0], head[1] + sink, unit * 4.2, fade);
+    }
+    STARDUST.forEach((d) => {
+      const born = go + d.at * (end - go), age = t - born, life = 1.8 * d.life;
+      if (age < 0 || age > life) return;
+      const [x, y] = starAt(born);
+      put(x + d.off * unit * Math.cos(d.turn), y + sink + d.off * unit * Math.sin(d.turn) + .5 * d.fall * H * age, d.r * unit, Math.pow(1 - age / life, 1.5) * (.7 + .3 * Math.sin(.4 * t * d.w + d.ph)));
+    });
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  };
+  // Confetti for the wedding: a few pieces of paper drift down past the picture, in the film's colours, each turning
+  // over slowly as it falls.
+  const CONFETTI = ((roll) => {
+    const inks = [[245, 236, 220], [220, 183, 109], [243, 218, 156], [184, 67, 44], [201, 120, 90], [138, 154, 91], [232, 196, 176]];
+    return Array.from({ length: 40 }, () => ({ x: .03 + .94 * roll(), from: 2.6 * roll(), fall: .13 + .09 * roll(), sway: .012 + .02 * roll(), sw: .9 + 1.1 * roll(), ph: 6.283 * roll(),
+      size: .011 + .009 * roll(), long: 1.5 + .9 * roll(), spin: 1.6 + 2.2 * roll(), turn: 1.2 * (roll() - .5), tilt: 6.283 * roll(), ink: inks[Math.floor(roll() * inks.length)] }));
+  })(dice(131));
+  // A piece of confetti: a little paper oblong, turned, seen edge-on as it flips, and darker on its back.
+  const flake = (x, y, size, long, turn, flip, ink, alpha) => {
+    const shade = .62 + .38 * Math.abs(flip);
+    g.save(); g.translate(x, y); g.rotate(turn); g.scale(1, Math.max(.08, Math.abs(flip)));
+    g.globalAlpha = alpha;
+    g.fillStyle = 'rgb(' + ink.map((v) => Math.round(v * (flip >= 0 ? shade : .78 * shade))).join(',') + ')';
+    g.fillRect(-size * long / 2, -size / 2, size * long, size);
+    g.restore();
+  };
+  const confetti = (p, out) => {
+    if (out <= 0) return;
+    CONFETTI.forEach((c) => {
+      const a = p - .5 - c.from;
+      if (a <= 0) return;
+      flake((c.x + c.sway * Math.sin(c.sw * a + c.ph)) * W, (c.fall * a - .04) * H, c.size * W, c.long, c.tilt + c.turn * a, Math.cos(c.spin * a + c.ph), c.ink, .92 * out);
+    });
+    g.globalAlpha = 1;
+  };
+  // The fireflies on the last card: they wake among the villa's lamps, rise blinking and settle, left to right, on the
+  // letters of the guest's names (made in fit by swarm); then most dim and go, and a few wander off into the night.
+  const BUG = (() => {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = 32;
+    const grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,254,232,1)'); grad.addColorStop(.25, 'rgba(232,242,160,.8)'); grad.addColorStop(1, 'rgba(206,226,110,0)');
+    x.fillStyle = grad; x.fillRect(0, 0, 32, 32);
+    return c;
+  })();
+  let bugs = [];
+  const swarm = (el, b) => {
+    bugs = [];
+    const text = el.textContent;
+    if (!text || !b[2]) return;
+    const css = getComputedStyle(el), size = parseFloat(css.fontSize), left = parseFloat(css.paddingLeft) || 0, lead = parseFloat(css.lineHeight) || 1.05 * size;
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = Math.ceil(b[2]) + 4; c.height = Math.ceil(b[3]) + 4;
+    x.font = css.fontStyle + ' ' + css.fontWeight + ' ' + size + 'px ' + css.fontFamily;
+    const m = x.measureText(text), A = m.fontBoundingBoxAscent || .8 * size, D = m.fontBoundingBoxDescent || .25 * size;
+    x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+    x.fillText(text, left, (lead - A - D) / 2 + A);
+    const data = x.getImageData(0, 0, c.width, c.height).data, found = [];
+    for (let py = 0; py < c.height; py += 2) for (let px = 0; px < c.width; px += 2) if (data[(py * c.width + px) * 4 + 3] > 110) found.push([px, py]);
+    const roll = dice(77);
+    for (let i = found.length - 1; i > 0; i--) { const j = Math.floor(roll() * (i + 1)); [found[i], found[j]] = [found[j], found[i]]; }
+    let gap = Math.max(3.5, .052 * size), kept = [];
+    for (let tries = 0; tries < 6; tries++) {
+      const cells = new Map();
+      kept = [];
+      found.forEach(([px, py]) => {
+        const gx = Math.floor(px / gap), gy = Math.floor(py / gap);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const near = cells.get((gx + dx) + ',' + (gy + dy));
+          if (near && near.some(([qx, qy]) => (qx - px) * (qx - px) + (qy - py) * (qy - py) < gap * gap)) return;
+        }
+        const here = cells.get(gx + ',' + gy) || [];
+        here.push([px, py]); cells.set(gx + ',' + gy, here); kept.push([px, py]);
+      });
+      if (kept.length <= 380) break;
+      gap *= 1.15;
+    }
+    // Each wakes a little after its lamp comes on, lifts, and lands on its letter, the left of the names first.
+    bugs = kept.map(([px, py]) => {
+      const lamp = Math.floor(roll() * LAMPS.length), wake = STAMP + .3 + .5 * (LIT[lamp] - STAMP) + .4 * roll(), lift = wake + .3 + .3 * roll();
+      return { to: [b[0] + px, b[1] + py], lamp, dx: .07 * (roll() - .5), dy: -.01 - .03 * roll(), wake, lift, land: STAMP + 2.5 + .6 * px / b[2] + .15 * roll(),
+        bend: [.3 * (roll() - .5), .2 * (roll() - .5)], w: 4 + 5 * roll(), ph: 6.283 * roll(), roam: roll() < .18 ? STAMP + 3.6 + .9 * roll() : 0, out: .3 * roll() };
+    });
+  };
+  const fireflies = (t, card) => {
+    const k = .42 * H / card.naturalHeight, zoom = endZoom(t);
+    g.globalCompositeOperation = 'lighter';
+    bugs.forEach((b) => {
+      const awake = span(t, b.wake, b.wake + .5);
+      if (awake <= 0) return;
+      const from = [W / 2 + (LAMPS[b.lamp][0] - card.naturalWidth / 2) * k * zoom + b.dx * W, H - (card.naturalHeight - LAMPS[b.lamp][1]) * k * zoom + b.dy * H];
+      const blink = .3 + .7 * Math.pow(.5 + .5 * Math.sin(t * b.w + b.ph), 3);
+      let x, y, alpha, r = 1.15 * unit;
+      if (t < b.lift) {
+        x = from[0] + .006 * W * Math.sin(1.3 * t + b.ph); y = from[1] + .004 * H * Math.cos(1.1 * t + b.ph); alpha = awake * blink;
+      } else if (t < b.land) {
+        const u = sine(span(t, b.lift, b.land)), v = 1 - u, wob = Math.pow(v, 1.5);
+        const c1 = [from[0] + b.bend[0] * W, from[1] - .22 * H], c2 = [b.to[0] + b.bend[1] * W, b.to[1] + .14 * H];
+        x = v * v * v * from[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * b.to[0] + .02 * W * wob * Math.sin(.7 * b.w * t + b.ph);
+        y = v * v * v * from[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * b.to[1] + .012 * H * wob * Math.cos(.5 * b.w * t + b.ph);
+        alpha = mix(blink, 1, u * u * u);
+      } else {
+        x = b.to[0] + .5 * Math.sin(2.6 * t + b.ph); y = b.to[1] + .5 * Math.cos(2.2 * t + b.ph); r = 1.05 * unit;
+        alpha = (.85 + .15 * Math.sin(4 * t + b.ph)) * (1 - .6 * span(t, STAMP + 3.3, STAMP + 3.9));
+        if (b.roam) {
+          const go = span(t, b.roam, b.roam + 2.2);
+          if (go > 0) { x += .5 * b.bend[0] * W * go + .02 * W * go * Math.sin(.4 * b.w * t + b.ph); y -= .35 * H * go; alpha = mix(alpha, blink, Math.min(1, 3 * go)) * (1 - go); }
+        } else alpha *= 1 - span(t, STAMP + 3.9 + b.out, STAMP + 4.5 + b.out);
+      }
+      if (alpha <= .01) return;
+      g.globalAlpha = Math.min(1, alpha); g.drawImage(BUG, x - r * 4, y - r * 4, r * 8, r * 8);
+    });
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  };
+  // The ring drifts a little nearer while the days fall, and closes, gently away and gently home, as the music comes back.
+  // Monday's morning: low sun from beyond the left edge, a fan of rays that swings slowly across, and steam curling up
+  // from the coffee. The steam's sources are points of the picture (shares of its width and height): the pot, the cup.
+  const STEAM_FROM = [[.28, .57, 1], [.176, .61, .8]];
+  const STEAM_WISPS = ((roll) => Array.from({ length: 3 }, () => [roll(), roll(), roll()]))(dice(149));
+  const RAYS = ((roll) => Array.from({ length: 12 }, () => [roll(), roll(), roll()]))(dice(151));
+  const GHOSTS = [[.55, .035, '255,214,150'], [.8, .07, '190,235,210'], [1.1, .05, '255,190,140'], [1.45, .1, '200,215,255']];
+  const morningLight = (p, out) => {
+    const s = strip[3], warm = span(p, -.2, 1.4) * out;
+    if (warm <= 0 || !s.view) return;
+    const drift = span(p, -DISSOLVE, DAY + DISSOLVE), sx = (-.05 + .08 * drift) * W, sy = (.27 - .05 * drift) * H;
+    g.globalCompositeOperation = 'lighter';
+    const glow = g.createRadialGradient(sx, sy, 0, sx, sy, .85 * W);
+    glow.addColorStop(0, 'rgba(255,228,175,.7)'); glow.addColorStop(.12, 'rgba(255,205,140,.3)'); glow.addColorStop(1, 'rgba(255,175,95,0)');
+    g.globalAlpha = warm; g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    RAYS.forEach(([a, b, c], i) => {
+      const ang = (-34 + 74 * (i + .6 * a) / RAYS.length + 14 * sine(drift)) * Math.PI / 180, wide = (1.2 + 3 * b) * Math.PI / 180, len = (.75 + .6 * c) * W;
+      const ray = g.createLinearGradient(sx, sy, sx + len * Math.cos(ang), sy + len * Math.sin(ang));
+      ray.addColorStop(0, 'rgba(255,220,160,.4)'); ray.addColorStop(.5, 'rgba(255,205,140,.14)'); ray.addColorStop(1, 'rgba(255,190,120,0)');
+      g.globalAlpha = warm * (.55 + .45 * Math.sin(p * (1.1 + 1.6 * b) + 6.2832 * a)); g.fillStyle = ray;
+      g.beginPath(); g.moveTo(sx, sy);
+      g.lineTo(sx + len * Math.cos(ang - wide / 2), sy + len * Math.sin(ang - wide / 2));
+      g.lineTo(sx + len * Math.cos(ang + wide / 2), sy + len * Math.sin(ang + wide / 2));
+      g.closePath(); g.fill();
+    });
+    GHOSTS.forEach(([at, r, tint]) => {
+      const gx = sx + (W / 2 - sx) * at, gy = sy + (.5 * H - sy) * at, rr = r * W, rim = g.createRadialGradient(gx, gy, .6 * rr, gx, gy, rr);
+      rim.addColorStop(0, 'rgba(' + tint + ',.05)'); rim.addColorStop(.85, 'rgba(' + tint + ',.16)'); rim.addColorStop(1, 'rgba(' + tint + ',0)');
+      g.globalAlpha = warm; g.fillStyle = rim; g.beginPath(); g.arc(gx, gy, rr, 0, 6.2832); g.fill();
+    });
+    g.globalCompositeOperation = 'source-over';
+    const [fx0, fy0, z] = s.view, ox = fx0 / 100 * W, oy = fy0 / 100 * H, vw = s.video.videoWidth || 784, vh = s.video.videoHeight || 1176, c = Math.max(W / vw, H / vh);
+    const lift = (ex, ey, h) => [ox + (ex - ox) * z, oy + (ey - h - oy) * z];
+    g.lineCap = 'round';
+    STEAM_FROM.forEach(([U, V, big], n) => {      // each a few thin ribbons, curling as they rise and thinning away
+      const ex = (W - vw * c) / 2 + U * vw * c, ey = (H - vh * c) / 2 + V * vh * c;
+      STEAM_WISPS.forEach(([a, b, d], j) => {
+        const tall = (40 + 20 * d) * big * unit, ph = 6.2832 * a + 1.3 * n;
+        g.beginPath();
+        for (let h = 0; h <= tall + .01; h += tall / 24) {
+          const f = h / tall, sway = big * unit * ((1.2 + 6 * f) * Math.sin(.2 * h / unit - 2.4 * p + ph) + 5 * f * f * Math.sin(.7 * p + 6.2832 * b));
+          const [x, y] = lift(ex + sway, ey - 2 * unit, h);
+          if (h) g.lineTo(x, y); else g.moveTo(x, y);
+        }
+        const [, y0] = lift(ex, ey - 2 * unit, 0), [, y1] = lift(ex, ey - 2 * unit, tall), wisp = g.createLinearGradient(0, y0, 0, y1);
+        wisp.addColorStop(0, 'rgba(255,248,236,0)'); wisp.addColorStop(.22, 'rgba(255,248,236,.55)'); wisp.addColorStop(1, 'rgba(255,248,236,0)');
+        g.strokeStyle = wisp; g.globalAlpha = .62 * out * span(p, .3 + .3 * j, 1.3 + .3 * j);
+        g.lineWidth = 4.2 * z * unit; g.stroke();
+        g.globalAlpha *= 1.4; g.lineWidth = 1.4 * z * unit; g.stroke();
+      });
+    });
+    g.lineCap = 'butt';
+  };
+  const fit = () => {
+    const k = Math.min(2, devicePixelRatio || 1);
+    W = stage.clientWidth; H = stage.clientHeight; unit = W / 390;
+    [fx, inkEl, kept].forEach((c) => { c.width = W * k; c.height = H * k; });
+    paintEl.width = W; paintEl.height = H;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    keptTo = 2;
+    // Where things sit on the stage, measured with nothing moved: the lines the brush writes, the ring it closes.
+    [hand, openIn, mapEl, $('names')].forEach((el) => { el.style.transform = ''; });
+    const here = stage.getBoundingClientRect();
+    const box = (el) => { const r = el.getBoundingClientRect(); return [r.left - here.left, r.top - here.top, r.width, r.height]; };
+    const names = [...whoEl.querySelectorAll('.who')];
+    names.forEach((el) => { el.style.fontSize = ''; });
+    const widest = Math.max(...names.map((el) => el.getBoundingClientRect().width));
+    if (widest > .92 * W) names.forEach((el) => { el.style.fontSize = (27 * .92 * W / widest) * W / 100 + 'px'; });
+    $('invited').style.fontSize = '';
+    const asked = $('invited').getBoundingClientRect().width;
+    if (asked > .88 * W) $('invited').style.fontSize = 'calc(' + 12 * .88 * W / asked + ' * var(--u))';
+    PRINTS.forEach((print) => { print.box = [print.el.offsetLeft, print.el.offsetTop, print.el.offsetWidth, print.el.offsetHeight]; });
+    // The letter's line: both its rows in one size, the wider of them within the page.
+    const told = [...document.querySelectorAll('#tell .tell')];
+    told.forEach((el) => { el.style.fontSize = ''; });
+    const most = Math.max(0, ...told.map((el) => el.getBoundingClientRect().width)), size = told.length ? parseFloat(getComputedStyle(told[0]).fontSize) : 0;
+    if (most > .86 * W) told.forEach((el) => { el.style.fontSize = (100 * size * .86 / most) * W / 100 + 'px'; });
+    rows.forEach((r) => { const b = box(r.el), pad = parseFloat(getComputedStyle(r.el).paddingTop) || 0; r.box = [b[0], b[1] + pad, b[2], b[3] - 2 * pad]; });      // the line, not the room round it for the ink
+    titled.forEach((m) => { m.box = box(m.el); });
+    // The star's way into the names (see shooter), and when each letter of "Sophie" lights as it passes.
+    sophie.forEach((el) => { el.style.transform = ''; });
+    const sFirst = box(sophie[0]), sLast = box(sophie[sophie.length - 1]), sLine = sFirst[1] + .88 * sFirst[3], sFrom = sFirst[0], sTo = sLast[0] + sLast[2], namesBox = box($('names'));
+    starRun = {
+      pts: [[.8 * W, sLine - .25 * H], [.5 * W, sLine - .28 * H], [sFrom + .03 * W, sLine - .2 * H], [sFrom - .045 * W, sLine - .07 * H], [sFrom + .01 * W, sLine], [sTo + .01 * W, sLine], [sTo + .04 * W, sLine - .012 * H]],
+      at: [T.star - .85, T.star - .5, T.star - .25, T.star - .1, T.star, T.star + RUN, T.star + RUN + .5],
+      guard: [namesBox[0] - .03 * W, namesBox[1] - .02 * H, namesBox[2] + .06 * W, namesBox[3] + .04 * H]
+    };
+    ignite = sophie.map((el) => { const b = box(el); return T.star + RUN * clamp((b[0] + b[2] / 2 - sFrom) / ((sTo - sFrom) || 1)); });
+    villaAt = [.5 * W, .77 * H];
+    pressPaper(k);
+    drawLand(Math.min(k * NEAR, 2));      // sharp still when the view has closed in
+    // Under each day's title, the line the brush draws: from the title's left edge to the end of its longest line.
+    strip.forEach((s) => {
+      const words = box(s.el.querySelector('.words')), right = Math.max(...[...s.el.querySelectorAll('.big .wm')].map((w) => w.getBoundingClientRect().right - here.left));
+      s.swash = [words[0], words[1] + words[3] + .018 * W, Math.min(.93 * W, right > words[0] ? right : words[0] + .5 * W)];
+
+      // When the tip passes each word's right edge (sooner for a word on the upper line, as the brush leans away).
+      const run = s.swash[2] + .03 * W - s.swash[0];
+      s.when = [...s.el.querySelectorAll('.big .wm')].map((w) => { const r = w.getBoundingClientRect(), up = Math.max(0, s.swash[1] - (r.bottom - here.top)); return mix(LINE[0], LINE[1], clamp((r.right - here.left - .78 * up + .025 * W - s.swash[0]) / run)); });
+    });
+    sign.box = box($('end-names'));
+    // The question has a line of its own, and the guest's names the line under it.
+    $('end-ask').style.fontSize = '';
+    const wide = Math.max($('end-you').getBoundingClientRect().width, $('end-who').getBoundingClientRect().width);
+    if (wide > .9 * W) $('end-ask').style.fontSize = (11 * .9 * W / wide) * W / 100 + 'px';
+    you.box = box($('end-you'));
+    you.n = Math.max(6, Math.round(.7 * $('end-you').textContent.length));
+    swarm($('end-who'), box($('end-who')));
+  };
+  // Three soft dots of light: gold, terracotta, cream.
+  const DOTS = [dot, ...[['255,226,205', '232,120,84', '205,84,52'], ['255,255,255', '252,240,220', '246,226,196']].map(([core, mid, edge]) => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d'), grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(' + core + ',1)'); grad.addColorStop(.3, 'rgba(' + mid + ',.78)'); grad.addColorStop(1, 'rgba(' + edge + ',0)');
+    x.fillStyle = grad; x.fillRect(0, 0, 32, 32);
+    return c;
+  })];
+  const put = (x, y, r, alpha) => { if (alpha <= .01) return; g.globalAlpha = Math.min(1, alpha); g.drawImage(dot, x - r * 4, y - r * 4, r * 8, r * 8); };
+  function draw(t) {
+    g.clearRect(0, 0, W, H);
+    // Embers drift up over the envelope before the film, over the names' card, and from the board to the end.
+    const amount = t < 0 ? .75 * (1 - span(t, E.rise[0] + .3, E.rise[1] - .2))
+      : t < T.strip[0] + DISSOLVE ? .6 * sine(span(t, T.names + .4, T.hit)) * (1 - sine(span(t, T.strip[0] - DISSOLVE, T.strip[0] + DISSOLVE)))
+      : .7 * sine(span(t, T.tease, T.tease + 1.2));
+    if (amount > 0) embers.forEach((e) => {
+      const a = t + idle, y = 1.08 - (((e.y + e.v * a) % 1.16) + 1.16) % 1.16;
+      put((e.x + e.sway * Math.sin(a * e.w + e.ph)) * W, y * H, e.r * unit, amount * (.5 + .5 * Math.sin(a * e.tw + e.ph)));
+    });
+    if (M && t >= T.night && t < T.hit + 1.7) starlight(t);      // night over the villa: the stars come out
+    // All these lights lie behind the snapshots on the names' card.
+    if (t >= T.names && t < T.strip[0] + DISSOLVE) PRINTS.forEach(({ box: [x, y, w, h], seen, drop, turn }) => {
+      g.save();
+      g.translate(x, y + drop * H / 100); g.rotate(turn * Math.PI / 180);
+      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = seen;
+      g.fillRect(-w / 2, -h / 2, w, h);
+      g.restore();
+    });
+
+    if (!M) return;
+    if (t >= T.night && t < T.hit + 1.7) shooter(t);      // the star runs into the names
+    // Each day's own moment, over its picture; it comes and goes with the day's dissolves.
+    T.strip.forEach((from, k) => {
+      const p = t - from, out = sine(span(p, -DISSOLVE, DISSOLVE)) * (1 - sine(span(p, DAY - DISSOLVE, DAY + .3)));
+      if (p < -DISSOLVE || out <= 0) return;
+      if (k === 1) confetti(p, out);
+      if (k === 0 && p > .5) {      // Welcome night: the string comes across, and its bulbs come on softly one by one and light the table
+        const lit = span(p, .5, 2.3), cord = (u) => { const [x, y] = garland(u); return [x, y + .006 * H * Math.sin(1.7 * t + 3.1 * u) * 4 * u * (1 - u)]; };
+        g.beginPath(); g.moveTo(...cord(0));
+        for (let u = .01; u < lit; u += .01) g.lineTo(...cord(u));
+        g.lineTo(...cord(lit));
+        g.globalAlpha = .85 * out; g.strokeStyle = '#2b2119'; g.lineWidth = 1.6 * unit; g.stroke();
+        g.globalAlpha = .35 * out; g.strokeStyle = '#f3da9c'; g.lineWidth = .6 * unit; g.stroke();
+        BULBS.forEach(([w, ph], i) => {
+          const u = (i + .5) / BULBS.length;
+          if (u > lit) return;
+          const [x, y0] = cord(u), y = y0 + .019 * H, lamp = sine(span(p, .5 + 1.8 * u, 1.1 + 1.8 * u));
+          g.globalAlpha = out; g.fillStyle = '#2b2119'; g.fillRect(x - 1.2 * unit, y0, 2.4 * unit, .0145 * H);
+          g.globalAlpha = out * (.5 + .5 * lamp); g.fillStyle = lamp > 0 ? '#fff6e0' : '#cfc3ad';
+          g.beginPath(); g.ellipse(x, y, 3.2 * unit, 4.1 * unit, 0, 0, 6.2832); g.fill();
+          if (lamp <= 0) return;
+          const glow = Math.min(1, out * lamp * (.9 + .1 * Math.sin(.6 * t * w + ph))), reach = .18 * W, pool = g.createRadialGradient(x, y, 0, x, y, reach);
+          pool.addColorStop(0, 'rgba(255,196,120,.38)'); pool.addColorStop(.4, 'rgba(255,170,90,.12)'); pool.addColorStop(1, 'rgba(255,160,80,0)');
+          g.globalCompositeOperation = 'lighter'; g.globalAlpha = glow; g.fillStyle = pool;
+          g.fillRect(x - reach, y - reach, 2 * reach, 2 * reach);
+          g.globalCompositeOperation = 'source-over';
+          put(x, y, 4.4 * unit, glow);
+          g.globalAlpha = Math.min(1, .7 * glow);
+          g.drawImage(DOTS[2], x - 10 * unit, y - 10 * unit, 20 * unit, 20 * unit);
+        });
+      }
+      if (k === 2) {      // Pool day: sunlight glints slowly across the picture, from the left
+        const sweep = span(p, .4, 2.4);
+        GLITTER.forEach(([x, y, w, ph, r]) => {
+          const lit = span(sweep, .8 * x, .8 * x + .2), tw = Math.pow(Math.max(0, Math.sin(.5 * t * w + ph)), 4) * lit * out;
+          if (tw < .04) return;
+          const px = (.04 + .92 * x) * W, py = (.31 + .36 * y) * H, arm = (6 + 9 * r) * unit * tw;
+          put(px, py, (2 + 2.2 * r) * unit, tw);
+          g.globalAlpha = .8 * tw; g.strokeStyle = '#fff6da'; g.lineWidth = 1.1 * unit;
+          g.beginPath(); g.moveTo(px - arm, py); g.lineTo(px + arm, py); g.moveTo(px, py - arm); g.lineTo(px, py + arm); g.stroke();
+        });
+      }
+      if (k === 3) morningLight(p, out);
+      if (k === 3 && homing(p) > .04) {      // Breakfast and goodbyes: the plane's dotted line home
+        const q = homing(p), trail = (ink, wide, alpha) => {
+          g.globalAlpha = alpha * out; g.strokeStyle = ink; g.lineWidth = wide; g.setLineDash([.022 * W, .02 * W]);
+          g.beginPath(); g.moveTo(...homeward(0));
+          for (let v = .01; v < q - .035; v += .01) g.lineTo(...homeward(v));
+          g.stroke(); g.setLineDash([]);
+        };
+        trail('rgba(8,10,18,.5)', .016 * W, .5);
+        trail('#fff6e6', .008 * W, .9);
+      }
+    });
+    // The lamps along the villa on the last card: each comes on softly, one after another from the last chord, and wavers.
+    const card = $('end-back');
+    if (t >= STAMP && card.naturalWidth) {
+      const k = .42 * H / card.naturalHeight, zoom = endZoom(t);
+      LAMPS.forEach(([x, y], i) => {
+        const up = sine(span(t, LIT[i], LIT[i] + .8));
+        if (up > 0) put(W / 2 + (x - card.naturalWidth / 2) * k * zoom, H - (card.naturalHeight - y) * k * zoom, (1.5 + 1.1 * up) * unit, up * (.55 + .2 * Math.sin(t * (1.1 + .19 * i) + 1.9 * i)));
+      });
+    }
+    if (bugs.length && t >= STAMP && card.naturalWidth) fireflies(t, card);
+    // Sunlight on the water of the photo that is up.
+    glints.forEach(({ plate, far, at }) => {
+      const layer = far && plate.deep ? plate.far : plate;
+      if (!layer.now || !layer.el.naturalWidth) return;
+      const fade = .7 * (+plate.el.style.opacity || 0);
+      at.forEach((s) => {
+        const [x, y] = onPlate(layer, s.uv[0], s.uv[1]);
+        if (x < 0 || x > W || y < 0 || y > H) return;
+        put(x, y, s.r * unit, fade * Math.pow(Math.max(0, Math.sin(.5 * t * s.w + s.ph)), 4));
+      });
+    });
+    sparks.forEach((s) => {
+      const d = t - s.at;
+      if (d < 0 || d > s.life) return;
+      const k = (1 - Math.exp(-2.2 * d)) / 2.2;
+      put((s.ox + s.vx * k) * W, s.oy * H + (s.dy + s.vy * k + .32 * d * d) * W, s.r * unit * (1 - .5 * d / s.life), Math.pow(1 - d / s.life, 1.4));
+    });
+  }
+  (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const x = c.getContext('2d'), img = x.createImageData(96, 96);
+    for (let i = 0; i < img.data.length; i += 4) { const v = 255 * rand(); img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    x.putImageData(img, 0, 0);
+    $('grain').style.backgroundImage = 'url(' + c.toDataURL() + ')';
+  })();
+
+
+  (function preview(cue) {
+    const poster = $('invited-poster'), liftEl = $('lift'), controls = $('invited-controls'), status = $('invited-status');
+    const music = $('invited-music'), play = $('invited-start'), pause = $('invited-pause'), skip = $('skip');
+    const progress = document.querySelector('#invited-progress i');
+    const soundText = music.querySelector('span'), pauseText = pause.querySelector('span');
+    const saving = navigator.connection?.saveData === true;
+    const intro = cue === 'first';
+    // Before sign-in the film stops once the guests' names are written, and the
+    // sign-in card rises over it. Signed in, it is the full film.
+    const gated = intro && new URLSearchParams(location.search).has('gate');
+    // Before the first reply the whole film is seen: there is no Skip. Replays have one.
+    skip.hidden = new URLSearchParams(location.search).has('must');
+    // Before sign-in the names are written over the film's dusk view of the lake,
+    // making that photo's own slow move in depth. No shot of the villa is seen there.
+    const lake = plates.find(plate => plate.el.id === 'p-lake');
+    let dusk = gated && !!lake;
+    document.documentElement.classList.toggle('invited-dusk', dusk);
+    // When network hints are absent, use only our own document's transfer time.
+    const nav = performance.getEntriesByType('navigation')[0];
+    const measured = nav?.transferSize && nav.responseEnd > nav.responseStart
+      ? nav.transferSize * .008 / (nav.responseEnd - nav.responseStart) : Infinity;
+    const rate = navigator.connection?.downlink || measured;
+    const compact = intro && flight.dataset.phone && (saving || rate < 3.5);
+    const low = compact && (saving || rate < 1.35);
+    const phone = name => flight.dataset.phone + name + (low ? '-low' : '') + '.mp4';
+    const letter = T.tell[1][1] + .05;
+    const start = cue === 'letter' ? letter - 1.7 : cue === 'aerial' ? PEAK : 0;
+    const finish = SCORE_END + .55;
+    const MUSIC = 'audio/trailer-music.mp3';
+    const held = new AbortController();
+    let offset = start, anchor = 0, active = false, manual = false, finished = false, ready = false;
+    let frame = 0, notice = 0, fitted = false;
+    let preparing = false;
+    const score = () => Math.min(finish, offset + (active && !preparing ? (performance.now() - anchor) / 1000 : 0));
+
+    // The film opens on the letter's paper and writes it as the archive does, and
+    // the map keeps its full travelling time. No picture of the villa is seen until
+    // the drawing. The brush paints its colour, the camera moves right in and the
+    // painting is real by PEAK; the camera draws back and the hilltop shot lifts
+    // away under the names and the dates until OVER, where the estate's other
+    // places follow in their own time (the clock for all of it is DRAW, in film.py).
+    function sceneAt(s) {
+      // Before sign-in the names are written a bar behind the archived cut.
+      if (dusk) return Math.max(0, s - LATER);
+      if (cue === 'letter' && s < letter) return letter;
+      return sceneOf(s);
+    }
+    const clock = () => sceneAt(score());
+    window.invitedClock = clock;
+    window.trailer = { T, PRE, MUSIC, render, score, cues:{ PEAK, LIFT, POOL, OVER } };
+    const send = data => window.parent.postMessage(data, location.origin);
+    function painted() {
+      if (ready || finished) return;
+      ready = true;
+      requestAnimationFrame(() => {
+        if (!finished) send({type:'invited-ready'});
+      });
+    }
+    function tell(text) {
+      clearTimeout(notice);
+      status.textContent = text;
+      if (text) notice = setTimeout(() => { status.textContent = ''; }, 3200);
+    }
+
+    const guest = window.sjInvite;
+    let named = false;
+    if (guest?.display && guest.display !== 'friends') {
+      setWho(namesOf(guest.display));
+      if (guest.display.trim().length <= 30) {
+        named = true;
+        $('end-you').textContent = $('end-you').textContent.replace(/\?$/, ',');
+        $('end-who').textContent = guest.display.trim() + '?';
+      }
+    }
+    // The film lands on the night villa once the last chord has lit it and any
+    // names have had their fireflies. The page above raises its card over it.
+    const LAND = STAMP + (named ? 3.45 : 1.45);
+    let landing = false;
+    // The gate waits until the names are written. The dusk view ends its move as
+    // the card comes to rest, the lake's near shore just above it.
+    const GATE = LATER + T.who[1] + .1, MOVE = 6.2, SHORE = .58;
+    let released = !gated, holding = false;
+    addEventListener('message', event => {
+      if (event.source !== window.parent || event.origin !== location.origin) return;
+      if (event.data?.type === 'invited-open' && !released && !holding && !finished) {
+        released = true;
+        skip.hidden = event.data.must === true;
+        send({type:'invited-opened'});
+        restart();
+      }
+      if (event.data?.type !== 'invited-land') return;
+      controls.hidden = true;
+      tell('');
+      // The card carries the names now: the letter gives way as it rises.
+      if (holding) stage.classList.add('invited-resting');
+    });
+    function hold() {
+      if (holding || finished || released) return;
+      holding = true;
+      cancelAnimationFrame(frame);
+      controls.hidden = true;
+      tell('');
+      send(dusk ? {type:'invited-landing', foot:SHORE} : {type:'invited-landing'});
+      if (!dusk || !M) return;
+      let s = GATE, last = performance.now();
+      (function rest(now) {
+        if (finished || !dusk) return;
+        s += Math.min(.05, (now - last) / 1000);
+        last = now;
+        poseLake(s);
+        if (s < MOVE) requestAnimationFrame(rest);
+      })(last);
+    }
+    // The photo's move from the film, its far layer making less of it, eased to rest at MOVE.
+    function poseLake(s) {
+      const move = M * sine(clamp(s / MOVE)), turn = mix(lake.a[3], lake.b[3], move) * Math.PI / 180;
+      const dx = M * .5 * unit * Math.sin(s * .9 + 1), dy = M * .4 * unit * Math.sin(s * .7 + 2);
+      [[lake, lake.b], [lake.far, lake.far.end]].forEach(([layer, end]) => {
+        layer.el.style.objectPosition = mix(lake.a[0], end[0], move) + '% ' + mix(lake.a[1], end[1], move) + '%';
+        layer.el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + mix(lake.a[2], end[2], move) + ') rotate(' + turn + 'rad)';
+      });
+      lake.el.style.webkitMaskPosition = lake.el.style.maskPosition = lake.el.style.objectPosition;
+      sub(lake.el, true);
+      sub(lake.far.el, lake.deep);
+    }
+
+    // The film plays with its music. A phone allows no sound before a tap, so
+    // the whole film waits for one (waitForPlay) and no media is opened for
+    // sound or picture until then. A decoded track lets us start mid-bar exactly where the
+    // guest tapped. Use plain inline MP3 playback when Web Audio is absent,
+    // blocked or cannot decode the file.
+    let wanted = true, soundToken = 0, loading, deadline, nativeOnly = saving;
+    let ctx, buffer, source, gain, native;
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    function soundLabel() {
+      soundText.textContent = wanted ? 'Mute' : manual ? 'With music' : 'Play music';
+      music.setAttribute('aria-pressed', String(wanted));
+      music.setAttribute('aria-label', manual && !wanted ? 'Play invitation with music' : soundText.textContent);
+    }
+    function silence() {
+      ++soundToken;
+      clearTimeout(deadline);
+      if (source) {
+        try { source.stop(); } catch (_) {}
+        source.disconnect();
+        source = null;
+      }
+      if (native) native.pause();
+    }
+    function soundUnavailable(id) {
+      if (id !== soundToken || finished) return;
+      silence();
+      wanted = false;
+      soundLabel();
+      tell('Music couldn’t play. Tap Play music to try again.');
+    }
+    function alignAudio(force) {
+      if (!native || !native.readyState || native.seeking || !active || !wanted || finished) return;
+      const position = score();
+      if (position >= SCORE_END || (!force && (native.readyState < 3 || Math.abs(position - native.currentTime) < .28))) return;
+      // A non-range response may be buffered but expose only [0, 0] as seekable.
+      // Setting currentTime there repeatedly sends Chromium back to the start.
+      const ranges = native.seekable;
+      for (let i = 0; i < ranges.length; i++) {
+        if (ranges.start(i) <= position && ranges.end(i) > position) {
+          try { native.currentTime = position; } catch (_) {}
+          break;
+        }
+      }
+    }
+    function player() {
+      if (native && !native.error) return native;
+      const light = low && rate < .95 && !native;
+      native = new Audio();
+      native.preload = 'auto';
+      native.setAttribute('playsinline', '');
+      native.addEventListener('loadedmetadata', () => alignAudio(true));
+      native.addEventListener('playing', () => alignAudio(false));
+      native.addEventListener('timeupdate', () => alignAudio(false));
+      native.src = light ? 'audio/phone-score.mp3' : MUSIC;
+      return native;
+    }
+    // A phone lets an audio element play later only if it was first started inside
+    // the tap itself. The stream may begin a moment after the tap, so start and
+    // stop it now.
+    function unlock() {
+      if (native || !AudioEngine || nativeOnly || !(compact || (flight.dataset.phone && rate < 7))) return;
+      try {
+        const starting = player().play();
+        if (starting) starting.catch(() => {});
+        native.pause();
+      } catch (_) {}
+    }
+    function stream(id) {
+      if (id !== soundToken || !wanted || !active || finished) return;
+      nativeOnly = true;
+      try {
+        player();
+        alignAudio(true);
+        native.play().then(() => {
+          if (id === soundToken) clearTimeout(deadline);
+        }, () => soundUnavailable(id));
+      } catch (_) { soundUnavailable(id); }
+    }
+    async function decodeScore() {
+      const response = await fetch(MUSIC, {signal:held.signal});
+      if (!response.ok) return null;
+      const bytes = await response.arrayBuffer();
+      return new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
+    }
+    async function playMusic() {
+      silence();
+      if (!wanted || !active || finished || score() >= SCORE_END) return;
+      const id = soundToken;
+      // A stalled connection or a suspended phone audio session must not
+      // leave a silent Mute button indefinitely. A second tap can stream.
+      deadline = setTimeout(() => {
+        if (id !== soundToken || finished) return;
+        nativeOnly = true;
+        soundUnavailable(id);
+      }, 12000);
+      if (!AudioEngine || nativeOnly) { stream(id); return; }
+      unlock();
+      try {
+        if (!ctx) {
+          ctx = new AudioEngine();
+          gain = ctx.createGain();
+          gain.connect(ctx.destination);
+        }
+        if (ctx.state !== 'running') {
+          await Promise.race([ctx.resume(), new Promise(resolve => setTimeout(resolve, 850))]);
+          if (ctx.state !== 'running') { stream(id); return; }
+        }
+        if (id !== soundToken || finished) return;
+        if (preparing) await window.sjLeadReady;
+        if (id !== soundToken || !active || !wanted || finished) return;
+        // Streaming keeps the track audible while the rest of the movie is buffering.
+        if (compact || (flight.dataset.phone && rate < 7)) { stream(id); return; }
+        if (!buffer) {
+          loading = loading || decodeScore();
+          buffer = await loading;
+        }
+        if (id !== soundToken || !active || !wanted || finished) return;
+        if (!buffer) { loading = null; soundUnavailable(id); return; }
+        clearTimeout(deadline);
+        const position = score(), when = ctx.currentTime;
+        if (position >= buffer.duration) return;
+        gain.gain.cancelScheduledValues(when);
+        gain.gain.setValueAtTime(0, when);
+        gain.gain.linearRampToValueAtTime(.89, when + .08);
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.start(when, position);
+      } catch (_) { stream(id); }
+    }
+    function toggleSound() {
+      wanted = !wanted;
+      soundLabel();
+      tell('');
+      if (!wanted) silence();
+      else if (manual) run();
+      else if (active) playMusic();
+      else tell('Music will play when you resume.');
+    }
+
+    // Timed loads keep an early skip or a motion-free visit small. On a
+    // slower connection allow for two overlapping four-second day scenes.
+    // The painting turns real on the drone film's own first frame, held while the
+    // camera draws back from it. The film starts at LIFT, as that move is still
+    // easing out, so the two are one pull away: the hilltop lifts off for its
+    // 3.6 s at the film's slower pace, and the source dissolves into the pool on
+    // the next place's bar line (OVER). The phone cuts are two files, so there the
+    // lift has an element of its own and the pool comes in over it, at the same
+    // moment of the same take.
+    const aerial = compact
+      ? { video:flight, at:POOL, from:POOL, to:OVER + 2 * DAY + .55, rate:1, lead:3.5 }
+      : { video:flight, at:LIFT, from:LIFT, to:OVER + 2 * DAY + .55, rate:1, lead:0 };
+    const lift = compact ? { video:liftEl, at:LIFT, from:LIFT, to:OVER + .3, rate:1, lead:0 } : null;
+    const takeoff = lift || aerial;
+    const days = strip.map((item, i) => {
+      const from = T.strip[i] - DISSOLVE;
+      return {video:item.video, at:from, from, to:(T.strip[i + 1] || T.end) + DISSOLVE, rate:.915};
+    });
+    const clips = [...(lift ? [lift] : []), aerial, ...days];
+    [flight, liftEl].forEach(video => {
+      video.muted = video.defaultMuted = true;
+      video.playsInline = true;
+    });
+    const jobs = [];
+    const later = (when, work) => jobs.push({when, work});
+    const loadImage = image => {
+      if (image.src) return;
+      const path = image.dataset.src;
+      if (!low || path.endsWith('-far.webp')) { image.src = path; return; }
+      image.addEventListener('error', () => {
+        if (!finished) image.src = path;
+      }, {once:true});
+      image.src = flight.dataset.phone + path.split('/').pop().replace('.jpg', '.webp');
+    };
+    let lakeIn = null, lakeCued = false;
+    if (dusk) {
+      loadImage(lake.el);
+      loadImage(lake.far.el);
+      // Once its far layer is in, the photo comes apart in depth, held or moving.
+      lakeIn = Promise.all([lake.el.decode(), deepen(lake)]).then(() => { if (dusk) sub(lake.far.el, true); });
+      lakeIn.catch(() => {});
+    }
+    // A phone lets a silent film start by itself later only if its element was
+    // first started inside a tap. The lift comes twenty seconds after the tap,
+    // so start and stop both elements now, before either has a file.
+    let unlocked = false;
+    function unlockShots() {
+      if (unlocked) return;
+      unlocked = true;
+      [flight, liftEl].forEach(video => {
+        try {
+          const starting = video.play();
+          if (starting) starting.catch(() => {});
+          video.pause();
+        } catch (_) {}
+      });
+    }
+    // The still of the film's first frame, then the film: fetched once the letter
+    // is being written, long before the drawing needs them.
+    function loadShots() {
+      poster.src = poster.dataset.src;
+      const first = takeoff.video;
+      first.preload = 'auto';
+      first.src = compact ? phone('welcome') : flight.dataset.src;
+    }
+    // Before sign-in the clock waits for the dusk view to be in.
+    function cueLake() {
+      lakeCued = preparing = true;
+      paintFrame(start);
+      window.sjLeadReady = new Promise(resolve => {
+        const ready = () => {
+          if (!preparing) return;
+          anchor = performance.now();
+          preparing = false;
+          resolve();
+        };
+        setTimeout(ready, low ? 8200 : 5400);
+        held.signal.addEventListener('abort', ready, {once:true});
+        lakeIn.then(ready, ready);
+      });
+    }
+    if (compact) {
+      // The original shot stands in if a phone cut is missing.
+      liftEl.addEventListener('error', () => {
+        if (finished || lift.whole) return;
+        lift.whole = true;
+        liftEl.src = flight.dataset.src;
+      }, {signal:held.signal});
+      later(INTRO + .06, () => {
+        flight.preload = 'auto';
+        flight.src = phone('pool');
+      });
+    }
+    later(cue === 'aerial' ? start : compact ? 2.5 : 6, loadShots);
+    function rerender() {
+      if (finished) return;
+      fit();
+      fitted = true;
+      if (!active) paintFrame(score());
+    }
+    if (cue !== 'aerial') {
+      later(.65, () => {
+        fetch('images/trailer/lines.json', {signal:held.signal}).then(r => r.json()).then(data => {
+          if (!finished) { prepare(data); rerender(); }
+        }).catch(() => {});
+      });
+      later(9, () => {
+        loadImage($('tint'));
+        loadImage($('pencil'));
+        wash.src = $('tint').src;
+      });
+    }
+    plates.forEach((plate, i) => later(plate.from - (low ? 13 : 8), () => {
+      loadImage(plate.el);
+      loadImage(plate.far.el);
+      deepen(plate).catch(() => {});
+    }));
+    later(T.names - 8, () => document.querySelectorAll('.print img').forEach(loadImage));
+    days.forEach(clip => {
+      const v = clip.video;
+      const poster = () => {
+        if (finished) return;
+        const image = low ? v.dataset.poster.replace('-lg.webp', '.webp') : v.dataset.poster;
+        v.parentElement.style.backgroundImage = 'url("' + image + '")';
+      };
+      later(clip.from - (compact ? 10 : 6), () => {
+        v.muted = v.defaultMuted = true;
+        v.playsInline = true;
+        if (compact) v.addEventListener('error', poster, {once:true, signal:held.signal});
+        else poster();
+        v.preload = 'auto';
+        v.src = low ? flight.dataset.phone + v.dataset.src.split('/').pop() : v.dataset.src;
+      });
+      // Don't download the same scene twice if the video can already paint.
+      if (compact) {
+        clip.backup = poster;
+        later(clip.from - 1.25, () => { if (v.readyState < 2) poster(); });
+      }
+    });
+    later(T.end - 9, () => loadImage($('end-back')));
+    jobs.sort((a,b) => a.when - b.when);
+
+    function cover(clip) {
+      if (clip.video === flight || clip.video === liftEl) clip.video.style.opacity = 0;
+      else clip.video.classList.remove('moving');
+    }
+    function stopClips() {
+      clips.forEach(clip => {
+        if (clip.live) {
+          clip.live = false;
+          clip.video.pause();
+        }
+      });
+    }
+    function rejectClip(clip, error) {
+      if (finished || !active || !clip.live || error?.name === 'AbortError') return;
+      // A shot the phone will not play leaves its still: the film and its music go on.
+      cover(clip);
+      clip.failed = true;
+      clip.backup?.();
+      clip.video.pause();
+    }
+    function sync(clip, position) {
+      const video = clip.video;
+      if (position < clip.from || position >= clip.to) {
+        if (clip.live) {
+          clip.live = false;
+          video.pause();
+        }
+        // The painting turns real on the film's own first frame, held, so the lift
+        // starts from the very picture. Its still lies under it until it is in.
+        if (clip === takeoff && position >= clip.from - 4.5 && position < clip.from && !clip.failed && !video.error &&
+            video.readyState >= 2 && video.currentTime < .05) video.style.opacity = 1;
+        return;
+      }
+      if (clip.failed || video.error) { cover(clip); return; }
+      const target = Math.max(0,(position - clip.at) * clip.rate);
+      // Always let the first frames arrive. Chasing the clock with seeks before
+      // buffering finishes leaves a perfectly playable shot behind its poster.
+      // Only the full source needs a seek. The short pool clip starts there.
+      if (clip === aerial && !compact && !clip.cued && video.readyState >= 1) {
+        clip.cued = true;
+        if (Math.abs(video.currentTime - target) > .2) {
+          try { video.currentTime = target; } catch (_) {}
+        }
+      }
+      if (!clip.live) {
+        clip.live = true;
+        try {
+          video.playbackRate = clip.lead === undefined ? clip.rate : pace(clip.lead);
+          video.play().catch(error => rejectClip(clip, error));
+        } catch (error) { rejectClip(clip, error); }
+      }
+      // The lift keeps the film's slower pace. The source dissolves from the pool
+      // to the big house at 7.62 to 8.42 s: ease through that at up to twice the
+      // speed, the same shot with less of the blur.
+      if (clip.lead !== undefined && video.readyState >= 2) {
+        const source = video.currentTime + clip.lead;
+        const want = pace(source) * (1 + Math.sin(Math.PI * span(source, 7.45, 8.6)));
+        if (Math.abs(video.playbackRate - want) > .02) video.playbackRate = want;
+      }
+      if (video.readyState >= 2 && !video.paused && !video.seeking) {
+        if (video === flight) flight.style.opacity = compact ? sine(span(position, aerial.from, aerial.from + .75)) : 1;
+        else if (video === liftEl) liftEl.style.opacity = 1;
+        else video.classList.add('moving');
+      }
+    }
+    function paintFrame(position) {
+      // Before sign-in the letter is written over the dusk view. Signed in, it is on its paper.
+      const arriving = dusk && position < INTRO;
+      // The title waits on the letter with the button, and gives way as the brush starts to write.
+      const cover = intro && !dusk && position < 1.2;
+      stage.classList.toggle('invited-intro', arriving);
+      stage.classList.toggle('invited-cover', cover);
+      // The brush writes the letter over the view, as it does on the paper; the title has the view to itself until then.
+      stage.classList.toggle('invited-writing', arriving && !still && position >= LATER);
+      if (!fitted) { fit(); fitted = true; }
+      if (arriving) {
+        // Held at the gate, the letter rests on the names.
+        const at = released ? position : Math.min(position, GATE);
+        poseLake(at);
+        // The title gives way as the letter says the same; the paper comes in under the words.
+        const dissolve = sine(span(at, INTRO - .7, INTRO));
+        stage.style.setProperty('--opening', String(1 - dissolve));
+        stage.style.setProperty('--ink', String(sine(span(at, INTRO - .3, INTRO - .15))));
+        stage.style.setProperty('--title', String(1 - (M ? sine(span(at, 3.85, 4.45)) : +(at >= 4.15))));
+        render(still ? Math.max(sceneAt(at), T.who[1] + .05) : sceneAt(at));
+      } else {
+        if (cover) stage.style.setProperty('--title', String(1 - (M ? sine(span(position, .1, .9)) : +(position >= .5))));
+        // Without motion the names are on the letter while it waits.
+        shown = still ? Math.max(sceneAt(position), T.who[1] + .05) : sceneAt(position);
+        render(shown);
+        document.documentElement.classList.toggle('invited-real', shown >= T.real[0]);
+        if (shown >= T.end) document.body.classList.add('last-picture');
+      }
+      progress.style.transform = 'scaleX(' + clamp(position / SCORE_END) + ')';
+    }
+    function tick() {
+      if (!active || finished) return;
+      if (preparing) { frame = requestAnimationFrame(tick); return; }
+      const position = score();
+      while (jobs.length && jobs[0].when <= position) jobs.shift().work();
+      paintFrame(position);
+      if (!released && position >= GATE) { hold(); return; }
+      if (!landing && position >= LAND) { landing = true; send({type:'invited-landing'}); }
+      if (position >= finish) { done('finish'); return; }
+      if (!dusk) clips.forEach(clip => sync(clip, position));
+      if (active) frame = requestAnimationFrame(tick);
+    }
+    function reflect() {
+      play.hidden = !manual;
+      pause.hidden = music.hidden = manual;
+      document.documentElement.classList.toggle('invited-waiting', manual);
+      pauseText.textContent = active ? 'Pause' : 'Resume';
+      pause.querySelector('path').setAttribute('d', active ? 'M7 5v14m10-14v14' : 'M6 4v16l13-8Z');
+      soundLabel();
+    }
+    function freeze() {
+      if (active) offset = score();
+      active = false;
+      cancelAnimationFrame(frame);
+      stopClips();
+      silence();
+      reflect();
+    }
+    function waitForPlay() {
+      manual = true;
+      reflect();
+    }
+    function run() {
+      if (finished || active) return;
+      manual = false;
+      active = true;
+      anchor = performance.now();
+      reflect();
+      if (dusk) { if (!lakeCued) cueLake(); }
+      else if (released) unlockShots();
+      // The opening before sign-in starts by itself, so it has no sound to ask for.
+      if (wanted && released) playMusic();
+      tick();
+    }
+    function done(reason) {
+      if (finished) return;
+      finished = true;
+      freeze();
+      controls.hidden = true;
+      tell('');
+      held.abort();
+      if (ctx) ctx.close().catch(() => {});
+      if (native) { native.removeAttribute('src'); native.load(); }
+      send({type:'invited-done', reason});
+    }
+    skip.addEventListener('click', () => done('skip'));
+    pause.addEventListener('click', () => active ? freeze() : run());
+    play.addEventListener('click', () => { run(); pause.focus({preventScroll:true}); });
+    // While the film waits, a tap on the picture starts it as the button does.
+    stage.addEventListener('click', () => { if (manual && released && !controls.hidden) run(); });
+    music.addEventListener('click', toggleSound);
+    document.addEventListener('keydown', event => {
+      if (finished || holding || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'Escape') { event.preventDefault(); if (!skip.hidden) done('skip'); }
+      if (event.code === 'Space' && released && event.target.tagName !== 'BUTTON') {
+        event.preventDefault();
+        if (!event.repeat) active ? freeze() : run();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && active) freeze();
+      // The opening before sign-in has no controls: it carries on when the guest is back.
+      else if (!document.hidden && !released && !holding && !manual) run();
+    });
+    addEventListener('pagehide', () => { if (active) freeze(); });
+    addEventListener('resize', () => { if (fitted) rerender(); });
+    document.fonts.ready.then(() => { if (fitted) rerender(); });
+    // Signed in before the names are written, the whole film waits on the letter
+    // for the tap. The dusk view dims away and the letter's paper comes up in its place.
+    function restart() {
+      freeze();
+      offset = start;
+      preparing = false;
+      const show = () => {
+        if (finished) return;
+        dusk = false;
+        document.documentElement.classList.remove('invited-dusk');
+        controls.hidden = false;
+        waitForPlay();
+        paintFrame(start);
+      };
+      if (!dusk || !stage.animate) { show(); return; }
+      const dim = stage.animate([{opacity:1}, {opacity:0}], {duration:420, easing:'ease', fill:'forwards'});
+      const rise = () => {
+        show();
+        dim.cancel();
+        // The button and its paper come up with the letter, not ahead of it.
+        if (!finished) [stage, controls].forEach(part => part.animate([{opacity:0}, {opacity:1}], {duration:700, easing:'ease'}));
+      };
+      dim.finished.then(rise, rise);
+    }
+    if (dusk) lakeIn.then(painted, painted);
+    setTimeout(painted, 1100);
+    stage.classList.add('playing');
+    if (gated) controls.hidden = true;
+    if (gated && (still || saving)) {
+      // Without motion, the names rest on the first frame, then the card comes.
+      manual = true;
+      paintFrame(start);
+      setTimeout(hold, 1200);
+    } else if (gated && document.hidden) paintFrame(start);
+    else if (gated) run();
+    else {
+      // The letter is painted in the page, so the film is ready as soon as it is drawn.
+      waitForPlay();
+      paintFrame(start);
+      painted();
+    }
+  })("first");
+
+})();
+</script>
+</body>
+</html>

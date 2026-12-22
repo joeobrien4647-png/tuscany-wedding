@@ -2904,7 +2904,7 @@
           <div style={{ fontSize: 11, color: P.txtM, margin: "2px 0 10px" }}>Replies and stay choices from the invitation page. Use the buttons for guests who answer by message. Each button changes only that household.</div>
           {ready && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-            {[["Households", t.households, P.olive], ["Opened", t.opened, P.blue], ["Yes", t.yes, P.green], ["Can't come", t.cantCome, P.red],
+            {[["Households", t.households, P.olive], ["Signed in", contacts ? contacts.size : "\u2026", P.blue], ["Yes", t.yes, P.green], ["Can't come", t.cantCome, P.red],
               ["No reply", t.noReply, P.gold], ["Villa", t.villa, P.terra], ["Own place", t.own, P.terra], ["Not chosen", t.notChosen, P.stone]].map(([l, v, c]) => (
               <div key={l} style={{ flex: "1 1 80px", background: P.bg, borderRadius: 10, padding: "8px 10px", borderTop: "3px solid " + c }}>
                 <div style={{ fontSize: 18, fontWeight: 700, color: P.txt }}>{v}</div>

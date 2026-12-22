@@ -7,8 +7,12 @@ const brief=/^#((?:[A-Za-z0-9]{4}-?){3}[A-Za-z0-9]{4})$/;
 const temporary='sj-joining-';
 const attempt=params.get('attempt')||'';
 const supplied=rawURL.hash.startsWith('#invite=');
-const code=supplied?'':(brief.exec(rawURL.hash)?.[1]||'').replaceAll('-','');
-const recalled=!supplied && !code && !attempt && history.state?.pending;
+const typed=brief.exec(rawURL.hash)?.[1];
+// Until somebody signs in the tab keeps the code. A page stopped by a weak signal, or one a phone put to sleep
+// for longer than the invitation itself is kept, opens the same invitation again.
+const held=supplied||typed||attempt?null:history.state;
+const recalled=held?.pending;
+const short=(typed||held?.short||'').replaceAll('-','');
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 const utf8=text=>new TextEncoder().encode(text);
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -25,7 +29,8 @@ async function openShort(short){
   const seed=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf8('sj-short-link-v1'),iterations:150000},base,256));
   const ref=await digest('sj-link-id\n'+seed);
   const response=await fetch('/links/'+ref[0]+'.json',{cache:'no-store'});
-  const box=response.ok?(await response.json())[ref]:null;
+  if(!response.ok)throw new Error('Not reached');
+  const box=(await response.json())[ref];
   if(typeof box!=='string')return '';
   const bytes=Uint8Array.from(atob(box),c=>c.charCodeAt(0));
   const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',utf8('sj-link-key\n'+seed)),'AES-GCM',false,['decrypt']);
@@ -33,9 +38,11 @@ async function openShort(short){
   return new TextDecoder().decode(plain).trim();
 }
 let value=supplied?rawURL.hash.slice(8):recalled?recover(recalled):'';
+const code=value?'':short;
+let missed=false;  // the signal dropped, which says nothing about the link
 if(code){
-  history.replaceState(null,'',rawURL.pathname);  // the code leaves the address bar before anything waits
-  value=await openShort(code).catch(()=>'');
+  history.replaceState({short:code},'',rawURL.pathname);  // the code leaves the address bar before anything waits
+  value=await openShort(code).catch(()=>{missed=true;return '';});
 }
 const match=valid.exec(value);
 const slot=match ? (recalled||nonce()) : null;
@@ -44,7 +51,7 @@ if(match){
     sessionStorage.setItem(temporary+slot,JSON.stringify({invite:value,until:Date.now()+3600000}));
   }catch{}
 }
-history.replaceState(slot?{pending:slot}:null,'',rawURL.pathname);
+history.replaceState(slot?{pending:slot,...(short&&{short})}:missed?{short}:null,'',rawURL.pathname);
 
 const tag=match?await digest(value):'';
 // The household's names, sealed under this link by seal_names.py. Only the
@@ -66,7 +73,7 @@ async function openNames(link){
 }
 let sealed=null;
 const sealing=(match?openNames(value).catch(()=>null):Promise.resolve(null)).then(found=>sealed=found);
-const invalid=(supplied||!!code||!!recalled) && !match;
+const invalid=(supplied||!!code||!!recalled) && !match && !missed;
 const seenKey=tag?'sj-invite-seen-'+tag:'sj-invitation-played';
 const emailPrefix='sj-request-';
 function clearOldRequests(){
@@ -80,6 +87,8 @@ clearOldRequests();
 export const personal={
   original:rawURL.href,
   invalid,
+  missed,
+  carries:hash=>brief.test(hash)||hash.startsWith('#invite='),
   seenKey,
   get key(){return value && match?.[1];},
   get proof(){return value && match?.[2];},

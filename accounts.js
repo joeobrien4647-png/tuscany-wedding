@@ -459,10 +459,17 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(problem){fail(problem);problem='';}
     return confirming?null:wrap;
   }
+  // The signal can go after the database takes a reply and before this phone hears so. The same answers coming back
+  // are what this guest sent, not somebody else’s newer reply.
+  function clash(raw,profile){
+    const now=told(raw);
+    const same=now.profile && !essentials.merge.differences(now.profile,profile,member.people).size;
+    return same?now:{conflict:true,...now};
+  }
   async function save(profile,expected){
     const {token:key,people}=check(member?.token);
     const previous=await load(key);
-    if(expected!==revision(previous))return {conflict:true,...told(previous)};
+    if(expected!==revision(previous))return clash(previous,profile);
     const data=replyUpdate(profile,people,previous,at);
     // A partner can commit between the read above and this write. The rules compare
     // all four timestamps in the same commit as the reply, including on a decline.
@@ -479,7 +486,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       if(String(error.code).toLowerCase()!=='permission_denied')throw error;
       const fresh=await load(key), checkNow=replyCheck(fresh);
       if(Object.keys(checkNow).some(k=>checkNow[k]!==data.replyCheck[k]))
-        return {conflict:true,...told(fresh)};
+        return clash(fresh,profile);
       throw error;
     }
     // The write is acknowledged. A failed follow-up read must never re-enable Submit.
@@ -505,7 +512,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       }
       return {seat,email,joined,you:mine===seat};
     }));
-    return {list:places.filter(one=>one.email||one.joined),free:places.filter(one=>!one.email&&!one.joined).map(one=>one.seat)};
+    // Whoever signed in first has no place of their own to look up, and only they may read their own email.
+    const first={seat:'0',email:mine?'':auth.currentUser.email,joined:true,you:!mine};
+    return {list:[first,...places.filter(one=>one.email||one.joined)],free:places.filter(one=>!one.email&&!one.joined).map(one=>one.seat)};
   }
   async function share(raw){
     const {token}=check(member?.token);
