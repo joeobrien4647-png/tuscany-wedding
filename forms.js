@@ -127,7 +127,7 @@ export function choice(el,name,labels,value){
   return {wrap,get value(){return wrap.querySelector(':checked')?.value||'';}};
 }
 
-export function receipt(main,{draft,people,foodLine,el,action,reply,details,food,total,changed}){
+export function receipt(main,{draft,people,free,foodLine,el,action,reply,details,food,changed}){
   const attending=draft.coming.some(Boolean);
   const list=el('dl','gp-review');
   function row(title,answer,info,key){
@@ -138,7 +138,8 @@ export function receipt(main,{draft,people,foodLine,el,action,reply,details,food
   }
   row('Reply from',draft.name);
   people.forEach((name,i)=>row(name,draft.coming[i]?'Coming':'Can’t make it',draft.coming[i] && draft.food[i]?foodLine(draft.food[i]):'',i));
-  if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Nearby',draft.stay==='villa'?total+' in total':'Your own accommodation','stay');
+  const {stayCost,freeLine}=window.sjFirst, bill=stayCost(draft.coming,people,free), children=freeLine(bill.free);
+  if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Nearby',draft.stay==='villa'?bill.total+' in total'+(children?'. '+children:''):'Your own accommodation','stay');
   main.append(list);
   if(!reply)return;
   const edit=el('div','gp-change');

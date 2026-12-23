@@ -299,7 +299,7 @@
   function details(editing=false,fromStay=false){
     if(essentials){
       const working=editing?{...draft}:draft;
-      return essentials.details({show,el,people,draft:working,editing,fromStay,
+      return essentials.details({show,el,people,free:invite.free,draft:working,editing,fromStay,
         next:editing?()=>{draft=working;review(fromStay?'stay':null);}:()=>food(),
         back:fromStay?()=>afterLogin():editing?review:reply});
     }
@@ -336,8 +336,7 @@
         comparison.append(el('p','gp-small','This reply is incomplete. Please check the details with the other people on your invitation'));
         return;
       }
-      const total='£'+(sj.SHARE_GBP*count(profile)).toLocaleString('en-GB');
-      essentials.forms.receipt(comparison,{draft:profile,people,foodLine:essentials.foodLine,el,total,changed});
+      essentials.forms.receipt(comparison,{draft:profile,people,free:invite.free,foodLine:essentials.foodLine,el,changed});
     };
     const kept=saved.profile || saved.partial;
     const leaving=()=>{
@@ -395,8 +394,7 @@
     },direct?()=>section==='food'?food(true,true):details(true,true):attending?(essentials?food:details):reply);
     if(attending&&!(state.profile&&count(state.profile)))window.sjAnswer?.warm();
     if(essentials){
-      const total='£'+(sj.SHARE_GBP*count(draft)).toLocaleString('en-GB');
-      essentials.forms.receipt(main,{draft,people,foodLine:essentials.foodLine,el,action,reply,details,food,total});
+      essentials.forms.receipt(main,{draft,people,free:invite.free,foodLine:essentials.foodLine,el,action,reply,details,food});
       confirmLost(main,essentials.merge.lostNeeds(base,draft,people),'Remove');
       if(attending)main.append(el('p','gp-small gp-summary',essentials.stayNote(draft.stay)));
       else if(state.profile && count(state.profile))main.append(el('p','gp-small',(people.length===1?'If you can’t come':'If nobody can come')+', we’ll also remove any songs you’ve requested'));

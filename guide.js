@@ -46,13 +46,11 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
   const foot=el('footer','gp-record-foot');
   function paint(){
     const draft=read();
-    const count=draft.coming.filter(Boolean).length;
-    const total='£'+(window.sjFirst.SHARE_GBP*count).toLocaleString('en-GB');
     body.replaceChildren();
     const label=el('p','gp-record-accepted','We’ve got your reply');
     label.prepend(ink('tick'));
     body.append(label);
-    receipt(body,{el,draft,foodLine,people:ctx.invite.people,total});
+    receipt(body,{el,draft,foodLine,people:ctx.invite.people,free:ctx.invite.free});
     body.append(el('p','gp-record-note',stayNote(draft.stay,ctx.now())));
   }
   let editing;

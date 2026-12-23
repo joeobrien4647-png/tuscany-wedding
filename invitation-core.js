@@ -138,6 +138,21 @@
     return Array.isArray(coming) && coming.length ? coming.filter(c => c === true).length : 1;
   }
 
+  // What a stay at the villas comes to for the people coming. `free` is the places on the invitation that aren't charged
+  // (children): they come along, but add nothing to the total. { shares, total, free: the names of those coming free }
+  function stayCost(coming, people, free) {
+    const here = (Array.isArray(coming) ? coming : []).map((c, i) => (c === true ? i : -1)).filter(i => i >= 0);
+    const without = here.filter(i => Array.isArray(free) && free.includes(i));
+    const shares = here.length - without.length;
+    return { shares, total: '\u00a3' + (SHARE_GBP * shares).toLocaleString('en-GB'), free: without.map(i => (people || [])[i]).filter(Boolean) };
+  }
+  // 'Ada stays free', 'Ada and Bea stay free', or nothing when everyone coming pays.
+  function freeLine(names) {
+    if (!names || !names.length) return '';
+    const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    return list + (names.length === 1 ? ' stays free' : ' stay free');
+  }
+
   // Replaces each {key} that vars has; unknown placeholders stay as they are.
   function fill(template, vars) {
     const v = vars || {};
@@ -421,7 +436,7 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals, questionRows, questionReply,
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, stayCost, freeLine, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals, questionRows, questionReply,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

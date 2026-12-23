@@ -88,9 +88,9 @@
       const restore=(!canEdit && document.activeElement===amend) || (!hasRoom && document.activeElement===assigned);
       nights.textContent=resident?'Three nights, '+(count===1?'one guest':count+' guests'):'Your own accommodation';
       if(resident){
-        const amount='£'+(count*first.SHARE_GBP).toLocaleString('en-GB');
-        price.textContent=amount+(count===1?' for the weekend':' in total');
-        includes.textContent=(count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
+        const came=ctx.household?.reply?.coming, bill=first.stayCost(came?.length?came:[true],ctx.invite?.people,ctx.invite?.free), children=first.freeLine(bill.free);
+        price.textContent=bill.total+(count===1?' for the weekend':' in total');
+        includes.textContent=(children?(bill.shares>1?first.shareLine('{share} per adult, and ',1):'')+children+'. ':count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
         payment.textContent=calendar.paymentDue(now);
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
