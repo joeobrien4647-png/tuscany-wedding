@@ -8,7 +8,9 @@
     const frame=body.closest('.fc-card');
     frame.classList.add('stay-card');
     const resident=ctx.household.stay?.choice==='villa';
-    card.heading(resident?'Staying at La Conca':'Staying nearby','Your saved stay');
+    const ours=!!first.nothingToPay?.(ctx.invite?.people,ctx.invite?.free);
+    const told=resident||ctx.household.stay?.choice==='own';
+    card.heading(resident?'Staying at La Conca':told?'Staying nearby':'Where you’ll stay',told?'Your saved stay':'Not saved yet');
     const heading=frame.querySelector('#fc-h');
     body.tabIndex=0;
     body.setAttribute('role','region');
@@ -92,14 +94,18 @@
       const canEdit=first.repliesOpen(now)&&!!ctx.editStay;
       const hasRoom=resident && first.home.roomReady(now,ctx.household);
       const restore=(!canEdit && document.activeElement===amend) || (!hasRoom && document.activeElement===assigned);
-      nights.textContent=resident?'Three nights, '+(count===1?'one guest':count+' guests'):'Your own accommodation';
+      nights.textContent=resident?'Three nights, '+(count===1?'one guest':count+' guests'):told?'Your own accommodation':'Three nights';
       if(resident){
         const came=ctx.household?.reply?.coming, bill=first.stayCost(came?.length?came:[true],ctx.invite?.people,ctx.invite?.free), children=first.freeLine(bill.free);
-        price.textContent=bill.total+(count===1?' for the weekend':' in total');
-        includes.textContent=(children?(bill.shares>1?first.shareLine('{share} per adult, and ',1):'')+children+'. ':count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
-        payment.textContent=calendar.paymentDue(now);
+        price.textContent=ours?'Nothing to pay us':bill.total+(count===1?' for the weekend':' in total');
+        includes.textContent=(ours?'':children?(bill.shares>1?first.shareLine('{share} per adult, and ',1):'')+children+'. ':count>1?first.shareLine('{share} each. ',1):'')+'Your bed, meals and drinks are included, right through to Monday breakfast';
+        payment.textContent=ours?'':calendar.paymentDue(now);
+        payment.hidden=ours;
         roomNote.textContent=calendar.roomNote(now,hasRoom);
         assigned.hidden=!hasRoom;
+      }else if(!told){
+        price.textContent='We don’t have your choice yet';
+        includes.textContent='Please message Sophie or Joe and we’ll add it here';
       }else{
         price.textContent='Nothing to pay us';
         includes.textContent='Pizza night, the wedding and Sunday’s BBQ are on us. Please arrange your own accommodation, breakfasts, other lunches and a way back each evening';
@@ -111,7 +117,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
-    if(resident)Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
+    if(resident&&!ours)Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

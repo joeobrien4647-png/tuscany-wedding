@@ -136,10 +136,12 @@ export function receipt(main,{draft,people,free,foodLine,el,action,reply,details
     if(info)value.append(el('span','gp-review-note',info));
     list.append(el('dt','',title),value);
   }
-  row('Reply from',draft.name);
-  people.forEach((name,i)=>row(name,draft.coming[i]?'Coming':'Can’t make it',draft.coming[i] && draft.food[i]?foodLine(draft.food[i]):'',i));
-  const {stayCost,freeLine}=window.sjFirst, bill=stayCost(draft.coming,people,free), children=freeLine(bill.free);
-  if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Nearby',draft.stay==='villa'?bill.total+' in total'+(children?'. '+children:''):'Your own accommodation','stay');
+  if(draft.name)row('Reply from',draft.name);
+  people.forEach((name,i)=>row(name,draft.coming[i]?'Coming':draft.coming[i]===false?'Can’t make it':'Not answered',
+    !draft.coming[i]?'':draft.food[i]?foodLine(draft.food[i]):'Please message Sophie or Joe about any food needs',i));
+  const {stayCost,freeLine,nothingToPay}=window.sjFirst, bill=stayCost(draft.coming,people,free), children=freeLine(bill.free);
+  if(attending && !draft.stay)row('Stay','Please message Sophie or Joe about where you’ll stay','','stay');
+  else if(attending)row('Stay',draft.stay==='villa'?'At La Conca':'Nearby',draft.stay==='villa'?nothingToPay?.(people,free)?'Nothing to pay us':bill.total+' in total'+(children?'. '+children:''):'Your own accommodation','stay');
   main.append(list);
   if(!reply)return;
   const edit=el('div','gp-change');

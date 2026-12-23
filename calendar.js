@@ -19,7 +19,8 @@
     return paymentDue(now)+(resident?'. Our bank details are with your saved stay':
       '. If you choose the villa, our bank details show with your saved stay');
   }
-  function villaCost(now,resident){
+  function villaCost(now,resident,ours){
+    if(ours)return 'Nothing to pay us. All three nights, food and drinks are included';
     return sj.shareLine('{share} per person covers all three nights, food and drinks.',1)+' '+paymentNote(now,resident);
   }
   function roomNote(now,ready){

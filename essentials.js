@@ -20,7 +20,11 @@ function complete(profile,people){
       (validStay(profile.stay) && profile.coming.every((yes,i)=>!yes || answered(profile.food[i]))));
 }
 
-export function readProfile(raw,people){
+// Once replies close nobody can finish a reply here, so a yes or no the couple saved for a household opens its invitation as it is.
+const settled=(profile,answer)=>['yes','no'].includes(answer) && profile.coming.some(yes=>typeof yes==='boolean') &&
+  (answer==='yes')===profile.coming.some(Boolean);
+
+export function readProfile(raw,people,closed=false){
   const r=raw.reply, a=raw.answers;
   if (!r) return {};
   const coming=people.map((_,i)=>typeof r.coming?.[i]==='boolean'?r.coming[i]:null);
@@ -36,7 +40,7 @@ export function readProfile(raw,people){
   const profile={name:people.includes(a?.name)?a.name:'',coming,food,
     stay:validStay(raw.stay?.choice)?raw.stay.choice:'',travel:a?.travel||'',access:a?.access||''};
   if (complete(profile,people) && r.answer===(coming.some(Boolean)?'yes':'no')) return {profile};
-  return {partial:profile};
+  return closed && settled(profile,r.answer)?{profile}:{partial:profile};
 }
 
 export function replyUpdate(profile,people,previous,at){
@@ -106,9 +110,9 @@ function foodField(main,person,i,draft,el){
   main.append(group);sync();
 }
 
-export function stayNote(stay,time=Date.now()){
+export function stayNote(stay,time=Date.now(),ours=false){
   const guide=sj.words.weekend.guide;
-  return stay==='own'?guide.alternative:window.sjCalendar.villaCost(time);
+  return stay==='own'?guide.alternative:window.sjCalendar.villaCost(time,true,ours);
 }
 function villaMark(el){
   const mark=el('span','gp-villa-mark');
@@ -135,7 +139,7 @@ function details({show,el,people,free,draft,next,back,editing,fromStay}){
   const form=main.closest('form'), heading=form.parentElement.querySelector('.gp-heading'), lead=form.parentElement.querySelector('.gp-lead');
   const group=el('fieldset','gp-stay');
   group.setAttribute('aria-labelledby','gp-title');
-  const bill=sj.stayCost(draft.coming,people,free), children=sj.freeLine(bill.free);
+  const bill=sj.stayCost(draft.coming,people,free), ours=!!sj.nothingToPay?.(people,free), children=sj.freeLine(bill.free);
   const price=sj.shareLine('{share} per person',1);
   const amount=!children?(solo?price:price+', '+bill.total+' for '+(attending===2?'both of you':attending+' of you')):
     bill.shares>1?sj.shareLine('{share} per adult',1)+', '+bill.total+' in total':bill.shares?bill.total+' in total':'Nothing to pay us';
@@ -146,7 +150,7 @@ function details({show,el,people,free,draft,next,back,editing,fromStay}){
   const [villaOption,ownOption]=stay.wrap.children;
   const villa=villaOption.querySelector('.gp-option-copy');
   villa.prepend(villaMark(el));
-  villa.append(el('span','gp-includes',(children?children+'. ':'')+'All three nights, food and drinks included'),
+  villa.append(el('span','gp-includes',(children&&!ours?children+'. ':'')+'All three nights, food and drinks included'),
     el('span','gp-return','Tap to stay with us instead'));
   group.append(stay.wrap);
   const elsewhere=el('div','gp-elsewhere');
@@ -158,7 +162,8 @@ function details({show,el,people,free,draft,next,back,editing,fromStay}){
     heading.textContent=titles[draft.stay];
     lead.textContent=leads[draft.stay];
     cost.textContent=draft.stay==='own'?'Nothing to pay us. '+stayNote('own'):
-      sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied',1);
+      ours?'':sj.shareLine('Please pay by {due}. Our bank details show with your saved stay once you’ve replied',1);
+    cost.hidden=!cost.textContent;
   }
   form.addEventListener('change',update);
   main.append(group,cost);

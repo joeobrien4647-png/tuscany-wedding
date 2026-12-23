@@ -56,11 +56,11 @@
     };
   }
 
-  function questions({ resident, now=Date.now, journey, multiple, roomReady, device=phone() }) {
+  function questions({ resident, nothingToPay, now=Date.now, journey, multiple, roomReady, device=phone() }) {
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
-    const villa = root.sjCalendar.villaCost(now(), !!resident) + '.';
+    const villa = root.sjCalendar.villaCost(now(), !!resident, !!nothingToPay) + '.';
     const assigned = resident && !!roomReady?.();
     const away = guide.alternative + '.';
     const deadline = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' })
@@ -99,7 +99,7 @@
       {
         id: 'ceremony', topic: 'weekend', title: 'When is the wedding?',
         body: ['We’re getting married outdoors on Saturday 29 May in the afternoon. Stay for dinner and dancing that evening. Sunday is for the pool and a BBQ.'],
-        action: ['onWeekend', 'See the weekend'], keywords: 'ceremony reception schedule itinerary barbecue'
+        action: ['onWeekend', 'See the weekend'], keywords: 'ceremony reception schedule itinerary barbecue time wedding day'
       },
       {
         id: 'wear', topic: 'weekend', title: 'What should I wear each day?',
@@ -144,7 +144,7 @@
         keywords:'offline phone pass directions download internet signal wifi'
       },
       {
-        id: 'cost', topic: 'stay', title: resident ? (beforePayment?'How much is the villa and how do I pay?':'What does the villa contribution cover?') : 'Do I pay you anything if I stay nearby?',
+        id: 'cost', topic: 'stay', title: resident ? (nothingToPay?'Is there anything to pay for the villa?':beforePayment?'How much is the villa and how do I pay?':'What does the villa contribution cover?') : 'Do I pay you anything if I stay nearby?',
         body: resident ? [villa, 'That’s for Friday, Saturday and Sunday nights, with breakfast on Monday.']
           : ['You don’t owe us anything. ' + away],
         action:['onStay','View your stay'], keywords: 'bed share payment due accommodation money cost price bank transfer pay villa deposit per room each pounds 150'
@@ -217,7 +217,7 @@
         id: 'food', topic: 'reply', title: 'How do I tell you about an allergy?',
         body: [edit ? 'Add allergies and food needs to the reply for each person coming. If someone has none, please say so for them too.' :
           'If anyone’s food needs have changed, please message us directly so we can check the details with you.'],
-        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved food needs'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten dairy nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
+        action: edit ? ['onFood','Edit food & allergies'] : ['onSaved','Check saved food needs'], keywords: 'change food meals diet dietary requirements allergies vegetarian vegan gluten free dairy free nuts intolerances coeliac celiac sesame shellfish halal kosher wheat peanut allergy'
       },
       {
         id: 'plus-one', topic: 'reply', title: 'Can I bring someone else?',
@@ -271,6 +271,34 @@
     .replace(/[\u0300-\u036f’']/g, '').replace(/£\s*(?=\d)/g, '')
     .replace(/\+\s*1\b|\bplus\s*1\b/g,'plus one').replace(/\br[. ]*s[. ]*v[. ]*p\b/g,'rsvp').replace(/\bwi[- ]fi\b/g,'wifi')
     .replace(/[^a-z0-9]+/g, ' ').trim();
+  // Words that say nothing about which answer somebody wants.
+  const small = /^(a|an|the|i|im|we|were|our|do|does|did|can|could|is|are|am|my|me|to|for|it|its|will|would|should|in|of|on|with|at|us|and|or|if|have|has|be|you|your|there|much|how|what|whats|when|where|wheres|who|which|get|need|please|tell|about|any|some|this|that|go|time)$/;
+  // The other ways people say the same thing.
+  const same = { money:'pay', much:'cost', married:'wedding', marry:'wedding', wed:'wedding', allergic:'allergies', allergy:'allergies', eat:'food', eating:'menu', start:'when', begin:'when', cab:'taxi', uber:'taxi', coach:'bus', car:'hire', where:'location', gift:'gifts', partner:'partner' };
+  const stem = word => word.length>4 ? word.replace(/ies$/,'y').replace(/(ing|ed|es|s)$/,'') : word.replace(/^(.{3})s$/,'$1');
+  const list = text => normalise(text).split(' ').filter(Boolean);
+  const said = item => [...(item.packing||item.body||[]),...(item.steps||[]),...(item.after||[])].flat().join(' ');
+  // Best answer first. A word in the question counts most, then the words we have listed for it, then the answer itself, and a
+  // rare word counts for more than a common one. Anything well short of the best is left out.
+  function search(items, text) {
+    const typed = list(text), phrase = ' '+typed.join(' ')+' ';
+    const asked = typed.filter(word => !small.test(word));
+    if(/ (how much|what does it cost) /.test(phrase))asked.push('cost');
+    if(!asked.length){
+      if(/ where /.test(phrase))asked.push('location');
+      else if(/ (time|when) /.test(phrase))asked.push('when');
+    }
+    const words = [...new Set(asked.map(word => stem(same[word]||word)))];
+    if(!words.length)return [];
+    const pages = items.map(item => ({ id:item.id, title:list(item.title).map(stem), keywords:list(item.keywords||'').map(stem), body:list(said(item)).map(stem) }));
+    const hit = (words, word) => words.includes(word) ? 1 : word.length>2 && words.some(one => one.startsWith(word)) ? .6 : 0;
+    const worth = words.map(word => Math.log(1+pages.length/Math.max(1,pages.filter(page => hit(page.title,word)||hit(page.keywords,word)).length)));
+    const scored = pages.map((page,at) => {
+      const each = words.map((word,i) => worth[i]*Math.max(6*hit(page.title,word),4*hit(page.keywords,word),hit(page.body,word)));
+      return { id:page.id, at, score:each.reduce((sum,one) => sum+one,0)*(1+each.filter(Boolean).length)/2 };
+    }).filter(one => one.score>0).sort((a,b) => b.score-a.score||a.at-b.at);
+    return scored.filter(one => one.score>=scored[0].score*.4).slice(0,8).map(one => one.id);
+  }
   let current;
 
   function close() {
@@ -346,6 +374,9 @@
     const footer = make('div', 'footer');
     if (typeof options.onAsk === 'function') footer.append(...question());
     else footer.append(make('p', 'footer-line', 'Something else on your mind? Message Sophie or Joe directly'));
+    const results = make('section', 'group');
+    results.hidden = true;
+    content.prepend(results);
     content.append(noMatch, footer);
     dialog.append(header, filters, count, content);
 
@@ -454,9 +485,7 @@
           content.scrollTop += box.top - viewport.top - 4;
         }
       });
-      const copy = Array.from(answer.querySelectorAll('p'), p => p.textContent).join(' ');
-      const index = normalise([item.title, item.topic, item.keywords, copy].join(' '));
-      return { row, id:item.id, topic: item.topic, index };
+      return { row, id:item.id, topic: item.topic };
     }
 
     let data = questions(options), entries = data.map(entry);
@@ -488,22 +517,23 @@
       else if(time>=dates.room)quick.splice(0,4,options.resident?'rooms':'entrance','confirm','menu','wear');
       else quick.splice(0,4,'cost','confirm','saved','dates');
       clear.hidden=!search.value;
-      const tokens = normalise(search.value).split(' ').filter(Boolean);
-      const terms = tokens.filter(word => !/^(a|an|the|i|we|our|do|does|can|is|are|my|to|for|it|will|should|in|of|on|with|at|us|and|have|be|you|your|there|much|how|what|whats|when|where)$/.test(word));
-      const words = terms.length ? terms : tokens;
-      const searching=words.length>0;
+      const found=find(data,search.value), searching=!!normalise(search.value);
       choices.hidden=searching;
       all.hidden=searching;
       for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.filter===selected));
       content.toggleAttribute('data-grouped',!searching && selected==='all');
       let matches = 0;
       for (const item of entries) {
-        const included = searching ? words.every(word => item.index.includes(word)) :
+        const included = searching ? found.includes(item.id) :
           selected==='quick' ? quick.includes(item.id) : (selected==='all' || selected===item.topic);
         item.row.hidden = !included;
         if (!included) item.row.open = false;
         if (included) matches++;
       }
+      // While somebody searches, the best answer sits at the top. Otherwise every question is back in its own place.
+      if(searching)found.forEach(id => results.append(entries.find(item => item.id===id).row));
+      else for(const item of entries)if(item.row.parentElement!==groups.get(item.topic)){for(const one of entries)groups.get(one.topic).append(one.row);break;}
+      results.hidden=!searching;
       for (const group of groups.values()) group.hidden = !group.querySelector('details:not([hidden])');
       noMatch.hidden = matches > 0;
       count.textContent = matches + (matches === 1 ? ' question' : ' questions');
@@ -542,5 +572,6 @@
     back.focus({ preventScroll: true });
     return dismiss;
   }
-  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, film, questions };
+  const find = search;
+  root.sjFAQ = { open, close, search, refresh: () => current?.refresh(), phone, saving, film, questions };
 })(window);

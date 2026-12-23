@@ -17,6 +17,17 @@ if(params.has('saved') && !history.state?.sjLent){
 }
 const held=supplied||typed||attempt?null:history.state;
 const recalled=held?.pending;
+// A sign-in email carries the household's link, and a mistyped address can send it to anybody. In a browser that did not ask
+// for the email that link opens nothing by itself (accounts.js), and a reload remembers so: only confirming an email does.
+// A new email asked for from such a page is no better, so its request says so (remember).
+const emailPrefix='sj-request-';
+const askedHere=()=>{
+  try{
+    const item=JSON.parse(localStorage.getItem(emailPrefix+attempt));
+    return !!item && !item.unasked;
+  }catch{return false;}
+};
+const unasked=attempt?!askedHere():!!held?.unasked;
 const short=(typed||held?.short||'').replaceAll('-','');
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 const utf8=text=>new TextEncoder().encode(text);
@@ -56,7 +67,7 @@ if(match){
     sessionStorage.setItem(temporary+slot,JSON.stringify({invite:value,until:Date.now()+3600000}));
   }catch{}
 }
-history.replaceState(slot?{pending:slot,...(short&&{short})}:missed?{short}:null,'',rawURL.pathname);
+history.replaceState(slot?{pending:slot,...(short&&{short}),...(unasked&&{unasked})}:missed?{short}:null,'',rawURL.pathname);
 
 const tag=match?await digest(value):'';
 // The household's names, sealed under this link by seal_names.py. Only the
@@ -86,9 +97,9 @@ export function written(display,people){
 }
 let sealed=null;
 const sealing=(match?openNames(value).catch(()=>null):Promise.resolve(null)).then(found=>sealed=found);
-const invalid=(supplied||!!code||!!recalled) && !match && !missed;
+// Only a link or code that came in the address can be broken. What this tab kept and has since run out is no invitation at all.
+const invalid=(supplied||(!!code&&!recalled)) && !match && !missed;
 const seenKey=tag?'sj-invite-seen-'+tag:'sj-invitation-played';
-const emailPrefix='sj-request-';
 function clearOldRequests(){
   try{
     const expired=Object.keys(localStorage).filter(k=>k.startsWith(emailPrefix) &&
@@ -101,6 +112,7 @@ export const personal={
   original:rawURL.href,
   // Asked for the email card by name, so the link must not open the invitation by itself.
   byEmail:params.has('signin'),
+  unasked,
   invalid,
   missed,
   carries:hash=>brief.test(hash)||hash.startsWith('#invite='),
@@ -123,7 +135,7 @@ export const personal={
   },
   remember(id,email){
     try{
-      localStorage.setItem(emailPrefix+id,JSON.stringify({email,tag,until:Date.now()+3600000}));
+      localStorage.setItem(emailPrefix+id,JSON.stringify({email,tag,until:Date.now()+3600000,...(unasked&&{unasked})}));
     }catch{}
   },
   email(){

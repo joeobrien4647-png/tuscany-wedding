@@ -27,6 +27,7 @@ function ink(name){
 }
 
 function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
+  const ours=()=>!!window.sjFirst.nothingToPay?.(ctx.invite?.people,ctx.invite?.free);
   const dialog=el('dialog','gp-record');
   dialog.setAttribute('aria-labelledby','gp-record-heading');
   const head=el('header','gp-record-head');
@@ -51,12 +52,12 @@ function savedReply({ctx,el,action,from,edit,read,foodLine,stayNote}){
     label.prepend(ink('tick'));
     body.append(label);
     receipt(body,{el,draft,foodLine,people:ctx.invite.people,free:ctx.invite.free});
-    body.append(el('p','gp-record-note',stayNote(draft.stay,ctx.now())));
+    if(draft.stay)body.append(el('p','gp-record-note',stayNote(draft.stay,ctx.now(),ours())));
   }
   let editing;
   function updateControls(){
     const info=body.querySelector('.gp-record-note');
-    if(info)info.textContent=stayNote(read().stay,ctx.now());
+    if(info)info.textContent=stayNote(read().stay,ctx.now(),ours());
     const enabled=!!edit && window.sjFirst.repliesOpen(ctx.now());
     if(editing===enabled)return;
     editing=enabled;
@@ -155,11 +156,11 @@ function travelRequest({el,action,ctx}){
 
 // Everyone invited can open the same link and sign in with their own email. Whoever is in can
 // also add an email for another person, which keeps that person's place for them.
-function shareAccess({el,action,sharing,said}){
+function shareAccess({el,action,sharing,said,ours}){
   if(window.sjAccess?.linked?.()){
     const simple=el('details','gp-sharing');
     simple.append(el('summary','','Sign in with my email'),
-      el('p','gp-share-lead','Your invitation link opened this for you. Signing in with your email as well shows our bank details and lets you send us a question'),
+      el('p','gp-share-lead','Your invitation link opened this for you. Signing in with your email as well '+(ours?'':'shows our bank details and ')+'lets you send us a question'),
       action('Sign in with my email','gp-share-add',()=>window.sjAccess.byEmail()));
     return simple;
   }
@@ -231,7 +232,7 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
   const status=el('span','gp-response');
   status.setAttribute('role','status');
   const faq=action('','fh-faq',()=>window.sjFAQ.open({
-    trigger:faq,now:ctx.now,resident:status.dataset.stay==='villa',ink,
+    trigger:faq,now:ctx.now,resident:status.dataset.stay==='villa',nothingToPay:!!window.sjFirst.nothingToPay?.(ctx.invite?.people,ctx.invite?.free),ink,
     get journey(){return window.sjFirst.travelCard.progress(ctx);},
     get multiple(){return profile.coming.filter(Boolean).length>1;},
     roomReady:()=>window.sjFirst.home.roomReady(ctx.now(),ctx.household),
@@ -294,7 +295,7 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
   try{still=localStorage.getItem('sj-still-rings')==='true';}catch{}
   setStill(still);
   foot.append(calendar,pause);
-  if(sharing || window.sjAccess?.linked?.())foot.append(shareAccess({el,action,sharing,said}));
+  if(sharing || window.sjAccess?.linked?.())foot.append(shareAccess({el,action,sharing,said,ours:!!window.sjFirst.nothingToPay?.(ctx.invite?.people,ctx.invite?.free)}));
   account.append(toggle,foot);
   account.addEventListener('toggle',()=>{
     if(account.open)account.scrollIntoView({block:'nearest'});
@@ -336,8 +337,8 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
     if(!fresh || !account.isConnected)return;
     profile=fresh;
     const count=profile.coming.filter(Boolean).length;
-    const stay=profile.stay==='villa'?'staying at La Conca':'staying nearby';
-    status.replaceChildren(ink('tick'),'Reply saved, '+count+' coming, '+stay);
+    const stay=profile.stay===''?'':profile.stay==='villa'?', staying at La Conca':', staying nearby';
+    status.replaceChildren(ink('tick'),'Reply saved, '+count+' coming'+stay);
     status.dataset.stay=profile.stay;
     if(record?.dialog.open)record.paint();
   };

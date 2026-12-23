@@ -405,7 +405,7 @@
     if(essentials){
       essentials.forms.receipt(main,{draft,people,free:invite.free,foodLine:essentials.foodLine,el,action,reply,details,food});
       confirmLost(main,essentials.merge.lostNeeds(base,draft,people),'Remove');
-      if(attending)main.append(el('p','gp-small gp-summary',essentials.stayNote(draft.stay)));
+      if(attending)main.append(el('p','gp-small gp-summary',essentials.stayNote(draft.stay,undefined,!!sj.nothingToPay?.(people,invite.free))));
       else if(state.profile && count(state.profile))main.append(el('p','gp-small',(people.length===1?'If you can’t come':'If nobody can come')+', we’ll also remove any songs you’ve requested'));
       return;
     }

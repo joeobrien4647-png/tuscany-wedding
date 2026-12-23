@@ -146,6 +146,8 @@
     const shares = here.length - without.length;
     return { shares, total: '\u00a3' + (SHARE_GBP * shares).toLocaleString('en-GB'), free: without.map(i => (people || [])[i]).filter(Boolean) };
   }
+  // Every place on the invitation is marked: they are our guests, and nothing on the site asks them to pay.
+  const nothingToPay = (people, free) => Array.isArray(people) && people.length > 0 && Array.isArray(free) && people.every((_, i) => free.includes(i));
   // 'Ada stays free', 'Ada and Bea stay free' (first names), or nothing when everyone coming pays.
   function freeLine(names) {
     if (!names || !names.length) return '';
@@ -437,7 +439,7 @@
   }
 
   const api = { shouldShowFirst, isLocalTest, copyProblems, WEDDING_MS, REPLIES_CLOSE_MS, SONGS_CLOSE_MS, SHARE_GBP, SHARE_DUE_MS, LOCKS, repliesOpen, songsOpen, weddingDay, countdown,
-    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, stayCost, freeLine, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals, questionRows, questionReply,
+    lockState, nextLock, cleanRooms, roomsOf, roomKey, roomChoices, roomCounts, VILLA_LIMITS, villaPeople, villaTallies, comingCount, stayCost, nothingToPay, freeLine, fill, ukDate, longDate, shareLine, shareParts, canChangeStay, dockStates, stayLabel, landing, householdRows, householdTotals, questionRows, questionReply,
     travelRows, ticketLine, arrivals, arrivalDay, adminReply, adminToggleComing, adminStay, adminRooms, adminSteps, adminFailureMessage };
   root.sjFirst = Object.assign(root.sjFirst || {}, api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

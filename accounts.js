@@ -3,7 +3,7 @@ import {readProfile,replyUpdate,essentials} from './essentials.js';
 import {personal,written,digest} from './personal-link.js';
 import {initializeApp} from './firebase-app.js';
 import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,
-  connectAuthEmulator,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signInAnonymously} from './firebase-auth.js';
+  connectAuthEmulator,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signInAnonymously,updateCurrentUser} from './firebase-auth.js';
 
 
 (() => {
@@ -65,6 +65,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   // linked: the place the household's link had given this phone before an email was tried. notice: why they are still in.
   // coming: a try of the link that has not been answered yet. missed: the last one got no answer.
   let linked=null, notice='', coming=null, missed=false;
+  // Set while a sign-in email waits on a phone the link already has in this invitation: its account and place, and the note
+  // that its film was seen.
+  let already=null;
   const travelReceipt='sj-travel-received-at';
   const readCopy=sj.store.travelCopy.read;
   function rememberReceipt(value){
@@ -148,7 +151,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     reset();
     forget();
     adrift='';
-    linked=null;
+    linked=already=null;
     retryVerification=undefined;
     personal.clear();
     await signOut(auth);
@@ -229,8 +232,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     },()=>{}));
     return ()=>{clearTimeout(timer);stops.forEach(stop=>stop());};
   }
+  const clock=()=>demo?.preview?.now?.()??Date.now();
   function householdProfile(raw){
-    return {...readProfile(raw,member.people),revision:revision(raw)};
+    return {...readProfile(raw,member.people,!window.sjFirst.repliesOpen(clock())),revision:revision(raw)};
   }
   async function latest(){
     const {token}=check(member?.token);
@@ -315,7 +319,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const welcome=await within(read('welcome/'+key));
     const people=welcome?.people;
     if (!Array.isArray(people) || !people.length || people.length>8 || !people.every(n=>typeof n==='string' && n.trim())) throw new Error('Invite');
-    const film='sj-film-linked-'+(await digest(key)).slice(0,24);
+    const film=await filmNote(key);
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
     // In by email with a place already and no link: somebody coming back on another phone, not a first visit.
     const cameBack=verifiedNow===true && !access.firstTime && !cameWithLink;
@@ -334,7 +338,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(verifiedNow)personal.opened();
     adrift='';
     missed=false;
-    linked=null;
+    linked=already=null;
     const said=notice;
     notice='';
     return {signedIn:true,...profile,...(said&&{notice:said})};
@@ -381,13 +385,25 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }
     return within(coming,7000);
   }
-  const ownPlace=()=>personal.key?{inviteKey:personal.key,link:personal.proof}:null;
+  // The link this page may try by itself. One that came in a sign-in email nobody here asked for does not count, unless the
+  // phone was in by it already.
+  const ownPlace=()=>already&&linked ? linked : personal.key&&(already||!personal.unasked)?{inviteKey:personal.key,link:personal.proof}:null;
   // A phone that is in by the link holds on to it while an email is tried, in case that email is refused.
   async function placeByLink(){
     const user=auth.currentUser;
     if(!user?.isAnonymous)return null;
-    const found=await within(openStore().then(()=>read('guestAccess/'+user.uid)),6000).catch(()=>null);
+    // No answer in time: what the card found when it came up still stands, as long as it is the same account.
+    const found=await within(openStore().then(()=>read('guestAccess/'+user.uid)),6000).catch(()=>null)
+      || (already?.uid===user.uid?already:null);
     return found?{inviteKey:found.inviteKey,link:found.link}:ownPlace();
+  }
+  // Whether the link has this phone in already. It only looks: nothing opens, nothing is claimed and the email stays unused.
+  async function inByLink(user){
+    if(!navigator.onLine)throw new Error('Offline');
+    await within(openStore(),20000);
+    if(stalled){stalled=false;goOffline(db);goOnline(db);}
+    const place=await within(membership(user,false));
+    already={uid:user.uid,inviteKey:place.inviteKey,link:place.link,film:await filmNote(place.inviteKey)};
   }
   // Back in by the link after a refused email, with the reason.
   async function stayIn(place,reason){
@@ -399,6 +415,19 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     notice=reason;
     return inspect();
   }
+  // An email account with no place here, most often one whose sign-in was cut off half way. The link opens the invitation for
+  // it as it would on any phone. The database wants a new account for that, so the email one is put back if the link is refused.
+  async function linkInstead(user){
+    let found=false;
+    missed=false;
+    try{found=await knock(ownPlace());}
+    catch(error){
+      missed=dropped(error);
+      if(missed)return false;   // it may still be answered (offerLink)
+    }
+    if(!found && auth.currentUser?.uid!==user.uid)await updateCurrentUser(auth,user).catch(()=>{});
+    return found;
+  }
   // The film a first sign-in still owes them, in case the signal or the page goes before it plays (guest.js).
   function owed(uid){
     const mark='sj-film-watched-'+uid;
@@ -406,6 +435,11 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   }
   // Signing in by email from a phone that is already in is not a first visit: the film they watched here still counts.
   const carry='sj-film-carry';
+  const filmNote=async key=>'sj-film-linked-'+(await digest(key)).slice(0,24);
+  // Each way back in by the link is a new account, so the invitation's own note counts too.
+  function keepFilm(uid,film){
+    try{if(['sj-film-watched-'+uid,film].some(key=>localStorage.getItem(key)==='yes'))localStorage.setItem(carry,String(Date.now()+3600000));}catch{}
+  }
   function carryFilm(uid){
     if(carriedTo===uid)return true;
     try{
@@ -420,8 +454,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   async function byEmail(){
     const {uid,film}=check(member?.token);
     const mine=await within(read('guestAccess/'+uid));
-    // Each way back in by the link is a new account, so the invitation's own note counts too.
-    try{if(['sj-film-watched-'+uid,film].some(key=>localStorage.getItem(key)==='yes'))localStorage.setItem(carry,String(Date.now()+3600000));}catch{}
+    keepFilm(uid,film);
     location.assign('/?signin=1#invite='+mine.inviteKey+'.'+mine.link);
   }
   // The household's own link, for the address an iPhone's home-screen icon keeps (save.js). It goes in the address bar
@@ -445,12 +478,18 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(link){
       const expected=personal.email();
       if(expected)return finish(expected);
-      // Someone already in on this phone, by email or by the link, has opened a sign-in email this page did not ask for,
-      // most often an old one. It is simply their way back in: their own session opens, the link goes unused and nothing
-      // is claimed. If that session has no place on this invitation, the link still waits for its email.
+      // Someone already in by email on this phone has opened a sign-in email this page did not ask for, most often an old
+      // one. It is simply their way back in: their own session opens, the link goes unused and nothing is claimed.
+      // Someone in by the household's link may well want the email: it was asked for in another browser, or over an hour ago.
+      // They choose between finishing the sign-in and opening the invitation as they are (form).
+      // If that session has no place on this invitation, the link still waits for its email.
       const here=auth.currentUser;
       if(here?.emailVerified || here?.isAnonymous){
         try{
+          if(here.isAnonymous){
+            await inByLink(here);
+            return {signedIn:false};
+          }
           const found=await open(false);
           link='';
           return found;
@@ -464,7 +503,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(auth.currentUser?.isAnonymous && personal.byEmail)return {signedIn:false};
     // Never keep a first-time guest waiting on this: after a few seconds the email card comes up instead.
     const nobody=!auth.currentUser || (auth.currentUser.isAnonymous && (turns || coming));
-    if(nobody && personal.key && !personal.byEmail){
+    if(nobody && ownPlace() && !personal.byEmail){
       const twice=missed;
       missed=false;
       try{await knock(ownPlace());}
@@ -479,7 +518,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       }
     }
     const user=auth.currentUser;
-    const confirmed=verifiedNow || (!!user && user===retryVerification);
+    const confirmed=verifiedNow || (!!user && user.uid===retryVerification?.uid);
     retryVerification=undefined;
     try{return await open(confirmed);}
     catch(error){
@@ -498,11 +537,12 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       reset();
       // This phone was let in by a link that has since been replaced, or by another household's.
       if(user?.isAnonymous){
-        if(auth.currentUser?.uid===user.uid)await signOut(auth);
-        if(personal.key && turns<2)return inspect(false,turns+1);
+        if(auth.currentUser?.uid===user.uid && (ownPlace() || !elsewhere))await signOut(auth);
+        if(ownPlace() && turns<2)return inspect(false,turns+1);
         problem='';
         return {signedIn:false};
       }
+      if(error.message==='Unfinished' && ownPlace() && !personal.byEmail && await linkInstead(user))return inspect();
       if(confirmed && linked){
         const back=await stayIn(linked,elsewhere ? 'That email already opens a different invitation, so your link has kept you in this one. Please use another email, or message Sophie or Joe and we’ll sort it out'
           : unavailable ? 'That email isn’t on this invitation, so your link has kept you in. If you’ve signed in with an email before, please use that one. If you’re stuck, message Sophie or Joe'
@@ -520,7 +560,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }
   }
   async function finish(email){
-    const url=link;
+    const url=link, before=auth.currentUser;
     link='';
     linked=await placeByLink();
     try{
@@ -530,6 +570,11 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         link=url;
         problem='Check your connection and enter the same email to try this link again';
         return {signedIn:false};
+      }
+      // Only the address was wrong. Firebase turns it away before the link is used up, so the right one still works.
+      if(error.code==='auth/invalid-email'){
+        link=url;
+        return {signedIn:false,slip:'That isn’t the address this link was sent to. Please check it and try again'};
       }
       // A used or expired link from someone still signed in here with that same email: open what they have.
       const here=auth.currentUser;
@@ -544,6 +589,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       problem='That email link couldn’t be used. Please request a new one below';
       return {signedIn:false};
     }
+    if(already)keepFilm(before?.uid,already.film);
     return inspect(true);
   }
   function sendProblem(error){
@@ -592,18 +638,32 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   function form({show,el,action,login,fail,boot,complete}){
     stopWaiting?.();
     const confirming=!!link, joining=!!personal.key;
+    // In by the link already: whatever becomes of the email, the invitation still opens from here as it always has.
+    const inAlready=!!already && !!auth.currentUser?.isAnonymous;
+    const openAsTheyAre=async()=>{
+      for(const button of wrap.closest('form').querySelectorAll('button'))button.disabled=true;
+      link='';
+      if(!auth.currentUser)linked=already=null;   // signed out in another tab since: what the link gave this phone is over
+      await boot();
+    };
     // An iPhone home-screen copy opened as its own app keeps its own storage, and the
     // sign-in email opens in the browser, so nobody can finish signing in from here.
     const apart=!confirming && !joining && window.navigator.standalone===true;
     // Joining, the card greets the household the film just named.
     const title=confirming?'Confirm your email':joining?(personal.names?.display||'Dear friends'):'Welcome back';
-    const intro=confirming?'Enter the same email you used to request this link':
+    const intro=confirming&&inAlready?'You’re already in. To finish signing in, enter the email you used to request this link':
+      confirming?'Enter the same email you used to request this link':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
       apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
       'Tap the link in our message to you and your invitation opens. If you’ve signed in with an email before, you can use that here instead';
-    const wrap=show(1,title,intro,confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link',async fields=>{
+    const send=confirming&&inAlready?'Finish signing in':confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link';
+    const wrap=show(1,title,intro,send,async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();
-      if(confirming) return complete(await busy(()=>finish(email)));
+      if(confirming){
+        const found=await busy(()=>finish(email));
+        if(found.slip)throw new Error(found.slip);   // the card stays as it is, with what they typed
+        return complete(found);
+      }
       if(demo && !demo.allowed(email))throw new Error('For this preview please use an address ending in @example.com.');
       if(!navigator.onLine)throw new Error('You’re offline. Reconnect to request your sign-in link');
       const request=personal.begin();
@@ -655,7 +715,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         inbox.append(heading,...advice,help,resend);
         main.append(junk,way,inbox);
       }
-    });
+    },inAlready?openAsTheyAre:undefined,'Open my invitation');
     if(joining&&!confirming){
       wrap.closest('.gp-shell').querySelector('h1').classList.add('gp-names');
     }
@@ -670,7 +730,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       wrap.append(hint);
     }
     if(confirming)wrap.append(action('Request a new link','gp-back',()=>{link='';login();}));
-    if(joining && !confirming && missed)offerLink(wrap,input,{el,action,boot});
+    if((joining || already) && !confirming && !inAlready && missed)offerLink(wrap,input,{el,action,boot});
     if(problem){fail(problem);problem='';}
     return confirming?null:wrap;
   }
