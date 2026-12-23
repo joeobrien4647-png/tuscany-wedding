@@ -1202,7 +1202,9 @@
     rows.forEach((r) => { r.n = Math.max(3, Math.round(r.el.textContent.length * 1.5)); });
   };
   const namesOf = (display) => {
-    const text = display.trim(), two = text.length > 14 && text.match(/^(.+?\s(?:&|and))\s+(.+)$/i);
+    // Four or more names break before the last two, so nobody is left alone on a line.
+    const text = display.trim(), many = text.split(',').length > 2 && text.match(/^(.+,)\s+(.+)$/);
+    const two = many || (text.length > 14 && text.match(/^(.+?\s(?:&|and))\s+(.+)$/i));
     return two ? [two[1], two[2] + ','] : [text + ','];
   };
   const setWho = (list) => {

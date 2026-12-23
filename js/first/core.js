@@ -146,10 +146,11 @@
     const shares = here.length - without.length;
     return { shares, total: '\u00a3' + (SHARE_GBP * shares).toLocaleString('en-GB'), free: without.map(i => (people || [])[i]).filter(Boolean) };
   }
-  // 'Ada stays free', 'Ada and Bea stay free', or nothing when everyone coming pays.
+  // 'Ada stays free', 'Ada and Bea stay free' (first names), or nothing when everyone coming pays.
   function freeLine(names) {
     if (!names || !names.length) return '';
-    const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    const first = names.map(name => name.trim().split(/\s+/)[0]);
+    const list = first.length === 1 ? first[0] : first.slice(0, -1).join(', ') + ' and ' + first[first.length - 1];
     return list + (names.length === 1 ? ' stays free' : ' stay free');
   }
 
