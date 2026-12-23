@@ -22,13 +22,21 @@
     o.append('Sophie ', el('span', '', '&'), ' Joe');
     return o;
   };
-  // Before a reply, seen means this person has watched the film here: opening the link, or signing in, is not watching it.
-  // Once the household has replied, a phone that has been here before opens straight on the weekend.
-  const watchedKey = () => access.watchedKey?.() || seenKey;
-  const seen = () => {
-    try { return [watchedKey(),...(state?.profile?[seenKey]:[])].some(key=>localStorage.getItem(key)==='yes'); } catch { return false; }
+  // Seen means this person has watched the film here. Opening the link, signing in, or someone else in the household
+  // watching it on this phone is not watching it. The household's link makes a new account each time it lets a phone in,
+  // so for a phone in by the link it is the invitation that has been watched here.
+  // Whoever signs out of an email and then taps the link gets it once more, with a Skip: it could be anybody's hand.
+  const watched = () => [access.watchedKey?.() || seenKey, access.linkedKey?.()].filter(Boolean);
+  // Until a household's link could open its invitation, one note served the whole phone. Somebody in by email since then,
+  // with a reply, has nothing under their own name and is not shown the film again. A sign-in that still owes them the film says 'due'.
+  const before = () => {
+    const own=access.watchedKey?.();
+    return !!(own && state?.profile && !access.linkedKey?.() && localStorage.getItem(own)===null && localStorage.getItem(seenKey)==='yes');
   };
-  const mark = () => { try { for (const key of [watchedKey(),seenKey]) localStorage.setItem(key,'yes'); } catch {} };
+  const seen = () => {
+    try { return watched().some(key=>localStorage.getItem(key)==='yes') || before(); } catch { return false; }
+  };
+  const mark = () => { try { for (const key of [...watched(),seenKey]) localStorage.setItem(key,'yes'); } catch {} };
   const count = data => data.coming.filter(Boolean).length;
   // The reply as this phone loaded it. Saving compares against it, so later refreshes must not touch it.
   const copy = reply => reply ? JSON.parse(JSON.stringify(reply)) : null;
@@ -39,6 +47,7 @@
   let draft, base=null, merged=false, revision, state, frame, disposeReveal = () => {}, pending = false;
   const setView = pane => {
     window.sjFAQ?.close();
+    window.sjSave?.close();
     window.sjVisit?.close();
     disposeReveal(); disposeReveal=()=>{};
     window.sjCinema?.cancel();
@@ -423,17 +432,32 @@
       // The opening may still be playing: if it has not stopped at the names, it carries on.
       const must=!state.profile;
       const film=await cinema.open({must})||cinema.play(access.film('first',must),{must});
+      if(!state?.signedIn){revealing=false;return;}
       // Nothing rises over the last shot for a household that can't come, so their film plays right out.
       const end=await (state.profile&&!count(state.profile)?film.finished:film.landing);
-      if(end==='cancel'){revealing=false;return;}
+      if(end==='cancel'||!state?.signedIn){revealing=false;return;}
       if(end!=='missed')mark();
       next();
     })();
   }
+  // An email was refused on a phone the household's link had already let in. They are in as before, and this says why.
+  function stillIn(){
+    const {notice}=state;
+    delete state.notice;
+    show(0,'You’re still in',notice,'Open my invitation',()=>afterLogin(),()=>access.byEmail(),'Try another email');
+  }
   function afterLogin(options){
     if(!state?.signedIn) return login();
-    // A fresh sign-in with no reply yet always starts with the film, whatever this phone has seen before.
-    if(!revealing && (cue==='first'||!seen()||(!state.profile&&access.justJoined?.()))) return reveal(options);
+    if(state.notice)return stillIn();
+    if(state.profile && access.cameBack?.())mark();
+    // Taking a place on the invitation always starts with the film, whoever has replied and whatever this phone has
+    // seen before. So does any fresh sign-in until there is a reply.
+    if(!revealing){
+      if(cue==='first'||!seen()||access.firstTime?.()||(!state.profile&&access.justJoined?.()))return reveal(options);
+      // The opening before sign-in waits at the names for the whole film. When that is not coming it must not stay over the page.
+      mark();
+      window.sjCinema?.stop?.();
+    }
     invite=access.invitation();
     people=invite.people;
     if(!state.profile && !sj.repliesOpen(now())) {
@@ -648,7 +672,8 @@
       sj.minute.play({root:host,quick:true});
       sj.home.show({root:host,ctx:{invite,household,now,openPlan,justReplied:replied===true,weddingMs:window.sjCalendar?.weddingMs}});
       window.sjAnswer?.home();
-    }catch{
+    }catch(error){
+      if(here() && await window.sjFreshen?.(error))return location.reload();
       // The page behind the moment after a reply cannot be used until something is put there.
       if(here())return savedGuide(retry);
     }

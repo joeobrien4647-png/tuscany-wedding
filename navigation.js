@@ -5,7 +5,7 @@
   if(!root || !window.history.pushState)return;
   const marker='sjGuestPanel';
   let unwinding=false;
-  const button=()=>root.querySelector('dialog[open] :is(.faq-close,.srj-close,.visit-close,.gp-record-close)')
+  const button=()=>root.querySelector('dialog[open] :is(.faq-close,.sv-close,.srj-close,.visit-close,.gp-record-close)')
     || root.querySelector('.fc-travel .tc-tray .tc-back:enabled')
     || root.querySelector('.fc-card .fc-close')
     || root.querySelector('.gp-controls .gp-back')

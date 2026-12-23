@@ -3,7 +3,7 @@
   "short_name": "Sophie & Joe",
   "description": "Sophie and Joe are getting married in Tuscany on Saturday 29 May 2027.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/?saved=1",
   "scope": "/",
   "display": "browser",
   "background_color": "#101b27",

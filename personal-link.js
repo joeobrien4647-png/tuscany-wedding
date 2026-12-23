@@ -10,13 +10,18 @@ const supplied=rawURL.hash.startsWith('#invite=');
 const typed=brief.exec(rawURL.hash)?.[1];
 // Until somebody signs in the tab keeps the code. A page stopped by a weak signal, or one a phone put to sleep
 // for longer than the invitation itself is kept, opens the same invitation again.
+// The address an iPhone's home-screen icon keeps says that it is one, so the button to save the site stays away (save.js).
+// The same address in a tab that still has the guide open is not somebody arriving from the icon.
+if(params.has('saved') && !history.state?.sjLent){
+  try{localStorage.setItem('sj-saved-to-phone','yes');}catch{}
+}
 const held=supplied||typed||attempt?null:history.state;
 const recalled=held?.pending;
 const short=(typed||held?.short||'').replaceAll('-','');
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 const utf8=text=>new TextEncoder().encode(text);
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
-const digest=async text=>hex(await crypto.subtle.digest('SHA-256',utf8(text)));
+export const digest=async text=>hex(await crypto.subtle.digest('SHA-256',utf8(text)));
 function recover(id){
   try{
     const item=JSON.parse(sessionStorage.getItem(temporary+id));
@@ -94,6 +99,8 @@ function clearOldRequests(){
 clearOldRequests();
 export const personal={
   original:rawURL.href,
+  // Asked for the email card by name, so the link must not open the invitation by itself.
+  byEmail:params.has('signin'),
   invalid,
   missed,
   carries:hash=>brief.test(hash)||hash.startsWith('#invite='),

@@ -96,6 +96,7 @@ function panorama(inner,el,names){
   inner.before(cover);
   const sound=inner.closest('.fh')?.querySelector('.fh-sound');
   if(sound)cover.append(sound);
+  window.sjSave.offer(cover);
   return (place,after)=>{
     thanks.hidden=!after;
     const image=cover.querySelector('.gp-panorama');
@@ -155,6 +156,13 @@ function travelRequest({el,action,ctx}){
 // Everyone invited can open the same link and sign in with their own email. Whoever is in can
 // also add an email for another person, which keeps that person's place for them.
 function shareAccess({el,action,sharing,said}){
+  if(window.sjAccess?.linked?.()){
+    const simple=el('details','gp-sharing');
+    simple.append(el('summary','','Sign in with my email'),
+      el('p','gp-share-lead','Your invitation link opened this for you. Signing in with your email as well shows our bank details and lets you send us a question'),
+      action('Sign in with my email','gp-share-add',()=>window.sjAccess.byEmail()));
+    return simple;
+  }
   const box=el('details','gp-sharing'), list=el('ul','gp-sharers'), says=el('p','gp-share-says');
   const form=el('form','gp-share-form'), label=el('label','','Their email'), input=el('input'), add=el('button','gp-share-add','Add email');
   says.setAttribute('role','status');
@@ -225,7 +233,7 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
   const faq=action('','fh-faq',()=>window.sjFAQ.open({
     trigger:faq,now:ctx.now,resident:status.dataset.stay==='villa',ink,
     get journey(){return window.sjFirst.travelCard.progress(ctx);},
-    get multiple(){return profile.coming.filter(Boolean).length>1;},shared:!!sharing,
+    get multiple(){return profile.coming.filter(Boolean).length>1;},
     roomReady:()=>window.sjFirst.home.roomReady(ctx.now(),ctx.household),
     onStay:()=>window.sjFirst.cards.open('stay',ctx,{root:document.getElementById('first'),from:faq}),
     onRoom:()=>ctx.openPlan('room',faq),
@@ -233,7 +241,8 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
     onTravel:()=>travel.click(),onConfirm:()=>request.hidden?travel.click():request.click(),onWeekend:()=>weekend.click(),onWear:()=>window.sjFirst.cards.open('weekend',ctx,{root:document.getElementById('first'),from:faq,data:'guide'}),
     onPass:()=>ctx.openPlan('pass',faq),onSongs:()=>songs.click(),onEdit:edit,onAccess:preferences,
     onFood:()=>edit('food'),onReveals:key=>ctx.showReveal(key,faq),
-    onAsk:window.sjAccess?.ask,get email(){return window.sjAccess?.asker?.()||'';}
+    onGuide:window.sjSave.phone()?()=>window.sjSave.open(faq):undefined,
+    onAsk:window.sjAccess?.linked?.()?undefined:window.sjAccess?.ask,get email(){return window.sjAccess?.asker?.()||'';}
   }));
   // Keep the live music status and the original handler for each destination.
   const shortcut=(button,key,title)=>{
@@ -285,7 +294,7 @@ export function guide({inner,el,names,action,ctx,profile,edit,preferences,foodLi
   try{still=localStorage.getItem('sj-still-rings')==='true';}catch{}
   setStill(still);
   foot.append(calendar,pause);
-  if(sharing)foot.append(shareAccess({el,action,sharing,said}));
+  if(sharing || window.sjAccess?.linked?.())foot.append(shareAccess({el,action,sharing,said}));
   account.append(toggle,foot);
   account.addEventListener('toggle',()=>{
     if(account.open)account.scrollIntoView({block:'nearest'});

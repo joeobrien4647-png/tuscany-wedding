@@ -37,6 +37,12 @@
       if(!card.live())return;
       bank.replaceChildren(el('h3','','Paying your share'));
       bank.hidden=false;
+      if(saved?.byEmail){
+        // This phone opened from the link alone, which anybody could pass on.
+        bank.append(el('p','stay-bank-wait','To keep our bank details private, they only show once you’ve signed in with your email'),
+          button('stay-bank-copy stay-bank-email','Sign in with my email',()=>window.sjAccess.byEmail()));
+        return;
+      }
       if(!saved){bank.append(el('p','stay-bank-wait',failed?'We couldn’t load our bank details. Close this and open it again, or message Sophie or Joe':'Our bank details will show here shortly'));return;}
       const rows=el('dl','stay-bank-rows');
       const said=el('p','stay-bank-said');

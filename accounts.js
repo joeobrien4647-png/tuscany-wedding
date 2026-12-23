@@ -1,9 +1,9 @@
 import './invitation-core.js';
 import {readProfile,replyUpdate,essentials} from './essentials.js';
-import {personal,written} from './personal-link.js';
+import {personal,written,digest} from './personal-link.js';
 import {initializeApp} from './firebase-app.js';
 import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemoryPersistence,
-  connectAuthEmulator,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from './firebase-auth.js';
+  connectAuthEmulator,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signInAnonymously} from './firebase-auth.js';
 
 
 (() => {
@@ -59,6 +59,12 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   let link=isSignInWithEmailLink(auth,personal.original)?personal.original:'';
   const cue=personal.cue(!!link);
   let member, listener, lost, refreshed, problem, retryVerification;
+  // A sign-in that has to be tried again is still the same sign-in, so what it started from is worked out once.
+  const cameWithLink=!!personal.key;
+  let claimant, carriedTo;
+  // linked: the place the household's link had given this phone before an email was tried. notice: why they are still in.
+  // coming: a try of the link that has not been answered yet. missed: the last one got no answer.
+  let linked=null, notice='', coming=null, missed=false;
   const travelReceipt='sj-travel-received-at';
   const readCopy=sj.store.travelCopy.read;
   function rememberReceipt(value){
@@ -87,28 +93,63 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     return member?.newerJourney && member.token===key?{draft:copy.draft,tickets:[]}:copy;
   };
   const ready = new Promise(resolve => {
-    onAuthStateChanged(auth,user => {
-      resolve();
-      if (member && user?.uid !== member.uid) invalidate(false);
-    });
+    onAuthStateChanged(auth,() => {resolve();changed();});
   });
-  function reset(retainLocal=false){
-    if (listener) listener();
+  // While this tab signs in, a change of account is its own doing.
+  let opening=0, adrift='';
+  async function busy(work){
+    opening++;
+    try{return await work();}
+    finally{opening--;changed();}
+  }
+  // Another tab on this phone has changed who is signed in. Signed out there is signed out here. Any other account, most
+  // often the same guest now in by email, is followed.
+  function changed(){
+    const uid=auth.currentUser?.uid;
+    if(opening || (member?uid===member.uid:!adrift))return;
+    if(uid){
+      const token=member?.token;
+      reset();
+      adrift='following';
+      follow(uid,token);
+    }else if(adrift!=='out')invalidate(false);
+  }
+  // The new account may still be taking its place, or about to be refused and give way to another. One that belongs to a
+  // different household gets a few seconds to do so before this tab opens it.
+  async function follow(uid,token){
+    const until=Date.now()+8000;
+    for(let wait=400;auth.currentUser?.uid===uid && !member;wait=Math.min(wait*1.5,5000)){
+      const place=await read('guestAccess/'+uid).catch(()=>null);
+      if(auth.currentUser?.uid!==uid || member)return;
+      if(place && (!token || place.inviteKey===token || Date.now()>until))return location.reload();
+      await new Promise(resolve=>setTimeout(resolve,wait));
+    }
+  }
+  function reset(){
+    listener?.();
     listener = null;
     member = undefined;
-    if(retainLocal)return;
-    retryVerification=undefined;
+  }
+  // What this phone keeps for a household goes when they sign out here, or when another household opens. Nothing else clears it.
+  function forget(){
     sj.store.travelCopy.clear();
     rememberReceipt(null);
   }
   function invalidate(endSession=true){
+    const uid=member?.uid;
     reset();
+    retryVerification=undefined;
+    adrift='out';
     problem = 'Please sign in again to open your invitation';
     lost?.();
-    if(endSession)signOut(auth).catch(()=>{});
+    if(endSession && uid && auth.currentUser?.uid===uid)signOut(auth).catch(()=>{});
   }
   async function exit(){
     reset();
+    forget();
+    adrift='';
+    linked=null;
+    retryVerification=undefined;
     personal.clear();
     await signOut(auth);
   }
@@ -118,6 +159,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   // Bank details are read fresh each time and never kept on the phone.
   async function bank(){
     if(!member)return null;
+    if(member.linked)return {byEmail:true};
     const saved=await read('members/payment').catch(()=>null);
     const text=v=>typeof v==='string'?v.trim().slice(0,60):'';
     const out={accountName:text(saved?.accountName),sortCode:text(saved?.sortCode),accountNumber:text(saved?.accountNumber)};
@@ -199,13 +241,16 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const getGrant=async()=>{
       try{return await read(path);}
       catch(error){
-        if(!/permission.denied/i.test(error.message+' '+error.code)) throw error;
+        if(!denied(error)) throw error;
         return null;
       }
     };
     let grant=await getGrant();
     // Only a completed email sign-in can begin a claim. Opening the invite has no side effects.
-    if(!grant && verifiedNow && personal.key){
+    const claiming=!grant && verifiedNow && !!personal.key;
+    if(claiming){
+      claimant=user.uid;
+      owed(user.uid);
       const key=personal.key;
       // The hosts' own account may write anywhere, so the database cannot refuse it a place that is taken.
       // For that account alone the page looks first, and leaves alone what the database would have refused.
@@ -225,7 +270,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       try{if(!host || await empty('inviteClaims/'+key))await update(ref(db),batch);}
       catch(error){
         // A second tab for this same account may already have won.
-        if(!/permission.denied/i.test(error.message+' '+error.code))throw error;
+        if(!denied(error))throw error;
       }
       grant=await getGrant();
       // Someone is in already. Take a place of their own: the one kept for this email if it was added, or else a free one.
@@ -238,7 +283,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
             ['inviteJoins/'+key+'/'+seat]:{uid:user.uid,proof:personal.proof,at}
           });
         }catch(error){
-          if(!/permission.denied/i.test(error.message+' '+error.code))throw error;
+          if(!denied(error))throw error;
           continue;
         }
         grant=await getGrant();
@@ -246,46 +291,151 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         if(grant)set(ref(db,'inviteJoins/'+key+'/'+seat+'/email'),user.email).catch(()=>{});
       }
     }
+    const firstTime=!!grant && claimant===user.uid;
     // No place and a link, but no sign-in just now: only the email is missing. No place otherwise: refused.
     if(!grant)throw new Error(personal.key && !verifiedNow?'Unfinished':'Membership');
     // This email has a place, on a different invitation from the link on this page.
     if(personal.key && grant.inviteKey!==personal.key)throw new Error('Elsewhere');
-    return grant;
+    return {...grant,firstTime};
   }
   async function open(verifiedNow){
     const user=auth.currentUser;
     if(!user) return {signedIn:false};
-    if(!user.emailVerified) throw new Error('Unverified');
+    if(!user.emailVerified && !user.isAnonymous) throw new Error('Unverified');
     if(!navigator.onLine)throw new Error('Offline');
     await within(openStore(),20000);
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
     // After a try that ran out of time, start the connection again now, not when Firebase next gets round to it.
     if(stalled){stalled=false;goOffline(db);goOnline(db);}
+    const carried=verifiedNow && carryFilm(user.uid);
     const accessPath = 'guestAccess/'+user.uid;
     const access=await within(membership(user,verifiedNow));
     const key=access?.inviteKey;
-    if(!/^[A-Za-z0-9_-]{16,64}$/.test(key||'') || access.email!==user.email) throw new Error('Membership');
+    if(!/^[A-Za-z0-9_-]{16,64}$/.test(key||'') || !fits(access,user)) throw new Error('Membership');
     const welcome=await within(read('welcome/'+key));
     const people=welcome?.people;
     if (!Array.isArray(people) || !people.length || people.length>8 || !people.every(n=>typeof n==='string' && n.trim())) throw new Error('Invite');
+    const film='sj-film-linked-'+(await digest(key)).slice(0,24);
     if(auth.currentUser?.uid!==user.uid)throw new Error('Session changed');
+    // In by email with a place already and no link: somebody coming back on another phone, not a first visit.
+    const cameBack=verifiedNow===true && !access.firstTime && !cameWithLink;
     personal.clear();
+    if(!sj.store.travelCopy.holds(key))forget();
     // Places on this invitation that aren't charged for the villas: children. Anything else in the list is ignored.
     const free=Object.values(welcome.free&&typeof welcome.free==='object'?welcome.free:{}).filter(i=>Number.isInteger(i)&&i>=0&&i<people.length);
-    member={uid:user.uid,token:key,people,free,justJoined:verifiedNow===true,display:welcome.display?written(welcome.display,people):people.join(' & ')};
+    member={uid:user.uid,token:key,people,free,film,linked:user.isAnonymous,cameBack,justJoined:verifiedNow===true,firstTime:access.firstTime===true && !carried,display:welcome.display?written(welcome.display,people):people.join(' & ')};
     const raw=await within(load(key));
     const membershipRef=ref(db,accessPath);
-    const observe=s=>{if(s.val()?.inviteKey!==key || s.val()?.email!==user.email) invalidate();};
+    const observe=s=>{if(s.val()?.inviteKey!==key || !fits(s.val(),user)) invalidate();};
     listener?.();
     const profile=told(raw);
     const stops=[onValue(membershipRef,observe,()=>invalidate()),watchReply(key)];
     listener=()=>stops.forEach(stop=>stop());
     if(verifiedNow)personal.opened();
-    return {signedIn:true,...profile};
+    adrift='';
+    missed=false;
+    linked=null;
+    const said=notice;
+    notice='';
+    return {signedIn:true,...profile,...(said&&{notice:said})};
   }
-  const refused=error=>['Membership','Elsewhere','Unfinished'].includes(error.message) || /permission.denied/i.test(error.message+' '+error.code);
+  // An email account's place carries its address. A phone let in by the household's link has none.
+  const fits=(access,user)=>user.isAnonymous ? !access?.email && typeof access?.link==='string' : access?.email===user.email;
+  // Once somebody has signed in, the link they were sent opens the invitation again on a phone that has forgotten them,
+  // with no email to wait for. Until then the database refuses it and the email card comes up as usual.
+  // Two tabs opened at the same moment take turns, or one could give up the account the other is about to use.
+  async function wayBack(place){
+    await openStore();
+    const turn=()=>takePlace(place);
+    if(!navigator.locks)return turn();
+    let mine=false;
+    try{return await navigator.locks.request('sj-way-back',{signal:AbortSignal.timeout(5000)},()=>{mine=true;return turn();});}
+    catch(error){
+      if(mine)throw error;
+      return turn();
+    }
+  }
+  async function takePlace(place){
+    for(let turn=0;turn<4;turn++){
+      const {user}=await signInAnonymously(auth);
+      const path='guestAccess/'+user.uid;
+      const error=await set(ref(db,path),place).then(()=>null,failed=>failed);
+      // A phone keeps one account. If a second tab opened the link at the same moment and its account is the one kept, use that.
+      if(auth.currentUser?.uid!==user.uid)continue;
+      if(!error)return true;
+      if(!denied(error))throw error;
+      const mine=await read(path).catch(()=>null);
+      if(mine)return mine.inviteKey===place.inviteKey;
+      await user.delete().catch(()=>signOut(auth));
+      return false;
+    }
+    return false;
+  }
+  // One try of the link at a time. A slow one is still listened for once the card is up (offerLink).
+  function knock(place){
+    if(!navigator.onLine)return Promise.reject(new Error('Offline'));
+    if(stalled && db){stalled=false;goOffline(db);goOnline(db);}
+    if(!coming){
+      const trying=coming=wayBack(place), done=()=>{if(coming===trying)coming=null;};
+      trying.then(done,done);
+    }
+    return within(coming,7000);
+  }
+  const ownPlace=()=>personal.key?{inviteKey:personal.key,link:personal.proof}:null;
+  // A phone that is in by the link holds on to it while an email is tried, in case that email is refused.
+  async function placeByLink(){
+    const user=auth.currentUser;
+    if(!user?.isAnonymous)return null;
+    const found=await within(openStore().then(()=>read('guestAccess/'+user.uid)),6000).catch(()=>null);
+    return found?{inviteKey:found.inviteKey,link:found.link}:ownPlace();
+  }
+  // Back in by the link after a refused email, with the reason.
+  async function stayIn(place,reason){
+    try{if(!await knock(place))return null;}
+    catch(error){missed=dropped(error);return null;}
+    try{localStorage.removeItem(carry);}catch{}
+    personal.clear();
+    linked=null;
+    notice=reason;
+    return inspect();
+  }
+  // The film a first sign-in still owes them, in case the signal or the page goes before it plays (guest.js).
+  function owed(uid){
+    const mark='sj-film-watched-'+uid;
+    try{if(localStorage.getItem(mark)===null)localStorage.setItem(mark,'due');}catch{}
+  }
+  // Signing in by email from a phone that is already in is not a first visit: the film they watched here still counts.
+  const carry='sj-film-carry';
+  function carryFilm(uid){
+    if(carriedTo===uid)return true;
+    try{
+      const until=Number(localStorage.getItem(carry));
+      localStorage.removeItem(carry);
+      if(!(until>Date.now()))return false;
+      localStorage.setItem('sj-film-watched-'+uid,'yes');
+      carriedTo=uid;
+      return true;
+    }catch{return false;}
+  }
+  async function byEmail(){
+    const {uid,film}=check(member?.token);
+    const mine=await within(read('guestAccess/'+uid));
+    // Each way back in by the link is a new account, so the invitation's own note counts too.
+    try{if(['sj-film-watched-'+uid,film].some(key=>localStorage.getItem(key)==='yes'))localStorage.setItem(carry,String(Date.now()+3600000));}catch{}
+    location.assign('/?signin=1#invite='+mine.inviteKey+'.'+mine.link);
+  }
+  // The household's own link, for the address an iPhone's home-screen icon keeps (save.js). It goes in the address bar
+  // and nowhere else: never store it, show it or log it. The database lets a member read it, or it stays unread.
+  async function ownLink(){
+    const {uid,token,linked}=check(member?.token);
+    const proof=await read(linked?'guestAccess/'+uid+'/link':'invitePasses/'+token+'/proof');
+    check(token);
+    return typeof proof==='string' && /^[A-Za-z0-9_-]{43}$/.test(proof)?token+'.'+proof:'';
+  }
+  const denied=error=>/permission.denied/i.test(error.message+' '+error.code);
+  const refused=error=>['Membership','Elsewhere','Unfinished'].includes(error.message) || denied(error);
   const dropped=error=>!navigator.onLine || /offline|network|unavailable|disconnected|failed to fetch|importing a module|load failed|module script/i.test(error.message+' '+error.code);
-  async function inspect(verifiedNow=false){
+  async function inspect(verifiedNow=false,turns=0){
     await ready;
     if(personal.invalid){
       link='';
@@ -295,48 +445,84 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(link){
       const expected=personal.email();
       if(expected)return finish(expected);
-      // Someone already signed in on this phone has opened a sign-in email this page did not ask for, most often
-      // an old one. It is simply their way back in: their own session opens, the link goes unused and nothing
+      // Someone already in on this phone, by email or by the link, has opened a sign-in email this page did not ask for,
+      // most often an old one. It is simply their way back in: their own session opens, the link goes unused and nothing
       // is claimed. If that session has no place on this invitation, the link still waits for its email.
       const here=auth.currentUser;
-      if(here?.emailVerified){
+      if(here?.emailVerified || here?.isAnonymous){
         try{
           const found=await open(false);
           link='';
           return found;
         }catch(error){
-          reset(true);
+          reset();
           if(!refused(error) && dropped(error) && here===auth.currentUser)return {signedIn:false,reconnect:true};
         }
       }
       return {signedIn:false};
+    }
+    if(auth.currentUser?.isAnonymous && personal.byEmail)return {signedIn:false};
+    // Never keep a first-time guest waiting on this: after a few seconds the email card comes up instead.
+    const nobody=!auth.currentUser || (auth.currentUser.isAnonymous && (turns || coming));
+    if(nobody && personal.key && !personal.byEmail){
+      const twice=missed;
+      missed=false;
+      try{await knock(ownPlace());}
+      catch(error){
+        // No answer is not a no, so the card offers the link again.
+        missed=dropped(error);
+        if(missed){
+          if(twice)problem='We still can’t reach your invitation. Please check your signal, or try mobile data if you’re on Wi-Fi';
+          return {signedIn:false};
+        }
+        if(auth.currentUser?.isAnonymous)await signOut(auth).catch(()=>{});
+      }
     }
     const user=auth.currentUser;
     const confirmed=verifiedNow || (!!user && user===retryVerification);
     retryVerification=undefined;
     try{return await open(confirmed);}
     catch(error){
+      // Another tab has signed this phone in meanwhile: go with that account. Nobody is signed out.
+      if(user && auth.currentUser && auth.currentUser.uid!==user.uid && turns<4){
+        reset();
+        return inspect(false,turns+1);
+      }
       const unavailable=refused(error), elsewhere=error.message==='Elsewhere';
-      if(!unavailable && dropped(error) && user?.emailVerified && user===auth.currentUser){
-        // Keep device-only items through a failed read. No household UI without a fresh access check.
+      if(!unavailable && dropped(error) && (user?.emailVerified||user?.isAnonymous) && user===auth.currentUser){
+        // No household UI without a fresh access check.
         if(confirmed)retryVerification=user;
-        reset(true);
+        reset();
         return {signedIn:false,reconnect:true};
       }
-      // An email that opens a different invitation stays signed in to its own, with what this phone keeps for it.
-      reset(elsewhere);
-      if(confirmed && !elsewhere)await signOut(auth);
+      reset();
+      // This phone was let in by a link that has since been replaced, or by another household's.
+      if(user?.isAnonymous){
+        if(auth.currentUser?.uid===user.uid)await signOut(auth);
+        if(personal.key && turns<2)return inspect(false,turns+1);
+        problem='';
+        return {signedIn:false};
+      }
+      if(confirmed && linked){
+        const back=await stayIn(linked,elsewhere ? 'That email already opens a different invitation, so your link has kept you in this one. Please use another email, or message Sophie or Joe and we’ll sort it out'
+          : unavailable ? 'That email isn’t on this invitation, so your link has kept you in. If you’ve signed in with an email before, please use that one. If you’re stuck, message Sophie or Joe'
+          : 'We couldn’t sign you in with that email just now, so your link has kept you in. Please try it again later');
+        if(back)return back;
+      }
+      // An email that opens a different invitation stays signed in to its own.
+      if(confirmed && !elsewhere && auth.currentUser?.uid===user.uid)await signOut(auth);
       problem=elsewhere ? (confirmed?'That email already opens a different invitation. Please use another email for this one, or message Sophie or Joe and we’ll sort it out':'')
         : error.message==='Unfinished' ? 'Please pop your email in once more to finish opening your invitation'
         : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again'
         : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out'
-        : 'For your first visit, open the link in our message to you. If you’ve already joined, use the email you signed in with';
+        : 'We couldn’t find an invitation for that email. Please tap the link in our message to you and your invitation opens. If you’ve signed in with an email before, check it was this one';
       return {signedIn:false};
     }
   }
   async function finish(email){
     const url=link;
     link='';
+    linked=await placeByLink();
     try{
       await signInWithEmailLink(auth,email,url);
     }catch(error){
@@ -350,6 +536,10 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       if(here?.emailVerified && String(here.email||'').toLowerCase()===String(email).toLowerCase()){
         const found=await inspect();
         if(found.signedIn || found.reconnect || problem)return found;
+      }
+      if(linked){
+        const back=await stayIn(linked,'That sign-in email has already been used, or has run out, so your link has kept you in. To sign in by email, please ask for a new one');
+        if(back)return back;
       }
       problem='That email link couldn’t be used. Please request a new one below';
       return {signedIn:false};
@@ -381,6 +571,23 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     line.id='gp-mail-destination';
     pane.querySelector('h1').setAttribute('aria-describedby',line.id);
   }
+  // The link got no answer, which says nothing about whether it works. Offer it again under the email box, and if the
+  // answer turns up while nobody has typed anything, open the invitation.
+  function offerLink(main,input,{el,action,boot}){
+    const row=el('div','gp-link-again');
+    const again=action('Try the link again','gp-back',async()=>{
+      again.disabled=true;
+      again.textContent='One moment…';
+      await boot();
+    });
+    row.append(el('p','gp-small','If one of you has signed in before, your link opens this with no email'),again);
+    main.closest('form').append(row);
+    coming?.then(found=>{
+      if(!main.isConnected || again.disabled)return;
+      if(!found)row.remove();
+      else if(!input.value)boot();
+    },()=>{});
+  }
   let stopWaiting;
   function form({show,el,action,login,fail,boot,complete}){
     stopWaiting?.();
@@ -393,10 +600,10 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     const intro=confirming?'Enter the same email you used to request this link':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
       apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
-      'Use the email you signed in with. For your first visit, open the link in our message to you';
+      'Tap the link in our message to you and your invitation opens. If you’ve signed in with an email before, you can use that here instead';
     const wrap=show(1,title,intro,confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link',async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();
-      if(confirming) return complete(await finish(email));
+      if(confirming) return complete(await busy(()=>finish(email)));
       if(demo && !demo.allowed(email))throw new Error('For this preview please use an address ending in @example.com.');
       if(!navigator.onLine)throw new Error('You’re offline. Reconnect to request your sign-in link');
       const request=personal.begin();
@@ -463,6 +670,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       wrap.append(hint);
     }
     if(confirming)wrap.append(action('Request a new link','gp-back',()=>{link='';login();}));
+    if(joining && !confirming && missed)offerLink(wrap,input,{el,action,boot});
     if(problem){fail(problem);problem='';}
     return confirming?null:wrap;
   }
@@ -540,7 +748,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     return sharers();
   }
   async function request(route,body){
-    if(route==='state')return inspect();
+    if(route==='state')return busy(()=>inspect());
     if(route==='signout')return exit();
     await connected();
     if(route==='refresh')return latest();
@@ -647,9 +855,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   },true);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   window.sjAccess={
-    cue,form,request,changeSong,essentials,bank,ask,ticketRefused:()=>ticketRefused,asker:()=>auth.currentUser?.email||'',preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
+    cue,form,request,changeSong,essentials,bank,ask,byEmail,ownLink,linked:()=>!!member?.linked,ticketRefused:()=>ticketRefused,asker:()=>auth.currentUser?.email||'',preview:demo?.preview,caption:demo?'Private rehearsal  ·  Local email only':'',
     seenKey:personal.seenKey, film:(cue,must)=>'/invitation.html'+(must?'?must':''), invitation:()=>member,
-    watchedKey:()=>member ? 'sj-film-watched-'+member.uid : '', justJoined:()=>!!member?.justJoined,
+    watchedKey:()=>member ? 'sj-film-watched-'+member.uid : '', linkedKey:()=>member?.linked ? member.film : '', justJoined:()=>!!member?.justJoined, firstTime:()=>!!member?.firstTime, cameBack:()=>!!member?.cameBack,
     filmNames:()=>member ? {display:member.display,people:member.people} : null,
     onRefresh:fn=>{refreshed=fn;},onLost:fn=>{lost=fn;}
   };

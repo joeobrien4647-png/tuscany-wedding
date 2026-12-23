@@ -1438,7 +1438,7 @@
       root.clearTimeout(r.panelTimer);
       if (REDUCE) openPanel(); else r.panelTimer = root.setTimeout(openPanel, PANEL_AFTER_MS);
     }
-    function toast(text) {
+    function toast(text, ms) {
       const gen = ++r.toastGen;
       toastEl.textContent = text;
       toastEl.hidden = false;
@@ -1448,7 +1448,7 @@
         if (!live() || gen !== r.toastGen) return;
         const a = anim(toastEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
         if (a) a.onfinish = () => { if (gen === r.toastGen) toastEl.hidden = true; }; else toastEl.hidden = true;
-      }, TOAST_MS);
+      }, ms || TOAST_MS);
     }
     function watchAgain() {
       if (!first.minute) return;
@@ -1576,8 +1576,8 @@
   }
 
   // A short message on the home screen (a card's save that failed after the card was closed).
-  function toastHome(text) {
-    if (current && typeof current.toast === 'function') current.toast(text);
+  function toastHome(text, ms) {
+    if (current && typeof current.toast === 'function') current.toast(text, ms);
   }
 
   // Paints the dock again from ctx.household, without a read (after a card has saved).
@@ -6524,26 +6524,48 @@
     ['weekend', 'Weekend'], ['stay', 'Your stay'], ['travel', 'Travel'], ['reply', 'Your reply']
   ];
 
-  // Which phone is asking: the steps to save the site differ.
+  // Which phone is asking, and on Android which browser: the steps to save the site differ.
+  const notChrome = /; wv\)|EdgA|OPR|OPX|Firefox|DuckDuckGo|Vivaldi|YaBrowser|UCBrowser|MiuiBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser|FB_IAB|Instagram/;
   function phone(agent = root.navigator?.userAgent || '', touches = root.navigator?.maxTouchPoints || 0) {
     if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && touches > 1)) return 'iphone';
-    return /Android/.test(agent) ? 'android' : '';
+    if (!/Android/.test(agent)) return '';
+    if (/SamsungBrowser/.test(agent)) return 'samsung';
+    return /Chrome\/\d/.test(agent) && !notChrome.test(agent) ? 'android' : 'other';
   }
   // Put the site on a home screen. The icon opens the browser, where the guest is already signed in.
+  // The guide on the main screen (save.js) draws the same steps large, so the words are written once, here.
   function saving(kind) {
-    const iphone = [
-      ['1', 'Tap Share, the square with the arrow. Can’t see it? Tap the three dots first.'],
-      ['2', 'Scroll down and tap Add to Home Screen.'],
-      ['3', 'If there’s a switch called Open as Web App, switch it off. Then tap Add.']
-    ];
-    const android = [
-      ['1', 'In Chrome, tap the three dots at the top.'],
-      ['2', 'Tap Add to Home screen. Yours might say Install and create shortcut, then Create shortcut.'],
-      ['3', 'Tap Add.']
-    ];
-    const done = 'Look for the red seal on your home screen. One tap and you’re back here, still signed in.';
-    if (kind === 'iphone') return { body: ['Yes, and it takes ten seconds.'], steps: iphone, after: [done], clip: 'save-iphone' };
-    if (kind === 'android') return { body: ['Yes, and it takes ten seconds.'], steps: android, after: [done], clip: 'save-android' };
+    const phones = {
+      iphone: [
+        { title: 'Tap Share', hints: ['It’s the square with the arrow', 'Can’t see it? Tap the three dots first'], draw: 'share' },
+        { title: 'Tap Add to Home Screen', hints: ['Scroll down the list to find it'], draw: 'plus' },
+        { title: 'Switch off Open as Web App', hints: ['Then tap Add', 'No switch? Just tap Add'], draw: 'switch' }
+      ],
+      android: [
+        { title: 'Tap the three dots', hints: ['They’re at the top of Chrome'], draw: 'dots' },
+        { title: 'Tap Add to Home screen', hints: ['Yours might say Install and create shortcut, then Create shortcut'], draw: 'plus' },
+        { title: 'Tap Add', hints: ['The name is filled in for you'], draw: 'add' }
+      ],
+      samsung: [
+        { title: 'Tap the menu button', hints: ['It’s three lines or three dots, usually at the bottom'], draw: 'lines' },
+        { title: 'Tap Add page to', hints: ['Yours might say Add to Home screen'], draw: 'plus' },
+        { title: 'Tap Home screen, then Add', hints: ['If your phone asks again, tap Add once more'], draw: 'add' }
+      ],
+      other: [
+        { title: 'Open your browser’s menu', hints: ['It’s usually three dots or three lines'], draw: 'dots' },
+        { title: 'Tap Add to Home screen', hints: ['Yours might say Add to phone, or Install'], draw: 'plus' },
+        { title: 'Tap Add', hints: ['Not there? Open the link in our message in Chrome and save it from there'], draw: 'add' }
+      ]
+    };
+    const filmed = ['iphone', 'android'];
+    const seal = 'Look for the red seal on your home screen';
+    const done = seal + '. One tap and you’re back here, still signed in.';
+    const guide = phones[kind];
+    if (guide) return {
+      body: ['Yes, and it takes ten seconds.'],
+      steps: guide.map(({ title, hints }, i) => [String(i + 1), [title, ...hints].join('. ') + '.']),
+      after: [done], guide, seal, clip: filmed.includes(kind) ? 'save-' + kind : undefined, action: ['onGuide', 'Show me step by step']
+    };
     return {
       body: ['Yes. Open this page on your phone, signed in, then:'],
       steps: [['iPhone', 'Tap Share, then Add to Home Screen. If there’s a switch called Open as Web App, switch it off. Tap Add.'],
@@ -6552,7 +6574,7 @@
     };
   }
 
-  function questions({ resident, now=Date.now, journey, multiple, shared, roomReady, device=phone() }) {
+  function questions({ resident, now=Date.now, journey, multiple, roomReady, device=phone() }) {
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
@@ -6722,8 +6744,9 @@
       },
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
-        body: ['There’s no password to remember. Open your personal invitation and use the email you signed in with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          (shared?'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. ':'')+'Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+        body: ['Tap the link in our message to you. Once one of you has signed in, it opens your invitation on any phone, with nothing to type.',
+          'If it asks for an email, use the one you signed in with, and look in your junk folder first.',
+          'Anyone with that link can see and change your reply, so please keep it to yourselves. If you’ve lost it, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
@@ -6752,6 +6775,16 @@
     if (text) el.textContent = text;
     return el;
   };
+  // The short film of the steps. It loads only when a guest plays it.
+  function film(name) {
+    const clip = document.createElement('video');
+    clip.controls = clip.muted = clip.playsInline = true;
+    clip.preload = 'none';
+    clip.poster = '/images/first/' + name + '.jpg';
+    clip.src = '/images/first/' + name + '.mp4';
+    clip.setAttribute('aria-label', 'A short clip of these steps');
+    return clip;
+  }
   const normalise = value => value.toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f’']/g, '').replace(/£\s*(?=\d)/g, '')
     .replace(/\+\s*1\b|\bplus\s*1\b/g,'plus one').replace(/\br[. ]*s[. ]*v[. ]*p\b/g,'rsvp').replace(/\bwi[- ]fi\b/g,'wifi')
@@ -6914,15 +6947,6 @@
         for (const p of Array.from(answer.children).slice(from)) p.classList.add('faq-step');
       }
       (item.after || []).forEach(say);
-      if (item.clip) {
-        const clip = make('video', 'clip');
-        clip.controls = clip.muted = clip.playsInline = true;
-        clip.preload = 'none';
-        clip.poster = '/images/first/' + item.clip + '.jpg';
-        clip.src = '/images/first/' + item.clip + '.mp4';
-        clip.setAttribute('aria-label', 'A short clip of these steps');
-        answer.append(clip);
-      }
       if (item.action && typeof options[item.action[0]] === 'function') {
         const [name, label, target] = item.action;
         const button = make('button', 'action', label);
@@ -6932,6 +6956,11 @@
           options[name](target);
         });
         answer.append(button);
+      }
+      if (item.clip) {
+        const clip = film(item.clip);
+        clip.className = 'faq-clip';
+        answer.append(clip);
       }
       row.append(title, answer);
       groups.get(item.topic).append(row);
@@ -7031,7 +7060,175 @@
     back.focus({ preventScroll: true });
     return dismiss;
   }
-  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, questions };
+  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, film, questions };
+})(window);
+
+;
+// Save to your phone: a small button on the main screen, and the guide it opens for the phone in the guest's hand.
+// The words of the steps live with the same answer in Questions (faq.js), so the two never disagree.
+(function (root) {
+  'use strict';
+  const saved = 'sj-saved-to-phone';
+  let done = false, current = null;
+
+  // Opened from its own icon there is nothing left to save, and no browser buttons to point at.
+  const fromIcon = () => root.navigator.standalone === true || root.matchMedia('(display-mode: standalone)').matches;
+  const phone = () => fromIcon() ? '' : root.sjFAQ.phone();
+  const finished = () => { try { return done || root.localStorage.getItem(saved) === 'yes'; } catch { return done; } };
+  const wanted = () => !!phone() && !finished();
+
+  // What to look for on the phone, drawn dark on paper so it reads as a picture and not as one of our own buttons.
+  const word = (x, y) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" fill="currentColor" stroke="none">Add</text>';
+  const drawings = {
+    share: '<path d="M24 22h-4.5a3 3 0 0 0-3 3v19a3 3 0 0 0 3 3h25a3 3 0 0 0 3-3V25a3 3 0 0 0-3-3H40M32 36V12m-7.5 7.5L32 12l7.5 7.5"/>',
+    plus: '<rect x="15" y="15" width="34" height="34" rx="8"/><path d="M32 23.5v17M23.5 32h17"/>',
+    lines: '<path d="M16 20h32M16 32h32M16 44h32"/>',
+    dots: '<g fill="currentColor" stroke="none"><circle cx="32" cy="17" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="32" cy="47" r="4"/></g>',
+    add: word(32, 39),
+    switch: '<rect x="14" y="10" width="36" height="20" rx="10" fill="#8f897b" stroke="none"/><circle cx="24" cy="20" r="7.5" fill="#fff" stroke="none"/>' + word(32, 53)
+  };
+  const icon = '<svg class="gp-line" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3.5H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-14a2 2 0 0 0-2-2h-1M12 2v11M8.5 9.5 12 13l3.5-3.5M10.5 18h3"/></svg>';
+
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    el.className = 'sv-' + cls;
+    if (tag === 'button') el.type = 'button';
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  // On an iPhone the icon keeps the address the page has at that moment. While the guide is open that is the household's
+  // own link, so the icon still opens the invitation after Safari has cleared what it kept for this site. The manifest
+  // steps aside too, because it names a plain address of its own. The link is only ever in the address bar, and ?saved=1
+  // before it says the guest has come from the icon (personal-link.js). sjLent tells a reload of this page from that.
+  function lendLink() {
+    const plain = root.location.pathname;
+    const manifest = document.querySelector('link[rel=manifest]');
+    let over = false, lent = false;
+    const late = new Promise(resolve => root.setTimeout(resolve, 4000));
+    Promise.race([root.sjAccess?.ownLink?.(), late]).then(link => {
+      if (over || !link) return;
+      lent = true;
+      manifest?.remove();
+      root.history.replaceState({ ...root.history.state, sjLent: true }, '', plain + '?saved=1#invite=' + link);
+    }).catch(() => {/* The plain address still opens the site. */});
+    return () => {
+      over = true;
+      if (!lent) return;
+      if (manifest) document.head.append(manifest);
+      const { sjLent, ...kept } = root.history.state || {};
+      if (root.location.hash) root.history.replaceState(kept, '', plain);
+      // Closed with the browser's Back, the link is one step ahead. A clean entry takes its place, and navigation.js
+      // steps back from it.
+      else root.history.pushState({ ...kept, sjGuestPanel: true }, '', plain);
+    };
+  }
+
+  function step({ title, hints, draw }, number) {
+    const row = make('li', 'step');
+    const words = make('div', 'words');
+    words.append(make('p', 'title', title), ...hints.map(line => make('p', 'hint', line)));
+    const picture = make('span', 'picture');
+    picture.dataset.draw = draw;
+    picture.setAttribute('aria-hidden', 'true');
+    picture.innerHTML = '<svg viewBox="0 0 64 64" focusable="false">' + drawings[draw] + '</svg>';
+    row.append(make('span', 'number', String(number)), words, picture);
+    return row;
+  }
+
+  function open(from) {
+    const kind = phone();
+    if (!kind || current) return;
+    const { guide, seal, clip } = root.sjFAQ.saving(kind);
+    const dialog = make('dialog', 'guide');
+    dialog.setAttribute('aria-labelledby', 'sv-heading');
+    const head = make('header', 'head');
+    const heading = make('h2', 'heading', 'Save to your phone');
+    heading.id = 'sv-heading';
+    heading.tabIndex = -1;
+    const shut = make('button', 'close', 'Close');
+    head.append(heading, shut);
+
+    const body = make('div', 'body');
+    const steps = make('ol', 'steps');
+    steps.setAttribute('role', 'list');
+    steps.append(...guide.map((one, i) => step(one, i + 1)));
+    const last = make('p', 'seal');
+    const stamp = make('img', 'stamp');
+    stamp.src = '/apple-touch-icon.png';
+    stamp.alt = '';
+    last.append(stamp, make('span', 'look', seal));
+    body.append(make('p', 'why', 'One tap and you’re back here, no link to find'), steps, last);
+    // Only Safari and Chrome have a clip: anybody else would be shown a browser that is not theirs.
+    const film = clip && root.sjFAQ.film(clip);
+    if (film) {
+      const watch = make('figure', 'watch');
+      film.className = 'sv-film';
+      watch.append(make('figcaption', 'caption', 'Or watch how it’s done'), film);
+      body.append(watch);
+    }
+
+    const foot = make('footer', 'foot');
+    const later = make('button', 'later', 'Not now');
+    const finish = make('button', 'done', 'Done, it’s on my phone');
+    foot.append(later, finish);
+    dialog.append(head, body, foot);
+
+    let giveBack = () => {};
+    const dismiss = () => {
+      if (current !== dismiss) return;
+      current = null;
+      giveBack();
+      film?.pause();
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      const next = from?.isConnected ? from : document.querySelector('#first .fh-faq');
+      next?.focus({ preventScroll: true });
+    };
+    shut.addEventListener('click', dismiss);
+    later.addEventListener('click', dismiss);
+    finish.addEventListener('click', () => {
+      done = true;
+      try { root.localStorage.setItem(saved, 'yes'); } catch {/* Hidden until this page is closed. */}
+      const pill = document.querySelector('#first .sv-pill');
+      pill?.parentElement.removeAttribute('data-save');
+      pill?.remove();
+      dismiss();
+      root.sjFirst.home.toast('All done. You’ll find these steps again in FAQs', 4500);
+    });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+    dialog.addEventListener('close', dismiss);
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      dismiss();
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
+    });
+
+    current = dismiss;
+    document.getElementById('first').append(dialog);
+    dialog.showModal();
+    // The heading, not Close: an iPhone would draw a box round Close as if it were the thing to tap.
+    heading.focus({ preventScroll: true });
+    if (kind === 'iphone') giveBack = lendLink();
+  }
+
+  // The button sits opposite the sound button, on a phone that has not saved the site yet.
+  function offer(cover) {
+    if (!wanted()) return;
+    const pill = make('button', 'pill');
+    pill.innerHTML = icon + '<span class="sv-label"><span>Save to</span> <span>phone</span></span>';
+    pill.setAttribute('aria-haspopup', 'dialog');
+    pill.addEventListener('click', () => open(pill));
+    cover.dataset.save = '';
+    cover.append(pill);
+  }
+  root.sjSave = { offer, open, close: () => current?.(), phone, wanted, drawings };
 })(window);
 
 ;
@@ -7687,6 +7884,12 @@
       if(!card.live())return;
       bank.replaceChildren(el('h3','','Paying your share'));
       bank.hidden=false;
+      if(saved?.byEmail){
+        // This phone opened from the link alone, which anybody could pass on.
+        bank.append(el('p','stay-bank-wait','To keep our bank details private, they only show once you’ve signed in with your email'),
+          button('stay-bank-copy stay-bank-email','Sign in with my email',()=>window.sjAccess.byEmail()));
+        return;
+      }
       if(!saved){bank.append(el('p','stay-bank-wait',failed?'We couldn’t load our bank details. Close this and open it again, or message Sophie or Joe':'Our bank details will show here shortly'));return;}
       const rows=el('dl','stay-bank-rows');
       const said=el('p','stay-bank-said');

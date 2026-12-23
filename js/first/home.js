@@ -392,7 +392,7 @@
       root.clearTimeout(r.panelTimer);
       if (REDUCE) openPanel(); else r.panelTimer = root.setTimeout(openPanel, PANEL_AFTER_MS);
     }
-    function toast(text) {
+    function toast(text, ms) {
       const gen = ++r.toastGen;
       toastEl.textContent = text;
       toastEl.hidden = false;
@@ -402,7 +402,7 @@
         if (!live() || gen !== r.toastGen) return;
         const a = anim(toastEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
         if (a) a.onfinish = () => { if (gen === r.toastGen) toastEl.hidden = true; }; else toastEl.hidden = true;
-      }, TOAST_MS);
+      }, ms || TOAST_MS);
     }
     function watchAgain() {
       if (!first.minute) return;
@@ -530,8 +530,8 @@
   }
 
   // A short message on the home screen (a card's save that failed after the card was closed).
-  function toastHome(text) {
-    if (current && typeof current.toast === 'function') current.toast(text);
+  function toastHome(text, ms) {
+    if (current && typeof current.toast === 'function') current.toast(text, ms);
   }
 
   // Paints the dock again from ctx.household, without a read (after a card has saved).

@@ -23,6 +23,19 @@ retry.onclick=event=>{
 // The right link pasted over an open page changes only what follows the #, and no browser reloads for that.
 window.addEventListener('hashchange',()=>{if(personal.carries(location.hash))location.reload();});
 window.sjCinema=cinema;
+// For some minutes after a new version goes out, a phone may still hold a file or two from the last one, and the two do
+// not fit together. That is a fault in the code, not the connection: fetch every file afresh, once, and start again.
+window.sjFreshen=async error=>{
+  const mixed=['SyntaxError','TypeError','ReferenceError'].includes(error?.name) && !/failed to fetch|load failed|error loading|importing a module script failed/i.test(error.message);
+  try{
+    if(!mixed || Date.now()-Number(sessionStorage.getItem('sj-freshened'))<600000)return false;
+    sessionStorage.setItem('sj-freshened',String(Date.now()));
+    const ours=performance.getEntriesByType('resource').map(entry=>entry.name.split('?')[0])
+      .filter(name=>name.startsWith(location.origin+'/') && /\.(js|css)$/.test(name));
+    const all=Promise.all([...new Set(ours)].map(name=>fetch(name,{cache:'reload'}).then(answer=>answer.ok)));
+    return (await Promise.race([all,timeout(8000).then(()=>[false])])).every(Boolean);
+  }catch{return false;}
+};
 let attempts=0,codeReady,styleReady;
 function guideStyles(){
   if(!styleReady){
@@ -55,14 +68,16 @@ async function start(){
     await Promise.race([personal.sealing,timeout(1200)]);
     window.sjSealedNames=personal.names;
     const show=cinema.play('/invitation.html?gate',{gated:true});
+    show.ready.then(on=>{if(on)status.textContent='Opening your invitation…';});
     // The first shot gets a head start, then sign-in loads alongside it: the card
     // waits behind the film until the names are written.
     await Promise.race([show.ready,show.finished,timeout(3000)]);
   }
-  if(!await import('./accounts.js').then(()=>true,()=>false))throw new Error('Could not connect');
+  await import('./accounts.js');
   await import('./guest.js');
 }
-start().catch(()=>{
+start().catch(async error=>{
+  if(await window.sjFreshen(error))return retry.click();
   cinema.stop();
   root.inert=false;
   status.textContent='We couldn’t open the invitation. Check your connection and try again';

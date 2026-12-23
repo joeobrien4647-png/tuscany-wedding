@@ -6,26 +6,48 @@
     ['weekend', 'Weekend'], ['stay', 'Your stay'], ['travel', 'Travel'], ['reply', 'Your reply']
   ];
 
-  // Which phone is asking: the steps to save the site differ.
+  // Which phone is asking, and on Android which browser: the steps to save the site differ.
+  const notChrome = /; wv\)|EdgA|OPR|OPX|Firefox|DuckDuckGo|Vivaldi|YaBrowser|UCBrowser|MiuiBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser|FB_IAB|Instagram/;
   function phone(agent = root.navigator?.userAgent || '', touches = root.navigator?.maxTouchPoints || 0) {
     if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && touches > 1)) return 'iphone';
-    return /Android/.test(agent) ? 'android' : '';
+    if (!/Android/.test(agent)) return '';
+    if (/SamsungBrowser/.test(agent)) return 'samsung';
+    return /Chrome\/\d/.test(agent) && !notChrome.test(agent) ? 'android' : 'other';
   }
   // Put the site on a home screen. The icon opens the browser, where the guest is already signed in.
+  // The guide on the main screen (save.js) draws the same steps large, so the words are written once, here.
   function saving(kind) {
-    const iphone = [
-      ['1', 'Tap Share, the square with the arrow. Can’t see it? Tap the three dots first.'],
-      ['2', 'Scroll down and tap Add to Home Screen.'],
-      ['3', 'If there’s a switch called Open as Web App, switch it off. Then tap Add.']
-    ];
-    const android = [
-      ['1', 'In Chrome, tap the three dots at the top.'],
-      ['2', 'Tap Add to Home screen. Yours might say Install and create shortcut, then Create shortcut.'],
-      ['3', 'Tap Add.']
-    ];
-    const done = 'Look for the red seal on your home screen. One tap and you’re back here, still signed in.';
-    if (kind === 'iphone') return { body: ['Yes, and it takes ten seconds.'], steps: iphone, after: [done], clip: 'save-iphone' };
-    if (kind === 'android') return { body: ['Yes, and it takes ten seconds.'], steps: android, after: [done], clip: 'save-android' };
+    const phones = {
+      iphone: [
+        { title: 'Tap Share', hints: ['It’s the square with the arrow', 'Can’t see it? Tap the three dots first'], draw: 'share' },
+        { title: 'Tap Add to Home Screen', hints: ['Scroll down the list to find it'], draw: 'plus' },
+        { title: 'Switch off Open as Web App', hints: ['Then tap Add', 'No switch? Just tap Add'], draw: 'switch' }
+      ],
+      android: [
+        { title: 'Tap the three dots', hints: ['They’re at the top of Chrome'], draw: 'dots' },
+        { title: 'Tap Add to Home screen', hints: ['Yours might say Install and create shortcut, then Create shortcut'], draw: 'plus' },
+        { title: 'Tap Add', hints: ['The name is filled in for you'], draw: 'add' }
+      ],
+      samsung: [
+        { title: 'Tap the menu button', hints: ['It’s three lines or three dots, usually at the bottom'], draw: 'lines' },
+        { title: 'Tap Add page to', hints: ['Yours might say Add to Home screen'], draw: 'plus' },
+        { title: 'Tap Home screen, then Add', hints: ['If your phone asks again, tap Add once more'], draw: 'add' }
+      ],
+      other: [
+        { title: 'Open your browser’s menu', hints: ['It’s usually three dots or three lines'], draw: 'dots' },
+        { title: 'Tap Add to Home screen', hints: ['Yours might say Add to phone, or Install'], draw: 'plus' },
+        { title: 'Tap Add', hints: ['Not there? Open the link in our message in Chrome and save it from there'], draw: 'add' }
+      ]
+    };
+    const filmed = ['iphone', 'android'];
+    const seal = 'Look for the red seal on your home screen';
+    const done = seal + '. One tap and you’re back here, still signed in.';
+    const guide = phones[kind];
+    if (guide) return {
+      body: ['Yes, and it takes ten seconds.'],
+      steps: guide.map(({ title, hints }, i) => [String(i + 1), [title, ...hints].join('. ') + '.']),
+      after: [done], guide, seal, clip: filmed.includes(kind) ? 'save-' + kind : undefined, action: ['onGuide', 'Show me step by step']
+    };
     return {
       body: ['Yes. Open this page on your phone, signed in, then:'],
       steps: [['iPhone', 'Tap Share, then Add to Home Screen. If there’s a switch called Open as Web App, switch it off. Tap Add.'],
@@ -34,7 +56,7 @@
     };
   }
 
-  function questions({ resident, now=Date.now, journey, multiple, shared, roomReady, device=phone() }) {
+  function questions({ resident, now=Date.now, journey, multiple, roomReady, device=phone() }) {
     const site = root.sjFirst;
     const { weekend, travel, questions: advice } = site.words;
     const { guide, days } = weekend;
@@ -204,8 +226,9 @@
       },
       {
         id: 'login', topic: 'reply', title: 'How do we come back on a different phone?',
-        body: ['There’s no password to remember. Open your personal invitation and use the email you signed in with. The latest sign-in link goes to that inbox. It often lands in junk, so look there first.',
-          (shared?'One sign-in covers everyone on your invitation. Anyone else named on it can open the same link and sign in with their own email. Your invitation, on the home screen, shows who has signed in. ':'')+'Keep the invitation link and sign-in emails private. If you can’t get into that inbox, message Sophie or Joe.'],
+        body: ['Tap the link in our message to you. Once one of you has signed in, it opens your invitation on any phone, with nothing to type.',
+          'If it asks for an email, use the one you signed in with, and look in your junk folder first.',
+          'Anyone with that link can see and change your reply, so please keep it to yourselves. If you’ve lost it, message Sophie or Joe.'],
         keywords: 'forgotten forgot login log in email invite household partner phone device account link lost access sign in again password change address return'
       },
       {
@@ -234,6 +257,16 @@
     if (text) el.textContent = text;
     return el;
   };
+  // The short film of the steps. It loads only when a guest plays it.
+  function film(name) {
+    const clip = document.createElement('video');
+    clip.controls = clip.muted = clip.playsInline = true;
+    clip.preload = 'none';
+    clip.poster = '/images/first/' + name + '.jpg';
+    clip.src = '/images/first/' + name + '.mp4';
+    clip.setAttribute('aria-label', 'A short clip of these steps');
+    return clip;
+  }
   const normalise = value => value.toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f’']/g, '').replace(/£\s*(?=\d)/g, '')
     .replace(/\+\s*1\b|\bplus\s*1\b/g,'plus one').replace(/\br[. ]*s[. ]*v[. ]*p\b/g,'rsvp').replace(/\bwi[- ]fi\b/g,'wifi')
@@ -396,15 +429,6 @@
         for (const p of Array.from(answer.children).slice(from)) p.classList.add('faq-step');
       }
       (item.after || []).forEach(say);
-      if (item.clip) {
-        const clip = make('video', 'clip');
-        clip.controls = clip.muted = clip.playsInline = true;
-        clip.preload = 'none';
-        clip.poster = '/images/first/' + item.clip + '.jpg';
-        clip.src = '/images/first/' + item.clip + '.mp4';
-        clip.setAttribute('aria-label', 'A short clip of these steps');
-        answer.append(clip);
-      }
       if (item.action && typeof options[item.action[0]] === 'function') {
         const [name, label, target] = item.action;
         const button = make('button', 'action', label);
@@ -414,6 +438,11 @@
           options[name](target);
         });
         answer.append(button);
+      }
+      if (item.clip) {
+        const clip = film(item.clip);
+        clip.className = 'faq-clip';
+        answer.append(clip);
       }
       row.append(title, answer);
       groups.get(item.topic).append(row);
@@ -513,5 +542,5 @@
     back.focus({ preventScroll: true });
     return dismiss;
   }
-  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, questions };
+  root.sjFAQ = { open, close, refresh: () => current?.refresh(), phone, saving, film, questions };
 })(window);

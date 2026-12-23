@@ -276,6 +276,10 @@
       const kept = { v: 1, id: fingerprint(token), draft: copy.draft || null, tickets: Array.isArray(copy.tickets) ? copy.tickets : [] };
       try { localStorage.setItem(TRAVEL_KEY, JSON.stringify(kept)); } catch (e) { /* storage blocked: the card still works */ }
     },
+    // Is what this phone keeps this household's? False when it keeps nothing.
+    holds(token) {
+      try { return TOKEN.test(token || '') && JSON.parse(localStorage.getItem(TRAVEL_KEY)).id === fingerprint(token); } catch (e) { return false; }
+    },
     clear() { try { localStorage.removeItem(TRAVEL_KEY); } catch (e) { /* nothing kept */ } }
   };
 
