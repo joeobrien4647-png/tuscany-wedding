@@ -589,6 +589,13 @@
       return connected;
     }
 
+    // The time now, looked at again each minute, so a page left open overnight stops saying Today about yesterday.
+    function useClock() {
+      const [now, setNow] = useState(() => Date.now());
+      useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
+      return now;
+    }
+
     function toGBP(a, c) { return c === "EUR" ? Math.round(a / EUR_RATE) : a; }
 
     // a leading quote stops Excel running a guest-typed cell such as =HYPERLINK(...) as a formula
@@ -600,8 +607,10 @@
     }
 
     /* ========== COUNTDOWN ========== */
-    function DashTab({ data, saveMilestones, gC, cC, upPay, vendors, guests, timeline, allData, saveFns }) {
+    function DashTab({ data, saveMilestones, upPay, vendors, guests, timeline, allData, saveFns, welcome, household, invitesStatus, openQuestions }) {
       const { budget, milestones } = data;
+      const rows = invitesStatus === "ready" ? sjFirst.householdRows(welcome, null, household) : [];
+      const replies = replyCounts(rows);
       const [showDone, setShowDone] = useState(false);
       const fileRef = React.useRef(null);
       const now = new Date();
@@ -626,8 +635,10 @@
               <div><span style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 64, fontWeight: 700, lineHeight: 1 }}>{days}</span><span style={{ fontSize: 16, marginLeft: 8, opacity: 0.85 }}>days to go</span></div>
               <div style={{ display: "flex", gap: 18, fontSize: 13, opacity: 0.9 }}><div><strong>{months}</strong> months</div><div><strong>{weeks}</strong> weeks</div><div>Sat <strong>29 May 2027</strong></div></div>
             </div>
-            <div style={{ marginTop: 12, fontSize: 12, opacity: 0.75 }}>La Conca, Sansepolcro {"\u00B7"} {gC > 0 ? `${cC} confirmed / ${gC} invited` : "~50 guests"}</div>
+            <div style={{ marginTop: 12, fontSize: 12, opacity: 0.75 }}>La Conca, Sansepolcro {replies.invited > 0 ? `(${replies.coming} coming of ${replies.invited} invited)` : "(~50 guests)"}</div>
           </div>
+
+          <GuestNews welcome={welcome} household={household} status={invitesStatus} openQuestions={openQuestions} />
 
           {/* Countdown Badges */}
           {(() => {
@@ -718,31 +729,28 @@
             })}
           </div>
 
-          {/* RSVP Tracker */}
+          {/* RSVP Tracker: counted from the replies on the invitations, as Invitations in the Site tab is */}
           {(() => {
-            const invited = (guests||[]).filter(g => g.status === "Invited");
-            const pending = (guests||[]).filter(g => g.status === "Pending");
-            const confirmed = (guests||[]).filter(g => g.status === "Confirmed");
-            const declined = (guests||[]).filter(g => g.status === "Declined");
-            const awaiting = [...invited, ...pending];
+            const silent = stillToReply(rows, []);
             const rsvpM = milestones.find(m => m.task.toLowerCase().includes("rsvp"));
             const rsvpDue = rsvpM ? new Date(rsvpM.due) : null;
             const rsvpDays = rsvpDue ? Math.ceil((rsvpDue - now) / 86400000) : null;
-            return (guests||[]).length > 0 ? (
-              <div style={{ background: P.card, borderRadius: 14, padding: 18, marginTop: 18, boxShadow: "0 1px 4px rgba(0,0,0,0.04)", borderLeft: `4px solid ${P.blue}` }}>
+            return invitesStatus !== "ready" || rows.length > 0 ? (
+              <div data-reply-tracker style={{ background: P.card, borderRadius: 14, padding: 18, marginTop: 18, boxShadow: "0 1px 4px rgba(0,0,0,0.04)", borderLeft: `4px solid ${P.blue}` }}>
                 <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 15, fontWeight: 700, color: P.txt, marginBottom: 10 }}>{"\u2709"} RSVP Tracker</div>
-                <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-                  {[{ l: "Confirmed", v: confirmed.length, bg: P.greenP, c: P.green }, { l: "Invited", v: invited.length, bg: P.goldP, c: P.gold }, { l: "Pending", v: pending.length, bg: P.blueP, c: P.blue }, { l: "Declined", v: declined.length, bg: P.redP, c: P.red }].map((s, i) => (
+                {invitesStatus !== "ready" && <div style={{ fontSize: 11, color: invitesStatus === "failed" ? P.red : P.txtL, marginBottom: 8 }}>{invitesStatus === "failed" ? "Could not load the replies. Refresh to try again" : "Loading the replies"}</div>}
+                {rows.length > 0 && <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                  {[{ l: "Coming", v: replies.coming, bg: P.greenP, c: P.green }, { l: "Not coming", v: replies.notComing, bg: P.redP, c: P.red }, { l: "No reply yet", v: replies.waiting, bg: P.goldP, c: P.gold }, { l: "People invited", v: replies.invited, bg: P.blueP, c: P.blue }].map((s, i) => (
                     <span key={i} style={{ padding: "3px 10px", borderRadius: 12, fontSize: 11, fontWeight: 600, background: s.bg, color: s.c }}>{s.v} {s.l}</span>
                   ))}
-                </div>
+                </div>}
                 {rsvpDue && <div style={{ fontSize: 11, color: rsvpDays < 0 ? P.red : P.txtM, marginBottom: 8 }}>{rsvpDays > 0 ? `${rsvpDays} days until RSVP deadline` : rsvpDays === 0 ? "RSVP deadline is today" : `RSVP deadline was ${Math.abs(rsvpDays)} days ago`} ({rsvpDue.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })})</div>}
-                {awaiting.length > 0 && (
+                {silent.length > 0 && (
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: P.gold, marginBottom: 5 }}>Awaiting response ({awaiting.length})</div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: P.gold, marginBottom: 5 }}>Not answered yet ({silent.length} household{silent.length === 1 ? "" : "s"})</div>
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                      {awaiting.slice(0, 12).map(g => (<span key={g.id} style={{ padding: "2px 8px", borderRadius: 10, background: P.goldP, fontSize: 10, color: P.gold }}>{g.name}</span>))}
-                      {awaiting.length > 12 && <span style={{ fontSize: 10, color: P.txtL, padding: "2px 4px" }}>+{awaiting.length - 12} more</span>}
+                      {silent.slice(0, 12).map((x, i) => (<span key={i} style={{ padding: "2px 8px", borderRadius: 10, background: P.goldP, fontSize: 10, color: P.gold }}>{x.name}</span>))}
+                      {silent.length > 12 && <span style={{ fontSize: 10, color: P.txtL, padding: "2px 4px" }}>+{silent.length - 12} more</span>}
                     </div>
                   </div>
                 )}
@@ -2600,8 +2608,98 @@
     };
     const FEE = 150;
 
+    /* ---- who has answered, from the replies themselves (household/<token>/reply), as sjFirst.householdRows reads them ---- */
+    // Everybody in the household, by the names on the invitation. What the envelope says can be the same for two of them.
+    const householdName = row => listNames(row.people) || row.display || "Unnamed household";
+    // By place on the invitation: true or false as the household said, or null for somebody it has not said anything about, which is
+    // everybody before a reply and whoever was added to the invitation after one. A name taken off since is no longer counted.
+    function comingOf(row) {
+      const said = row.coming, size = row.people.length || (said || []).length || 1;
+      return Array.from({ length: size }, (_, i) => row.answer === null ? null : !said ? row.answer === "yes" : i < said.length ? said[i] : null);
+    }
+    // One person at a time. Everybody is in exactly one of coming, notComing and waiting, so the three always add up to invited.
+    function replyCounts(rows) {
+      const c = { invited: 0, coming: 0, notComing: 0, waiting: 0 };
+      rows.forEach(r => comingOf(r).forEach(on => { c.invited += 1; c[on === null ? "waiting" : on ? "coming" : "notComing"] += 1; }));
+      return c;
+    }
+    const listNames = names => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    // "Yes, 2 of 3 coming, no answer yet for Fern", the same on the row and in the news
+    function replySays(row, more) {
+      const said = comingOf(row), unsaid = row.people.filter((_, i) => said[i] === null);
+      return (row.answer === "yes" ? "Yes, " + said.filter(Boolean).length + " of " + said.length + " coming" : "Can't come") + (more || "") + (unsaid.length ? ", no answer yet for " + listNames(unsaid) : "");
+    }
+    const nudgeKey = name => "g-" + String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    // One line for each invited household that has not replied, naming everybody, and one for anybody added to an invitation since
+    // it was answered, naming only them. Email and mobile come from the guest list, by exact name. Nudges were logged under each person's name
+    // when people were listed one by one, so all are looked up.
+    function stillToReply(rows, guests) {
+      const key = s => String(s || "").trim().toLowerCase();
+      const byName = new Map(safeArr(guests).map(g => [key(g.name), g]));
+      return rows.filter(r => comingOf(r).includes(null)).map(r => {
+        const said = comingOf(r), people = r.people.filter((_, i) => said[i] === null), before = r.people.filter((_, i) => said[i] !== null);
+        const name = listNames(people) || r.display || "Unnamed household", nks = (people.length ? people : [name]).map(nudgeKey);
+        const found = people.map(n => byName.get(key(n))).filter(Boolean), first = k => (found.find(g => g[k]) || {})[k] || "";
+        return { name, hello: listNames(people.map(n => n.trim().split(/\s+/)[0])), heads: people.length || 1, email: first("email"), phone: first("phone"), nk: nks[0], nks,
+          why: (before.length ? ["added after " + listNames(before) + " replied"] : []).concat(found.filter(g => g.status === "Pending" || g.status === "Declined").map(g => g.name + " is marked " + g.status + " on the guest list")).join(", ") };
+      });
+    }
+
+    /* ---- what has just come in: the questions waiting, and when each reply and food change was saved ---- */
+    function questionsWaiting(welcome, household) { return sjFirst.questionRows(welcome, household).filter(q => !q.answered).length; }
+    // By the clock in the UK, wherever this is opened: "Today, 14:05", or "23 Dec, 07:24" for any other day.
+    function cameIn(at, now) {
+      if (typeof at !== "number" || !isFinite(at)) return "";
+      const uk = (t, parts) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/London", ...parts });
+      const day = t => uk(t, { day: "numeric", month: "numeric", year: "numeric" });
+      return (day(at) === day(now) ? "Today" : uk(at, { day: "numeric", month: "short" })) + ", " + uk(at, { hour: "2-digit", minute: "2-digit" });
+    }
+    // A guest's phone saves the reply and the food in one go, so they usually share a time and are one line. Newest first.
+    function savedTimes(row, saved) {
+      const time = part => part && typeof part.at === "number" ? part.at : null, home = saved || {};
+      const reply = row.answer === null ? null : time(home.reply), food = row.answer === "yes" ? time(home.food) : null;
+      if (reply !== null && reply === food) return [{ what: "Reply and food", at: reply }];
+      return [{ what: "Reply", at: reply }, { what: "Food", at: food }].filter(x => x.at !== null).sort((a, b) => b.at - a.at);
+    }
+    function latestNews(rows, household) {
+      return rows.flatMap(r => {
+        const says = { "Reply": replySays(r), "Reply and food": replySays(r, ", with food answers"), "Food": "Food answers changed" };
+        return savedTimes(r, household[r.token]).map(x => ({ key: r.token + x.what, at: x.at, who: householdName(r), says: says[x.what] }));
+      }).sort((a, b) => b.at - a.at);
+    }
+    // Anything from today stands out
+    const cameStyle = (at, now) => cameIn(at, now).startsWith("Today") ? { color: P.green, fontWeight: 700 } : { color: P.txtM };
+
+    /* The top of the page the dashboard opens on */
+    function GuestNews({ welcome, household, status, openQuestions }) {
+      const now = useClock(), ready = status === "ready";
+      const rows = ready ? sjFirst.householdRows(welcome, null, household) : [];
+      if (ready && !rows.length) return null;
+      const waiting = ready ? questionsWaiting(welcome, household) : 0, news = ready ? latestNews(rows, household).slice(0, 5) : [];
+      return (
+        <div data-guest-news style={{ background: P.card, borderRadius: 14, padding: 18, marginBottom: 18, boxShadow: "0 1px 4px rgba(0,0,0,0.04)", borderLeft: `4px solid ${waiting ? P.terra : P.green}` }}>
+          <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 15, fontWeight: 700, color: P.txt, marginBottom: 8 }}>From your guests</div>
+          {!ready && <div style={{ fontSize: 12, color: status === "failed" ? P.red : P.txtM }}>{status === "failed" ? "Could not load the replies and questions. Refresh to try again" : "Loading the replies and questions"}</div>}
+          {ready && (
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 13, color: waiting ? P.txt : P.txtM, fontWeight: waiting ? 700 : 400 }}>
+              <span>{(waiting || "No") + " question" + (waiting === 1 ? "" : "s") + " waiting for an answer"}</span>
+              {waiting > 0 && <button onClick={openQuestions} style={{ ...bS, background: P.terra, color: "#fff", padding: "7px 14px" }}>See questions</button>}
+            </div>
+          )}
+          {news.length > 0 && <div style={{ fontSize: 11, color: P.txtM, borderTop: "1px solid " + P.bgD, marginTop: 10, paddingTop: 8 }}>Newest replies and food answers</div>}
+          {news.map(x => (
+            <div key={x.key} data-came-in style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12, padding: "4px 0" }}>
+              <span style={{ ...cameStyle(x.at, now), flex: "0 0 86px", whiteSpace: "nowrap" }}>{cameIn(x.at, now)}</span>
+              <span style={{ flex: 1, minWidth: 0, color: P.txt, overflowWrap: "anywhere" }}><strong>{x.who}</strong>{": " + x.says}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
     /* Who to chase: Gmail and WhatsApp open a draft, Copy message is for Messenger. Nothing sends until Joe or Sophie presses Send. */
-    function ChaseList({ regs, guests, owed, saysSent, chase, saveChase, nudges }) {
+    function ChaseList({ regs, guests, owed, saysSent, chase, saveChase, nudges, welcome, household, status }) {
+      const rows = status === "ready" ? sjFirst.householdRows(welcome, null, household) : [];
       const c = safeObj(chase, {});
       const sent = safeObj(c.sent, {});
       const nudged = safeObj(nudges, {});
@@ -2610,25 +2708,11 @@
       useEffect(() => { setNote({ answer: c.answer || "", pay: c.pay || "" }); }, [c.answer, c.pay]);
       const key = s => String(s || "").trim().toLowerCase();
       const slug = s => key(s).replace(/[^a-z0-9]+/g, "-");
-      // a partner added on someone's registration counts as registered, so they are never nudged to register
       const ownNames = new Set(regs.map(r => key(r.name)));
-      const regNames = new Set([...ownNames, ...regs.map(r => key((regPartner(r) || {}).name)).filter(Boolean)]);
       // registered guests fall back to the guest list for email and mobile (the register form's Mobile is optional)
       const byName = new Map(safeArr(guests).map(g => [key(g.name), g]));
       const contact = r => { const g = byName.get(key(r.name)) || {}; return { email: r.email || g.email || "", phone: r.phone || g.phone || "" }; };
       const firstName = n => String(n || "").trim().split(/\s+/)[0] || "there";
-      const unsure = intent => intent !== "yes" && intent !== "no";
-      // a partner has no account, so only the person who registered them can answer for them; one who also registered on their own is chased from there
-      const partnerUnsure = r => { const p = regPartner(r); return p && unsure(p.intent) && !ownNames.has(key(p.name)) ? p.name : ""; };
-      const notAnswered = [
-        ...safeArr(guests).filter(g => (g.status === "Invited" || g.status === "Confirmed") && !regNames.has(key(g.name)))
-          .map(g => ({ name: g.name, email: g.email || "", phone: g.phone || "", nk: "g-" + (slug(g.name) || g.id), why: "not registered" })),
-        ...regs.filter(r => unsure(r.intent) || partnerUnsure(r)).map(r => {
-          const self = unsure(r.intent), pn = partnerUnsure(r);
-          return { name: r.name, ...contact(r), nk: r._uid, about: self ? "" : firstName(pn),
-            why: self ? (pn ? "not sure yet, nor is " + pn : "not sure yet") : pn + " not sure yet" };
-        })
-      ];
       // someone listed as a partner who also registered on their own, so the couple could pay twice
       const listedAs = new Map();
       regs.forEach(r => { const p = regPartner(r); if (p && key(p.name) !== key(r.name) && !listedAs.has(key(p.name))) listedAs.set(key(p.name), r.name); });
@@ -2647,21 +2731,21 @@
       });
       const payFor = x => "the " + (x.part ? "other " : "") + "£" + x.due + (x.both && !x.part ? " for you both" : "") + " for your stay";
       const GROUPS = [
-        ["answer", "Not answered yet", notAnswered, () => "Sophie & Joe’s wedding: please reply by 28 February 2027"],
+        ["answer", "Not answered yet", stillToReply(rows, guests), () => "Sophie & Joe’s wedding: please reply by 28 February 2027"],
         ["pay", "Coming but not paid", notPaid, x => "Sophie & Joe’s wedding: " + payFor(x)]
       ];
       const gmail = (to, su, body) => "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) + "&su=" + encodeURIComponent(su) + "&body=" + encodeURIComponent(body);
       const DEFAULT_NOTE = {
-        answer: (n, x) => "Hi " + n + ", just a gentle nudge to let us know on our wedding site whether " + (x.about ? x.about + " can" : "you can") + " join us for our wedding in Tuscany, whenever you have a moment. It only takes a couple of minutes.",
+        answer: (n, x) => "Hi " + n + ", just a gentle nudge to let us know on our wedding site whether you can join us for our wedding in Tuscany, whenever you have a moment. It only takes a couple of minutes.",
         pay: (n, x) => "Hi " + n + ", we're so pleased " + (x.only ? x.only + " is" : x.both ? "you're both" : "you're") + " coming to our wedding in Tuscany. Just a gentle reminder about " + payFor(x) + " whenever you get a chance. The bank details are on the site once you sign in."
       };
-      const message = (k, x) => [(note[k] || "").trim() || DEFAULT_NOTE[k](firstName(x.name), x), "https://sophieandjoe2027.com"].join("\n\n");
+      const message = (k, x) => [(note[k] || "").trim() || DEFAULT_NOTE[k](x.hello || firstName(x.name), x), "https://sophieandjoe2027.com"].join("\n\n");
       const when = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
       // calendar days in local time, so a nudge at 23:00 reads "yesterday" the next morning
       const calDay = t => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); };
       const ago = t => { const n = calDay(Date.now()) - calDay(t); return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago"; };
       // per group, so a nudge to answer doesn't show as a nudge to pay; entries from before groups were logged show in both
-      const nudgeLog = (nk, k) => Object.values(safeObj(nudged[nk], {})).filter(v => v && v.at && (!v.group || v.group === k)).sort((a, b) => b.at - a.at);
+      const nudgeLog = (x, k) => (x.nks || [x.nk]).flatMap(nk => Object.values(safeObj(nudged[nk], {}))).filter(v => v && v.at && (!v.group || v.group === k)).sort((a, b) => b.at - a.at);
       const record = (x, channel, k) => {
         const u = firebase.auth().currentUser;
         db.ref("nudges/" + x.nk).push({ at: Date.now(), channel, by: (u && u.email) || "", group: k }).catch(() => {});
@@ -2678,13 +2762,15 @@
       return (
         <div style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>Who needs a nudge</div>
-          <div style={{ fontSize: 11, color: P.txtM, margin: "2px 0 4px" }}>Gmail and WhatsApp open a draft with your note and the site link, and Copy message is for Messenger. Nothing sends until you press Send yourself. Each nudge is logged on the row so you don't both chase the same person. Guests marked Pending or Declined are left out. Names are matched exactly, and a partner added on someone's registration counts as registered, so check any spelling that differs from the guest list.</div>
+          <div style={{ fontSize: 11, color: P.txtM, margin: "2px 0 4px" }}>Gmail and WhatsApp open a draft with your note and the site link, and Copy message is for Messenger. Nothing sends until you press Send yourself. Each nudge is logged on the row so you don't both chase the same person. Not answered yet comes from the replies on your invitations, one line for each household. Coming but not paid still comes from the old sign-ups. Emails and mobiles are found on your guest list by exact name, so check any spelling that differs.</div>
           {GROUPS.map(([k, label, list, su]) => {
-            const withEmail = list.filter(x => x.email);
+            const withEmail = list.filter(x => x.email), ready = k !== "answer" || status === "ready";
+            const people = list.reduce((n, x) => n + (x.heads || 0), 0);
+            const count = k !== "answer" ? list.length : list.length + (list.length === 1 ? " household, " : " households, ") + people + (people === 1 ? " person" : " people");
             return (
-              <div key={k} style={{ borderTop: "1px solid " + P.stoneL, padding: "10px 0 4px", marginTop: 6 }}>
+              <div key={k} data-nudge-group={k} style={{ borderTop: "1px solid " + P.stoneL, padding: "10px 0 4px", marginTop: 6 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: P.txt }}>{label} {"·"} {list.length}</div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: P.txt }}>{label}{ready && " (" + count + ")"}</div>
                   {withEmail.length > 0 && (
                     <button onClick={() => navigator.clipboard && navigator.clipboard.writeText(withEmail.map(x => x.email).join(", "))}
                             style={{ ...bS, background: P.stoneP, color: P.txtM }}>Copy {withEmail.length} address{withEmail.length === 1 ? "" : "es"} for Bcc</button>
@@ -2696,10 +2782,10 @@
                           style={{ ...iS, margin: "8px 0 4px", resize: "vertical" }} />
                 {list.map(x => {
                   const id = slug(k + " " + x.name), at = sent[id];
-                  const log = nudgeLog(x.nk, k), last = log[0], wa = waNumber(x.phone);
+                  const log = nudgeLog(x, k), last = log[0], wa = waNumber(x.phone);
                   return (
                     <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, padding: "4px 0", flexWrap: "wrap" }}>
-                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{String(x.name)} <span style={{ color: P.txtL }}>{"·"} {x.why}</span></div>
+                      <div style={{ flex: 1, minWidth: 140, color: P.txt }}>{String(x.name)} {x.why && <span style={{ color: P.txtL }}>({x.why})</span>}</div>
                       {last
                         ? <span title={last.by || ""} style={{ fontSize: 10, color: P.gold, fontWeight: 600 }}>Nudged {ago(last.at)} by {last.channel}{log.length > 1 ? " (" + log.length + " times)" : ""}</span>
                         : at && <span style={{ fontSize: 10, color: P.txtL }}>draft opened {when(at)}</span>}
@@ -2717,7 +2803,7 @@
                     </div>
                   );
                 })}
-                {list.length === 0 && <div style={{ fontSize: 12, color: P.txtL, fontStyle: "italic" }}>Nobody.</div>}
+                {list.length === 0 && <div style={{ fontSize: 12, color: P.txtL, fontStyle: "italic" }}>{ready ? "Nobody" : status === "failed" ? "Could not load the replies. Refresh to try again" : "Loading the replies"}</div>}
               </div>
             );
           })}
@@ -2726,9 +2812,32 @@
     }
 
     /* ========== INVITATIONS (admin view of household/<token>) ========== */
-    // Every write here is one leaf (household/<token>/reply or /stay) so a guest answering at the same moment is never overwritten.
+    // Every save here goes through saveHousehold, which looks again first, so what a guest has just sent is not written over.
     // Tokens are database keys only: they are never shown, and never stored in this browser.
     // Getting there tickets (travel/<token>) are shown read only: guests stamp them, nothing here changes them.
+    // What Can't come and Clear are about to take away, asked before anything is written. It is worked out from the steps the
+    // button will run and from what is saved, so it names only what will really go. '' means nothing to lose, so nothing is asked.
+    function invitationQuestion(row, steps, saved, tickets, now) {
+      const reply = steps.find(st => st.path === "reply"), clearing = !!reply && reply.value === null;
+      if (!reply || (!clearing && reply.value.answer !== "no")) return "";
+      const home = saved || {}, goes = path => steps.some(st => st.path === path && st.value === null);
+      const heads = (row.coming || []).filter(Boolean).length, names = row.people.filter((_, i) => row.coming && row.coming[i]);
+      const food = (sjFirst.food.cleanFood(home.food) || { people: [] }).people.map(p => p.name);
+      const songs = (sjFirst.songs.cleanSongs(home.songs) || { list: [] }).list.map(s => s.title);
+      const lines = [
+        row.answer === "yes" && "Who is coming: " + (names.join(", ") || heads + (heads === 1 ? " person" : " people")),
+        row.answer === "no" && clearing && "Their answer: Can't come",
+        goes("stay") && row.stay && "Where they are staying: " + { villa: "Villa", own: "Own place", later: "To decide later" }[row.stay],
+        goes("food") && food.length > 0 && "Food answers: " + food.join(", "),
+        goes("songs") && songs.length > 0 && "Songs: " + songs.join(", ")
+      ].filter(Boolean);
+      if (!lines.length) return "";
+      const kept = row.answer !== "yes" ? [] : [!goes("food") && food.length > 0 && "food answers", tickets.length > 0 && "travel plan"].filter(Boolean);
+      const again = sjFirst.repliesOpen(now) ? "They can answer again" : "Replies have closed, so only you can type it in again";
+      return [clearing ? "Clear the reply from " + householdName(row) + "? " + again : "Change the reply from " + householdName(row) + " to Can't come?", "",
+        "This takes away", ...lines, ...(kept.length ? ["", "Kept in case they say yes again: " + kept.join(", ")] : [])].join("\n");
+    }
+
     function invitationDetails(row, household) {
       const answers = household?.[row.token]?.answers;
       if (!row.answer || !answers || !row.people.includes(answers.name)) return null;
@@ -2772,19 +2881,18 @@
     // Questions sent from the guest site's question box. The reply is an ordinary email from your own mail app.
     function GuestQuestions({ welcome, household, status }) {
       const rows = status === "ready" ? sjFirst.questionRows(welcome, household) : [];
-      const waiting = rows.filter(r => !r.answered).length;
+      const waiting = status === "ready" ? questionsWaiting(welcome, household) : 0, now = useClock();
       const mark = r => db.ref("household/" + r.token + "/asked/" + r.id + "/answered").set(true)
         .catch(e => window.alert("Could not mark that as answered" + (e && e.message ? " (" + e.message + ")" : "")));
-      const when = at => at ? new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       return (
-        <div style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" }}>
+        <div data-guest-questions style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)", scrollMarginTop: 70 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>Questions from guests</div>
           <div style={{ fontSize: 11, color: waiting ? P.gold : P.txtM, margin: "2px 0 6px" }}>
             {rows.length ? waiting + " waiting for a reply. Reply by email opens your mail with the question quoted." : "None yet. Questions sent from the guest site's Questions page show here."}
           </div>
           {rows.map(r => (
             <div key={r.token + r.id} style={{ borderTop: "1px solid " + P.stoneP, padding: "8px 0", opacity: r.answered ? 0.55 : 1 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: P.txt }}>{r.display} <span style={{ fontWeight: 400, color: P.txtM }}>{when(r.at)}</span></div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: P.txt }}>{r.display} <span style={{ fontWeight: 400, color: P.txtM }}>{cameIn(r.at, now)}</span></div>
               <div style={{ fontSize: 13, color: P.txt, whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "3px 0 6px" }}>{r.text}</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 {sjFirst.questionReply(r) && <a href={sjFirst.questionReply(r)} style={{ ...bS, background: P.terra, color: "#fff", textDecoration: "none" }}>Reply by email</a>}
@@ -2798,9 +2906,174 @@
       );
     }
 
-    function InvitationsPanel({ welcome, seen, household, travel, board, status }) {
+    /* ---- saving to a household that its guest may be saving to at the same moment ---- */
+    const ANSWER_WAIT_MS = 15000;
+    // One plain request, a look or a save, which works or fails now. The library keeps a save it could not send, or whose answer
+    // was lost, and sends it later over whatever the guest has saved by then.
+    async function askDatabase(path, changes) {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ANSWER_WAIT_MS);
+      const late = new Promise((_, fail) => stop.signal.addEventListener("abort", () => fail(new Error("No answer in time"))));
+      const ask = async () => {
+        const pass = await firebase.auth().currentUser.getIdToken();
+        const answer = await fetch(String(db.ref()).replace(/\/*$/, "/") + path + ".json?auth=" + encodeURIComponent(pass),
+          { method: changes ? "PATCH" : "GET", body: changes && JSON.stringify(changes), cache: "no-store", signal: stop.signal });
+        if (answer.ok) return answer.json();
+        const why = await answer.json().catch(() => null);
+        throw Object.assign(new Error((why && why.error) || "The database said no"), { refused: !(answer.status >= 500) });
+      };
+      try { return await Promise.race([ask(), late]); } finally { clearTimeout(timer); }
+    }
+    const savedAts = (home, leaves) => JSON.stringify(leaves.map(leaf => ((home || {})[leaf] || {}).at));
+    // Looks again first, and sends one update only if the household is still as it was on the screen (`seen`), where the couple
+    // decided. Otherwise nothing is sent and { changed: true, now } brings what is saved now. An error's message is ready to show.
+    async function saveHousehold(token, seen, changes) {
+      const path = "household/" + token, leaves = ["reply", "stay", "food"].concat(["songs", "rooms"].filter(leaf => path + "/" + leaf in changes));
+      const refused = e => new Error("Could not save that. Nothing was changed (" + e.message + ")");
+      let now;
+      try { now = await askDatabase(path); }
+      catch (e) { throw e.refused ? refused(e) : new Error("Could not save that. Nothing was changed. There is no signal, or the database did not answer"); }
+      if (savedAts(now, leaves) !== savedAts(seen, leaves)) return { changed: true, now };
+      try { await askDatabase("", changes); }
+      catch (e) { throw e.refused ? refused(e) : new Error("The signal went while that was being saved, so it may or may not be saved. Check their row when the signal is back"); }
+      return { changed: false, now: await askDatabase(path).catch(() => undefined) };
+    }
+
+    const pill = (on, color) => ({ ...bS, background: on ? color : P.stoneP, color: on ? "#fff" : P.txtM });
+    const small = { fontSize: 10, color: P.txtL, textTransform: "uppercase", letterSpacing: 1 };
+    const STAYS = [["villa", "Villa"], ["own", "Own place"], ["later", "Later"]];
+
+    /* ---- typing in a whole reply for somebody who rings or writes ---- */
+    // What is saved now, with the couple's own changes on top. Only their changes are held while they type, so anything the
+    // guest saves meanwhile shows at once, and nothing goes back to how it was when they began.
+    //   edits { who, stay, coming: { 1: false }, food: { 0: { picks: { nuts: true }, note } } }
+    // `changed` is whether something was saved since they began. A reply that has stopped being a yes is not made one again for
+    // everybody by a form opened before: the couple say who is coming.
+    function typedReply(row, saved, edits, changed) {
+      const F = sjFirst.food, home = saved || {}, entries = (F.cleanFood(home.food) || { people: [] }).people;
+      const names = row.people.slice(0, F.MAX_PEOPLE), from = row.answer !== null && home.answers ? home.answers.name : "";
+      const coming = names.map((_, i) => ({ [i]: row.answer === "yes" ? comingOf(row)[i] : !changed, ...edits.coming })[i]), end = coming.reduce((n, on, i) => on === null ? n : i + 1, 0);
+      const food = names.map((name, i) => {
+        const entry = entries.find(e => e.i === i) || null, mine = !!entry && F.sameName(entry.name, name), had = mine ? entry : { picks: [], note: "" };
+        const edit = (edits.food || {})[i], note = edit && edit.note !== undefined ? edit.note : had.note;
+        const picks = F.PICKS.filter(k => ({ [k]: had.picks.includes(k), ...(edit && edit.picks) })[k]);
+        // A need or a note never stands next to "Nothing needed"
+        return { i, name, entry, mine, had, note, touched: !!edit, picks: picks.length > 1 || note.trim() ? picks.filter(k => k !== "none") : picks };
+      });
+      return { who: edits.who || (names.includes(from) ? from : names.length === 1 ? names[0] : ""), stay: edits.stay || row.stay, food: food.filter(p => coming[p.i]),
+        // Somebody added to the invitation since has no answer (null) until one is given. `said` is what is saved, and a list with a gap in it cannot be.
+        coming, said: coming.slice(0, end), unsaid: names.filter((_, i) => coming[i] === null), gap: coming.slice(0, end).includes(null) };
+    }
+    // One press on a food choice. "Nothing needed" stands alone; pressed again, what was saved before is back.
+    function typedPick(person, edit, key) {
+      const on = person.picks.includes(key);
+      if (key !== "none") return { ...edit, picks: { ...(edit && edit.picks), [key]: !on } };
+      return on ? { picks: { none: false } } : { picks: { ...Object.fromEntries(person.picks.map(k => [k, false])), none: true }, ...(person.note ? { note: "" } : {}) };
+    }
+    // Only what differs from what is saved, as one update, in the shape the guest's own form saves
+    function typedChanges(row, saved, typed) {
+      const reply = sjFirst.adminReply("yes", typed.said.length, typed.said), changes = {};
+      const same = row.answer === "yes" && typed.who === ((saved || {}).answers || {}).name && String(typed.coming) === String(typedReply(row, saved, {}).coming);
+      if (!same) Object.assign(changes, { reply, "answers/name": typed.who, "answers/at": reply.at });
+      if (typed.stay !== row.stay) changes.stay = sjFirst.adminStay(typed.stay);
+      typed.food.forEach(p => {
+        const food = (sjFirst.food.foodToSave([p]).people || {})[p.i], note = food && food.note || "", place = "food/people/" + p.i;
+        if (!p.touched || (String(p.picks) === String(p.had.picks) && note === p.had.note)) return;
+        if (!food) changes[place] = null;
+        else if (p.entry && !p.mine) changes[place] = { ...food, name: p.name };
+        else {
+          changes[place + "/name"] = p.name;
+          sjFirst.food.PICKS.forEach(k => { if (p.picks.includes(k) !== p.had.picks.includes(k)) changes[place + "/picks/" + k] = p.picks.includes(k) || null; });
+          if (note !== p.had.note) changes[place + "/note"] = note || null;
+        }
+        changes["food/at"] = reply.at;
+      });
+      return changes;
+    }
+    const typedSince = row => row.answer === "yes" ? "They saved something while this was open" : row.answer === "no" ? "Their reply now says nobody can come" : "Their reply was cleared while this was open";
+    // Asked before Save when a need or a note would go, or when the guest saved something meanwhile. "" when there is nothing to ask.
+    function typedQuestion(row, typed, meanwhile) {
+      const F = sjFirst.food, words = t => " " + t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ") + " ";
+      const lost = typed.food.filter(p => p.touched && p.entry).map(p => {
+        const replaced = !p.mine && (p.picks.length > 0 || !!p.note.trim());
+        const picks = p.mine ? p.had.picks.filter(k => k !== "none" && !p.picks.includes(k)) : replaced ? p.entry.picks : [];
+        const note = replaced || !words(p.note).includes(words(p.had.note)) ? (p.mine ? p.had : p.entry).note : "";
+        const gone = [F.pickLabels(picks), note].filter(Boolean).join(". ");
+        return gone && (p.mine ? "Food for " + p.name : "Food saved for " + p.entry.name) + ": " + gone;
+      }).filter(Boolean);
+      if (!meanwhile && !lost.length) return "";
+      const heads = row.people.filter((_, i) => typed.coming[i]).join(", "), since = meanwhile && typedSince(row);
+      return ["Save this reply for " + householdName(row) + "?",
+        ...(since ? ["", since + (row.answer === "yes" ? ". It is shown here, so check it first" : row.answer === "no" ? ". This turns it into a yes for " + heads : ". This saves a yes for " + heads)] : []),
+        ...(lost.length ? ["", "This takes away", ...lost] : [])].join("\n");
+    }
+
+    function TypedReply({ row, saved, close, send }) {
+      const F = sjFirst.food, times = savedAts(saved, ["reply", "stay", "food"]);
+      const [edits, setEdits] = useState({});
+      const [saving, setSaving] = useState(false);
+      const [opened] = useState(times);
+      const box = React.useRef(null);
+      const changed = times !== opened, typed = typedReply(row, saved, edits, changed), heads = typed.coming.filter(Boolean).length, meanwhile = !saving && changed;
+      const missing = !typed.who ? "Choose who replied first" : !heads ? "Somebody has to be coming" : typed.gap ? typed.unsaid[0] + " needs an answer first" : "";
+      const setFood = (i, edit) => setEdits(e => ({ ...e, food: { ...e.food, [i]: edit((e.food || {})[i]) } }));
+      const save = () => {
+        const changes = typedChanges(row, saved, typed), question = typedQuestion(row, typed, meanwhile), line = box.current.closest("[data-invitation-row]");
+        if (!Object.keys(changes).length) return close();
+        if (question && !window.confirm(question)) return;
+        setSaving(true);
+        send(Object.fromEntries(Object.entries(changes).map(([place, value]) => ["household/" + row.token + "/" + place, value])))
+          .then(done => {
+            if (!done.changed) { close(); setTimeout(() => line.scrollIntoView({ block: "nearest" }), 0); return; }   // the row moves down to the ones who have replied
+            setSaving(false);
+            window.alert("Nothing was saved yet. Their reply has changed since you opened this. What is saved now is shown in the form, with your changes on top. Check it, then press Save reply again");
+          })
+          .catch(e => { setSaving(false); window.alert(e.message); });
+      };
+      const choices = (label, list) => (
+        <div role="group" aria-label={label} style={{ marginTop: 12 }}>
+          <div style={small}>{label}</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+            {list.map(([text, on, press, off], n) => (
+              <button key={n} aria-pressed={on} disabled={saving || !!off} onClick={press} style={{ ...pill(on, P.olive), padding: "8px 12px" }}>{text}</button>
+            ))}
+          </div>
+        </div>
+      );
+      return (
+        <div ref={box} data-typed-reply style={{ background: P.bg, borderRadius: 10, padding: "10px 12px 12px", marginTop: 6, opacity: saving ? 0.6 : 1 }}>
+          <div style={{ fontSize: 12, color: P.txtM }}>Saves a yes. If nobody is coming, cancel and press Can't come</div>
+          {meanwhile && <div role="status" style={{ fontSize: 12, fontWeight: 700, color: P.red, marginTop: 6 }}>{typedSince(row) + (row.answer === "yes" ? ". It is shown here, so check it first" : ". Cancel to leave it like that, or choose who is coming")}</div>}
+          {choices("Who replied", row.people.map(name => [name, typed.who === name, () => setEdits(e => ({ ...e, who: name }))]))}
+          {choices("Coming", typed.coming.map((on, i) => [row.people[i], on, () => setEdits(e => ({ ...e, coming: { ...e.coming, [i]: !on } })), on && heads === 1]))}
+          {typed.unsaid.length > 0 && <div style={{ fontSize: 12, color: P.txtM, marginTop: 4 }}>No answer yet for {listNames(typed.unsaid)}. Press once for coming, or twice for not coming</div>}
+          {choices("Stay", STAYS.map(([key, text]) => [text, typed.stay === key, () => setEdits(e => ({ ...e, stay: key }))]))}
+          {typed.food.map(p => (
+            <div key={p.i}>
+              {choices("Food for " + p.name, F.PICKS.map(k => [F.PICK_LABELS[k], p.picks.includes(k), () => setFood(p.i, edit => typedPick(p, edit, k))]))}
+              <textarea rows={2} aria-label={"Anything else for " + p.name} placeholder="Anything else, such as how bad an allergy is" maxLength={F.NOTE_MAX} disabled={saving}
+                        value={p.note} onChange={e => { const note = e.target.value; setFood(p.i, edit => ({ ...edit, note })); }}
+                        style={{ ...iS, display: "block", fontSize: 16, marginTop: 6, resize: "vertical", background: P.card, color: P.txt }} />
+              {p.entry && !p.mine && <div style={{ fontSize: 12, color: P.red, marginTop: 4 }}>Saved for {p.entry.name}, check with them: {[F.pickLabels(p.entry.picks), p.entry.note].filter(Boolean).join(". ")}</div>}
+            </div>
+          ))}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
+            <button disabled={saving || !!missing} onClick={save} style={{ ...bP, opacity: missing ? 0.5 : 1 }}>{saving ? "Saving" : "Save reply"}</button>
+            <button disabled={saving} onClick={close} style={{ ...bS, background: "none", color: P.blue, textDecoration: "underline", padding: "8px 4px" }}>Cancel</button>
+            {missing && <span style={{ fontSize: 12, color: P.txtM }}>{missing}</span>}
+          </div>
+        </div>
+      );
+    }
+
+    function InvitationsPanel({ welcome, seen, household: live, travel, board, status }) {
+      // Households just looked at or saved, on top of what the page has been told, until it is next told something. A line that
+      // went quiet while the phone slept can take a while to notice.
+      const [fresh, setFresh] = useState(null);
+      const household = fresh && fresh.live === live ? { ...live, ...fresh.homes } : live;
+      const show = (token, home) => setFresh(f => ({ live, homes: { ...(f && f.live === live ? f.homes : {}), [token]: home } }));
       const [access, , , accessFailed, accessLoaded] = useStorage("guestAccess", EMPTY_MAP, asMap, { noCache: true });
       const [busy, setBusy] = useState(null);
+      const [typing, setTyping] = useState({});   // the rows with the form open, by token
       const [foodCopied, setFoodCopied] = useState(false);
       const [songsCopied, setSongsCopied] = useState(false);
       const [appleNames, setAppleNames] = useState({});
@@ -2830,20 +3103,21 @@
         setTimeout(() => setSongsCopied(false), 2000);
       }).catch(() => {});
       // The songs taken down, and board entries no saved list names, are named from one Apple lookup; without an
-      // answer the song id shows.
+      // answer the song id shows. It waits a second: when a reply is cleared the page hears of the reply and of the board
+      // one after the other, and a song on its way off is nobody's in between.
       const lookupKey = lookupList.join(",");
       useEffect(() => {
         if (!lookupKey) return undefined;
         let live = true;
-        Promise.all(sjFirst.songs.lookupUrls(lookupList).map(u => fetch(u, { credentials: "omit", referrerPolicy: "no-referrer" })
+        const timer = setTimeout(() => Promise.all(sjFirst.songs.lookupUrls(lookupList).map(u => fetch(u, { credentials: "omit", referrerPolicy: "no-referrer" })
           .then(r => (r.ok ? r.json() : null)).catch(() => null)))
           .then(bodies => {
             if (!live) return;
             const names = {};
             bodies.forEach(b => sjFirst.songs.fromAppleBody(b).forEach(f => { names[f.id] = f; }));
             setAppleNames(names);
-          });
-        return () => { live = false; };
+          }), 1000);
+        return () => { live = false; clearTimeout(timer); };
       }, [lookupKey]);
       // Song steps are written one at a time, in order; a failure says how far it got.
       const runSongSteps = (key, steps) => {
@@ -2863,23 +3137,27 @@
       };
       const allowSong = id => runSongSteps("song:" + id, sjFirst.songs.allowSteps(id));
       const when = at => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const now = useClock();
       const people = r => r.people.length;
-      // one leaf per step, in order; a later failure says what did and did not happen
+      const save = (r, changes) => {
+        return saveHousehold(r.token, household[r.token], changes).then(done => { if (done.now !== undefined) show(r.token, done.now); return done; });
+      };
+      // all the steps in one update, so they are all done or none is
       const run = (r, action, opts) => {
         const steps = sjFirst.adminSteps(action, { peopleCount: people(r), pub: sjFirst.songs.cleanPub((household[r.token] || {}).pub), ...opts });
         if (!steps.length) return;
-        let done = 0;
+        const question = invitationQuestion(r, steps, household[r.token], ticketsOf(r.token), now);
+        if (question && !window.confirm(question)) return;
         setBusy(r.token);
-        steps.reduce((chain, st) => chain.then(() => {
-          const ref = db.ref(st.ref || ("household/" + r.token + "/" + st.path));
-          return (st.value === null ? ref.remove() : ref.set(st.value)).then(() => { done += 1; });
-        }), Promise.resolve())
-          .catch(e => window.alert(sjFirst.adminFailureMessage(steps, done, e && e.message)))
+        save(r, Object.fromEntries(steps.map(st => [st.ref || "household/" + r.token + "/" + st.path, st.value])))
+          .then(done => { if (done.changed) window.alert("Nothing was changed. Something newer has been saved for them, and their row shows it now. Check it, then press again if you still want to"); })
+          .catch(e => window.alert(e.message))
           .then(() => setBusy(null));
       };
       const setYes = r => run(r, "yes");
       const setNo = r => run(r, "no");
-      const toggleComing = (r, i) => run(r, "toggle", { coming: r.coming, index: i });
+      // Somebody added since the reply is answered for in their turn, so the saved list never has a gap in it.
+      const toggleComing = (r, i) => { const said = comingOf(r).filter(on => on !== null); run(r, "toggle", { coming: i === said.length ? [...said, false] : said, index: i }); };
       const putStay = (r, choice) => run(r, "stay", { choice });
       // Rooms: the whole list for a household is saved at once; an empty list takes them off.
       const putRooms = (r, list) => run(r, "rooms", { list });
@@ -2889,13 +3167,7 @@
       const roomTaken = sjFirst.roomCounts(rows);
       const villaTallies = sjFirst.villaTallies(rows, (sjFirst.plansData || {}).PLANS);
       const roomName = rm => (roomByKey[sjFirst.roomKey(rm)] || { short: sjFirst.roomKey(rm) }).short;
-      const clearReply = r => {
-        if (!window.confirm("Clear the reply, the stay choice, the food needs and the songs for " + r.display + "? They can answer again.")) return;
-        run(r, "clear");
-      };
-      const pill = (on, color) => ({ ...bS, background: on ? color : P.stoneP, color: on ? "#fff" : P.txtM });
-      const small = { fontSize: 10, color: P.txtL, textTransform: "uppercase", letterSpacing: 1 };
-      const STAYS = [["villa", "Villa"], ["own", "Own place"], ["later", "Later"]];
+      const clearReply = r => run(r, "clear");
       return (
         <div style={{ background: P.card, borderRadius: 12, padding: 14, marginBottom: 18, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>Invitations</div>
@@ -2946,17 +3218,20 @@
             const details = invitationDetails(r, household);
             const emails = contacts?.get(r.token);
             const yes = r.answer === "yes", off = busy === r.token;
-            const heads = yes && r.coming ? r.coming.filter(Boolean).length : 0;
+            const said = comingOf(r), heads = yes ? said.filter(Boolean).length : 0, unsaid = r.answer === null ? -1 : said.indexOf(null);   // the first with no answer yet
             return (
-              <div key={r.token} data-invitation-row style={{ padding: "10px 0", borderTop: "1px solid " + P.stoneL, opacity: off ? 0.6 : 1 }}>
+              <div key={r.token} data-invitation-row style={{ scrollMarginTop: 70, padding: "10px 0", borderTop: "1px solid " + P.stoneL, opacity: off ? 0.6 : 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>{r.display || "Unnamed"}</div>
-                  <div style={{ fontSize: 11, color: r.openedAt === null ? P.txtL : P.txtM }}>{r.openedAt === null ? (details ? "Replied online" : emails ? "Registered" : "No opening recorded") : "Opened " + when(r.openedAt)}</div>
+                  <div style={{ fontSize: 11, color: r.openedAt === null ? P.txtL : P.txtM }}>{r.openedAt === null ? (details ? "Replied" : emails ? "Registered" : "No opening recorded") : "Opened " + when(r.openedAt)}</div>
                 </div>
                 <div style={{ fontSize: 11, color: P.txtM, margin: "2px 0 6px" }}>
-                  {r.answer === null ? "No reply" : yes ? "Yes, " + heads + " of " + (r.coming ? r.coming.length : 0) + " coming" : "Can't come"}
+                  {r.answer === null ? "No reply" : replySays(r)}
                   {r.people.length > 0 && " (" + r.people.join(", ") + ")"}
                 </div>
+                {r.answer !== null && <div data-saved-times style={{ display: "flex", gap: "2px 12px", flexWrap: "wrap", fontSize: 11, marginBottom: 6 }}>
+                  {savedTimes(r, household[r.token]).map(x => <span key={x.what} style={cameStyle(x.at, now)}>{x.what + ": " + cameIn(x.at, now)}</span>)}
+                </div>}
                 {emails && <details data-login-contact style={{ fontSize: 12, color: P.txtM, marginBottom: 8, overflowWrap: "anywhere" }}>
                   <summary style={{ cursor: "pointer" }}>Login email</summary>
                   {emails.map(email => <div key={email}>{email}</div>)}
@@ -2965,18 +3240,22 @@
                   Reply from {details.name}{details.mode && !routes.received.has(r.token) && " · Initial preference — " + details.mode}
                   {details.followUp && <strong style={{ color: P.red }}> · Contact about access</strong>}
                 </div>}
+                {typing[r.token] && <TypedReply row={r} saved={household[r.token]} send={changes => save(r, changes)} close={() => setTyping(t => ({ ...t, [r.token]: false }))} />}
+                {!typing[r.token] && <React.Fragment>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={small}>Reply</span>
                   <button disabled={off} onClick={() => !yes && setYes(r)} style={pill(yes, P.green)}>Yes</button>
-                  <button disabled={off} onClick={() => r.answer !== "no" && setNo(r)} style={pill(r.answer === "no", P.red)}>Can't come</button>
+                  <button disabled={off} onClick={() => (r.answer !== "no" || unsaid >= 0) && setNo(r)} style={pill(r.answer === "no", P.red)}>Can't come</button>
                   {r.answer !== null && <button disabled={off} onClick={() => clearReply(r)} style={{ ...bS, background: "none", color: P.blue, textDecoration: "underline" }}>Clear</button>}
+                  {r.people.length > 0 && <button disabled={off} onClick={() => setTyping(t => ({ ...t, [r.token]: true }))} style={{ ...bS, background: "none", color: P.blue, textDecoration: "underline" }}>{yes ? "Change their reply" : "Type in their reply"}</button>}
                 </div>
-                {yes && r.coming && r.people.length > 0 && (
+                {r.answer === "no" && unsaid >= 0 && <div style={{ fontSize: 12, color: P.txtM, marginTop: 6 }}>Press Can't come again if that goes for {listNames(r.people.slice(unsaid))} too</div>}
+                {yes && r.people.length > 0 && (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
                     <span style={small}>Coming</span>
-                    {r.people.slice(0, r.coming.length).map((name, i) => (
-                      <button key={i} disabled={off || (r.coming[i] && heads === 1)} title={r.coming[i] && heads === 1 ? "Use Can't come if nobody is coming" : ""}
-                              onClick={() => toggleComing(r, i)} style={pill(r.coming[i], P.olive)}>{name}</button>
+                    {r.people.map((name, i) => (
+                      <button key={i} disabled={off || (said[i] && heads === 1) || (unsaid >= 0 && i > unsaid)} title={said[i] && heads === 1 ? "Use Can't come if nobody is coming" : ""}
+                              onClick={() => toggleComing(r, i)} style={pill(said[i], P.olive)}>{name}</button>
                     ))}
                   </div>
                 )}
@@ -2987,6 +3266,7 @@
                             style={{ ...pill(r.stay === k, P.terra), opacity: yes ? 1 : 0.5, cursor: yes ? "pointer" : "default" }}>{label}</button>
                   ))}
                 </div>
+                </React.Fragment>}
                 {r.answer !== "no" && (
                   <div data-room-row style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
                     <span style={small}>Room</span>
@@ -3021,7 +3301,7 @@
                     {tk.at !== null && <span style={{ fontSize: 11, color: P.txtL }}>shared {when(tk.at)}</span>}
                   </div>
                 ))}
-                {yes && foodOf(r.token).map(p => (
+                {yes && !typing[r.token] && foodOf(r.token).map(p => (
                   <div key={p.i} data-food-person style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "baseline", marginTop: 6 }}>
                     <span style={small}>Food</span>
                     <span style={{ fontSize: 12, color: P.txt, fontWeight: 700 }}>{p.name}</span>
@@ -3050,7 +3330,7 @@
                 <div style={{ fontSize: 12, fontWeight: 700, color: P.txt }}>Food needs</div>
                 <button onClick={copyFood} style={{ ...bS, background: P.stoneP, color: P.txtM }}>{foodCopied ? "Copied" : "Copy as text"}</button>
               </div>
-              <div style={{ fontSize: 11, color: P.txtL, margin: "2px 0 6px" }}>Read only. If a guest tells you by message, ask them to add it to their reply. Don’t open their link yourself, it takes their place</div>
+              <div style={{ fontSize: 11, color: P.txtL, margin: "2px 0 6px" }}>If a guest tells you by message or phone, type it in on their row above. Don’t open their link yourself, it takes their place</div>
               {caterer.needs.length === 0 && <div style={{ fontSize: 12, color: P.txtL }}>No needs given yet</div>}
               {caterer.needs.map(n => (
                 <div key={n.display + "|" + n.i + "|" + n.name} style={{ fontSize: 12, color: P.txt, padding: "3px 0" }}>
@@ -3284,7 +3564,7 @@
                     style={{ ...bS, background: P.stoneP, color: P.txtM }}>Download CSV (addresses, travel)</button>
           </div>
           <BankDetails bank={bank} saveBank={saveBank} toApprove={toApprove.length} approveListed={approveListed} />
-          <RegistrationsGuard resetKey={registrations}><ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} /></RegistrationsGuard>
+          <RegistrationsGuard resetKey={registrations}><ChaseList regs={regs} guests={guests} owed={owed} saysSent={saysSent} chase={chase} saveChase={saveChase} nudges={nudges} welcome={welcome} household={household} status={invitesStatus} /></RegistrationsGuard>
 
           {regs.length === 0 && (
             <div style={{ background: P.card, borderRadius: 12, padding: 18, fontSize: 13, color: P.txtL, fontStyle: "italic" }}>
@@ -4128,10 +4408,13 @@
       );
 
       const now = new Date();
+      const openQuestions = () => {
+        setTab("site");
+        setTimeout(() => { const box = document.querySelector("[data-guest-questions]"); if (box) box.scrollIntoView(); }, 0);
+      };
       const upPay = [];
       BUDGET_CATS.forEach(c => { const b = budget[c.id]; if (!b?.payments) return; b.payments.forEach(p => { if (!p.paid && p.date && p.amount > 0) upPay.push({ catId: c.id, label: p.label, amount: p.amount, date: p.date, currency: b.currency || "GBP" }); }); });
       upPay.sort((a, b) => new Date(a.date) - new Date(b.date));
-      const gC = guests.length; const cC = guests.filter(g => g.status === "Confirmed").length;
 
       // Browser notifications for overdue items
       const [notifEnabled, setNotifEnabled] = React.useState(typeof Notification !== "undefined" && Notification.permission === "granted");
@@ -4171,7 +4454,7 @@
             </div>
           </div>
           <div style={{ maxWidth: 840, margin: "0 auto", padding: "18px 10px 50px" }}>
-            {tab === "dash" && <DashTab data={{ budget, milestones }} saveMilestones={saveMilestones} gC={gC} cC={cC} upPay={upPay} vendors={vendors} guests={guests} timeline={timeline} allData={{ budget, guests, vendors, timeline, milestones, decisions, music, packing, seating, rooms, contingency, legalChecklist, speeches, eurRate, prepChecklist, photoShots, dayKit, honeymoon }} saveFns={{ saveBudget, saveGuests, saveVendors, saveTimeline, saveMilestones, saveDecisions, saveMusic, savePacking, saveSeating, saveRooms, saveContingency, saveLegalChecklist, saveSpeeches, saveEurRate, savePrepChecklist, savePhotoShots, saveDayKit, saveHoneymoon }} />}
+            {tab === "dash" && <DashTab data={{ budget, milestones }} saveMilestones={saveMilestones} upPay={upPay} vendors={vendors} guests={guests} timeline={timeline} welcome={welcome} household={household} invitesStatus={invitesStatus} openQuestions={openQuestions} allData={{ budget, guests, vendors, timeline, milestones, decisions, music, packing, seating, rooms, contingency, legalChecklist, speeches, eurRate, prepChecklist, photoShots, dayKit, honeymoon }} saveFns={{ saveBudget, saveGuests, saveVendors, saveTimeline, saveMilestones, saveDecisions, saveMusic, savePacking, saveSeating, saveRooms, saveContingency, saveLegalChecklist, saveSpeeches, saveEurRate, savePrepChecklist, savePhotoShots, saveDayKit, saveHoneymoon }} />}
             {tab === "budget" && <BudgetTab budget={budget} saveBudget={saveBudget} vendors={vendors} eurRate={eurRate} saveEurRate={saveEurRate} />}
             {tab === "vendors" && <VendorsTab vendors={vendors} saveVendors={saveVendors} />}
             {tab === "guests" && <GuestsTab guests={guests} saveGuests={saveGuests} />}
