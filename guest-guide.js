@@ -2423,6 +2423,14 @@
     if (step === 'stamped') return -1;
     return list[n] ? n : list.findIndex(Boolean);
   }
+  // The step before this one on a first plan, or null when Back has nowhere to go. It follows nextStep: driving has no
+  // landing or last stretch, the train no landing.
+  function stepBefore(step, plan) {
+    if (step === 'route') return 'from';
+    if (step === 'last') return plan.from === 'TRAIN' ? 'from' : 'route';
+    if (step === 'days') return plan.from === 'ROAD' ? 'from' : 'last';
+    return null;
+  }
 
   // ---------- the screen ----------
   const haptic = p => { try { if (root.navigator.vibrate) root.navigator.vibrate(p); } catch (e) { /* no haptics */ } };
@@ -2966,6 +2974,8 @@
       (TRAYS[step] || TRAYS.from)(t);
       // Changing a stamped ticket, or building another, can always be given up: Back shows the stamped ticket again.
       if (!t.back && step !== 'who' && backTo(step, n, tickets) >= 0) t.back = backToStamped;
+      const before = stepBefore(step, plan);
+      if (!t.back && before) t.back = () => go(before);
       tray.textContent = '';
       const head = el('div', 'tc-head' + (t.back ? ' tc-has-back' : '') + (t.quiet && !t.back ? ' tc-sr' : ''));
       if (t.back) head.appendChild(keyed(button('tc-back', T.back, t.back), 'back'));
@@ -3000,7 +3010,7 @@
     load();
   }
 
-  const api = { build, loadData, forgetData, stepAfter, backTo, stamp, unstamp };
+  const api = { build, loadData, forgetData, stepAfter, stepBefore, backTo, stamp, unstamp };
   root.sjFirst = root.sjFirst || {};
   root.sjFirst.travelCard = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -7923,7 +7933,18 @@
           button('stay-bank-copy stay-bank-email','Sign in with my email',()=>window.sjAccess.byEmail()));
         return;
       }
-      if(!saved){bank.append(el('p','stay-bank-wait',failed?'We couldn’t load our bank details. Close this and open it again, or message Sophie or Joe':'Our bank details will show here shortly'));return;}
+      if(failed){
+        const again=button('stay-bank-again','Try again',()=>{
+          again.disabled=true;
+          again.textContent='Trying again';
+          loadBank().then(()=>{if(card.live())(bank.querySelector('button')||heading).focus({preventScroll:true});});
+        });
+        const why=el('p','stay-bank-wait','We couldn’t load our bank details. Check your connection and try again, or message Sophie or Joe');
+        why.setAttribute('role','status');
+        bank.append(why,again);
+        return;
+      }
+      if(!saved){bank.append(el('p','stay-bank-wait','Our bank details will show here shortly'));return;}
       const rows=el('dl','stay-bank-rows');
       const said=el('p','stay-bank-said');
       said.setAttribute('role','status');
@@ -7939,6 +7960,9 @@
         rows.append(row);
       }
       bank.append(rows,said);
+    }
+    function loadBank(){
+      return Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
     }
     const room=el('div','stay-room');
     const roomNote=el('p','stay-room-note');
@@ -7995,7 +8019,7 @@
       if(restore)heading.focus({preventScroll:true});
     }
     refresh();
-    if(resident&&!ours)Promise.resolve(window.sjAccess?.bank?.()).then(saved=>showBank(saved),()=>showBank(null,true));
+    if(resident&&!ours)loadBank();
     ctx.refreshStay=refresh;
     card.onClose(()=>{if(ctx.refreshStay===refresh)delete ctx.refreshStay;});
     return tour;

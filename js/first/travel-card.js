@@ -90,6 +90,14 @@
     if (step === 'stamped') return -1;
     return list[n] ? n : list.findIndex(Boolean);
   }
+  // The step before this one on a first plan, or null when Back has nowhere to go. It follows nextStep: driving has no
+  // landing or last stretch, the train no landing.
+  function stepBefore(step, plan) {
+    if (step === 'route') return 'from';
+    if (step === 'last') return plan.from === 'TRAIN' ? 'from' : 'route';
+    if (step === 'days') return plan.from === 'ROAD' ? 'from' : 'last';
+    return null;
+  }
 
   // ---------- the screen ----------
   const haptic = p => { try { if (root.navigator.vibrate) root.navigator.vibrate(p); } catch (e) { /* no haptics */ } };
@@ -633,6 +641,8 @@
       (TRAYS[step] || TRAYS.from)(t);
       // Changing a stamped ticket, or building another, can always be given up: Back shows the stamped ticket again.
       if (!t.back && step !== 'who' && backTo(step, n, tickets) >= 0) t.back = backToStamped;
+      const before = stepBefore(step, plan);
+      if (!t.back && before) t.back = () => go(before);
       tray.textContent = '';
       const head = el('div', 'tc-head' + (t.back ? ' tc-has-back' : '') + (t.quiet && !t.back ? ' tc-sr' : ''));
       if (t.back) head.appendChild(keyed(button('tc-back', T.back, t.back), 'back'));
@@ -667,7 +677,7 @@
     load();
   }
 
-  const api = { build, loadData, forgetData, stepAfter, backTo, stamp, unstamp };
+  const api = { build, loadData, forgetData, stepAfter, stepBefore, backTo, stamp, unstamp };
   root.sjFirst = root.sjFirst || {};
   root.sjFirst.travelCard = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

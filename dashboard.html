@@ -35,7 +35,7 @@
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-wrap: break-word; }
     input, select, textarea, button { font-family: inherit; }
     ::-webkit-scrollbar { height: 4px; width: 4px; }
     ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
@@ -595,6 +595,18 @@
       useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
       return now;
     }
+    // Days are counted by the date in the UK, wherever and at whatever hour the dashboard is open. `day` is written 2027-05-29.
+    function ukDay(t) {
+      const [d, m, y] = new Date(t).toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric", year: "numeric" }).split("/").map(Number);
+      return Date.UTC(y, m - 1, d) / 86400000;
+    }
+    function daysTo(day, now) { const at = Date.parse(day); return isFinite(at) ? Math.floor(at / 86400000) - ukDay(now) : null; }
+    function deadlineSays(day, now) {
+      const left = daysTo(day, now);
+      if (left === null) return null;
+      const says = left > 0 ? left + (left === 1 ? " day" : " days") + " until RSVP deadline" : left === 0 ? "RSVP deadline is today" : "RSVP deadline was " + (left === -1 ? "yesterday" : -left + " days ago");
+      return { late: left < 0, text: says + " (" + new Date(day).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) + ")" };
+    }
 
     function toGBP(a, c) { return c === "EUR" ? Math.round(a / EUR_RATE) : a; }
 
@@ -613,9 +625,8 @@
       const replies = replyCounts(rows);
       const [showDone, setShowDone] = useState(false);
       const fileRef = React.useRef(null);
-      const now = new Date();
-      const diff = WEDDING_DATE - now;
-      const days = Math.floor(diff / 86400000);
+      const now = new Date(useClock());
+      const days = daysTo("2027-05-29", now);
       const months = Math.floor(days / 30.44);
       const weeks = Math.floor(days / 7);
       const tE = BUDGET_CATS.reduce((s, c) => s + c.estimate, 0);
@@ -733,8 +744,7 @@
           {(() => {
             const silent = stillToReply(rows, []);
             const rsvpM = milestones.find(m => m.task.toLowerCase().includes("rsvp"));
-            const rsvpDue = rsvpM ? new Date(rsvpM.due) : null;
-            const rsvpDays = rsvpDue ? Math.ceil((rsvpDue - now) / 86400000) : null;
+            const deadline = rsvpM ? deadlineSays(rsvpM.due, now) : null;
             return invitesStatus !== "ready" || rows.length > 0 ? (
               <div data-reply-tracker style={{ background: P.card, borderRadius: 14, padding: 18, marginTop: 18, boxShadow: "0 1px 4px rgba(0,0,0,0.04)", borderLeft: `4px solid ${P.blue}` }}>
                 <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 15, fontWeight: 700, color: P.txt, marginBottom: 10 }}>{"\u2709"} RSVP Tracker</div>
@@ -744,12 +754,12 @@
                     <span key={i} style={{ padding: "3px 10px", borderRadius: 12, fontSize: 11, fontWeight: 600, background: s.bg, color: s.c }}>{s.v} {s.l}</span>
                   ))}
                 </div>}
-                {rsvpDue && <div style={{ fontSize: 11, color: rsvpDays < 0 ? P.red : P.txtM, marginBottom: 8 }}>{rsvpDays > 0 ? `${rsvpDays} days until RSVP deadline` : rsvpDays === 0 ? "RSVP deadline is today" : `RSVP deadline was ${Math.abs(rsvpDays)} days ago`} ({rsvpDue.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })})</div>}
+                {deadline && <div data-reply-deadline style={{ fontSize: 11, color: deadline.late ? P.red : P.txtM, marginBottom: 8 }}>{deadline.text}</div>}
                 {silent.length > 0 && (
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 600, color: P.gold, marginBottom: 5 }}>Not answered yet ({silent.length} household{silent.length === 1 ? "" : "s"})</div>
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                      {silent.slice(0, 12).map((x, i) => (<span key={i} style={{ padding: "2px 8px", borderRadius: 10, background: P.goldP, fontSize: 10, color: P.gold }}>{x.name}</span>))}
+                      {silent.slice(0, 12).map((x, i) => (<span key={i} style={{ padding: "2px 8px", borderRadius: 10, background: P.goldP, fontSize: 10, color: P.gold, maxWidth: "100%", overflowWrap: "anywhere" }}>{x.name}</span>))}
                       {silent.length > 12 && <span style={{ fontSize: 10, color: P.txtL, padding: "2px 4px" }}>+{silent.length - 12} more</span>}
                     </div>
                   </div>
@@ -2640,9 +2650,15 @@
         const said = comingOf(r), people = r.people.filter((_, i) => said[i] === null), before = r.people.filter((_, i) => said[i] !== null);
         const name = listNames(people) || r.display || "Unnamed household", nks = (people.length ? people : [name]).map(nudgeKey);
         const found = people.map(n => byName.get(key(n))).filter(Boolean), first = k => (found.find(g => g[k]) || {})[k] || "";
-        return { name, hello: listNames(people.map(n => n.trim().split(/\s+/)[0])), heads: people.length || 1, email: first("email"), phone: first("phone"), nk: nks[0], nks,
+        return { token: r.token, name, hello: listNames(people.map(n => n.trim().split(/\s+/)[0])), heads: people.length || 1, email: first("email"), phone: first("phone"), nk: nks[0], nks,
           why: (before.length ? ["added after " + listNames(before) + " replied"] : []).concat(found.filter(g => g.status === "Pending" || g.status === "Declined").map(g => g.name + " is marked " + g.status + " on the guest list")).join(", ") };
       });
+    }
+
+    // The nudges logged for one line, newest first. They are kept under the person's name, so each one also says which household it was
+    // for, in case two have a person of the same name. Those logged before that, or before groups were logged, show in all.
+    function nudgesFor(nudged, x, group) {
+      return (x.nks || [x.nk]).flatMap(nk => Object.values(nudged[nk] || {})).filter(v => v && v.at && (!v.group || v.group === group) && (!v.home || !x.token || v.home === x.token)).sort((a, b) => b.at - a.at);
     }
 
     /* ---- what has just come in: the questions waiting, and when each reply and food change was saved ---- */
@@ -2744,11 +2760,11 @@
       // calendar days in local time, so a nudge at 23:00 reads "yesterday" the next morning
       const calDay = t => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); };
       const ago = t => { const n = calDay(Date.now()) - calDay(t); return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago"; };
-      // per group, so a nudge to answer doesn't show as a nudge to pay; entries from before groups were logged show in both
-      const nudgeLog = (x, k) => (x.nks || [x.nk]).flatMap(nk => Object.values(safeObj(nudged[nk], {}))).filter(v => v && v.at && (!v.group || v.group === k)).sort((a, b) => b.at - a.at);
+      // per group, so a nudge to answer doesn't show as a nudge to pay
+      const nudgeLog = (x, k) => nudgesFor(nudged, x, k);
       const record = (x, channel, k) => {
         const u = firebase.auth().currentUser;
-        db.ref("nudges/" + x.nk).push({ at: Date.now(), channel, by: (u && u.email) || "", group: k }).catch(() => {});
+        db.ref("nudges/" + x.nk).push({ at: Date.now(), channel, by: (u && u.email) || "", group: k, home: x.token || null }).catch(() => {});
       };
       const copyMessage = (id, k, x) => {
         if (!navigator.clipboard) return;
@@ -2834,8 +2850,9 @@
       if (!lines.length) return "";
       const kept = row.answer !== "yes" ? [] : [!goes("food") && food.length > 0 && "food answers", tickets.length > 0 && "travel plan"].filter(Boolean);
       const again = sjFirst.repliesOpen(now) ? "They can answer again" : "Replies have closed, so only you can type it in again";
+      const room = row.rooms && row.rooms.length > 0 ? ["", "Their room is still kept for them. You can take it off on their row afterwards"] : [];
       return [clearing ? "Clear the reply from " + householdName(row) + "? " + again : "Change the reply from " + householdName(row) + " to Can't come?", "",
-        "This takes away", ...lines, ...(kept.length ? ["", "Kept in case they say yes again: " + kept.join(", ")] : [])].join("\n");
+        "This takes away", ...lines, ...(kept.length ? ["", "Kept in case they say yes again: " + kept.join(", ")] : []), ...room].join("\n");
     }
 
     function invitationDetails(row, household) {
@@ -2938,7 +2955,7 @@
       return { changed: false, now: await askDatabase(path).catch(() => undefined) };
     }
 
-    const pill = (on, color) => ({ ...bS, background: on ? color : P.stoneP, color: on ? "#fff" : P.txtM });
+    const pill = (on, color) => ({ ...bS, maxWidth: "100%", overflowWrap: "anywhere", background: on ? color : P.stoneP, color: on ? "#fff" : P.txtM });
     const small = { fontSize: 10, color: P.txtL, textTransform: "uppercase", letterSpacing: 1 };
     const STAYS = [["villa", "Villa"], ["own", "Own place"], ["later", "Later"]];
 
@@ -2989,14 +3006,22 @@
       });
       return changes;
     }
+    // Replies being typed in and not saved, by household, so that going to another tab cannot throw one away without a word
+    const halfTyped = new Map();
+    function mayLeave() {
+      return !halfTyped.size || window.confirm("Leave without saving? The reply you are typing in for " + listNames([...halfTyped.values()]) + " will be lost");
+    }
     const typedSince = row => row.answer === "yes" ? "They saved something while this was open" : row.answer === "no" ? "Their reply now says nobody can come" : "Their reply was cleared while this was open";
     // Asked before Save when a need or a note would go, or when the guest saved something meanwhile. "" when there is nothing to ask.
     function typedQuestion(row, typed, meanwhile) {
-      const F = sjFirst.food, words = t => " " + t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ") + " ";
+      const F = sjFirst.food, list = t => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), words = t => " " + list(t).join(" ") + " ";
+      // Adding to a note takes nothing away, unless a word is added that can turn it round: "not allergic to nuts after all"
+      const turns = new Set("no not non none nothing never longer isn aren wasn don doesn didn can fine ok okay ignore wrong mistake stopped".split(" "));
+      const keeps = (was, note) => (list(was).length ? words(note).includes(words(was)) : note.includes(was.trim())) && !list(note).some(w => turns.has(w) && !list(was).includes(w));
       const lost = typed.food.filter(p => p.touched && p.entry).map(p => {
         const replaced = !p.mine && (p.picks.length > 0 || !!p.note.trim());
         const picks = p.mine ? p.had.picks.filter(k => k !== "none" && !p.picks.includes(k)) : replaced ? p.entry.picks : [];
-        const note = replaced || !words(p.note).includes(words(p.had.note)) ? (p.mine ? p.had : p.entry).note : "";
+        const note = replaced || !keeps(p.had.note, p.note) ? (p.mine ? p.had : p.entry).note : "";
         const gone = [F.pickLabels(picks), note].filter(Boolean).join(". ");
         return gone && (p.mine ? "Food for " + p.name : "Food saved for " + p.entry.name) + ": " + gone;
       }).filter(Boolean);
@@ -3013,6 +3038,11 @@
       const [saving, setSaving] = useState(false);
       const [opened] = useState(times);
       const box = React.useRef(null);
+      useEffect(() => {
+        if (saving || !Object.keys(edits).length) return undefined;
+        halfTyped.set(row.token, householdName(row));
+        return () => { halfTyped.delete(row.token); };
+      }, [edits, saving]);
       const changed = times !== opened, typed = typedReply(row, saved, edits, changed), heads = typed.coming.filter(Boolean).length, meanwhile = !saving && changed;
       const missing = !typed.who ? "Choose who replied first" : !heads ? "Somebody has to be coming" : typed.gap ? typed.unsaid[0] + " needs an answer first" : "";
       const setFood = (i, edit) => setEdits(e => ({ ...e, food: { ...e.food, [i]: edit((e.food || {})[i]) } }));
@@ -3220,7 +3250,7 @@
             const yes = r.answer === "yes", off = busy === r.token;
             const said = comingOf(r), heads = yes ? said.filter(Boolean).length : 0, unsaid = r.answer === null ? -1 : said.indexOf(null);   // the first with no answer yet
             return (
-              <div key={r.token} data-invitation-row style={{ scrollMarginTop: 70, padding: "10px 0", borderTop: "1px solid " + P.stoneL, opacity: off ? 0.6 : 1 }}>
+              <div key={r.token} data-invitation-row style={{ overflowWrap: "anywhere", scrollMarginTop: 70, padding: "10px 0", borderTop: "1px solid " + P.stoneL, opacity: off ? 0.6 : 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: P.txt }}>{r.display || "Unnamed"}</div>
                   <div style={{ fontSize: 11, color: r.openedAt === null ? P.txtL : P.txtM }}>{r.openedAt === null ? (details ? "Replied" : emails ? "Registered" : "No opening recorded") : "Opened " + when(r.openedAt)}</div>
@@ -3267,14 +3297,14 @@
                   ))}
                 </div>
                 </React.Fragment>}
-                {r.answer !== "no" && (
+                {(r.answer !== "no" || r.rooms.length > 0) && (
                   <div data-room-row style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
                     <span style={small}>Room</span>
                     {r.rooms.map(rm => (
                       <button key={sjFirst.roomKey(rm)} disabled={off} title="Take this room off this household"
                               onClick={() => putRooms(r, r.rooms.filter(x => x !== rm))} style={pill(true, P.blue)}>{roomName(rm)} ×</button>
                     ))}
-                    <select data-room-add disabled={off || r.rooms.length >= 8} value="" aria-label={"Add a room for " + (r.display || "this household")}
+                    {r.answer !== "no" && <select data-room-add disabled={off || r.rooms.length >= 8} value="" aria-label={"Add a room for " + (r.display || "this household")}
                             onChange={e => roomByKey[e.target.value] && putRooms(r, r.rooms.concat([roomByKey[e.target.value]]))}
                             style={{ ...bS, background: P.stoneP, color: P.txtM, maxWidth: 220 }}>
                       <option value="">Add a room</option>
@@ -3287,8 +3317,8 @@
                           ))}
                         </optgroup>
                       ))}
-                    </select>
-                    {r.rooms.length > 0 && <span style={{ fontSize: 11, color: P.txtL }}>Shows in their Your room envelope from 1 April</span>}
+                    </select>}
+                    {r.rooms.length > 0 && <span style={{ fontSize: 11, color: P.txtL }}>{r.answer === "no" ? "Still kept for them. Press it to take it off" : "Shows in their Your room envelope from 1 April"}</span>}
                   </div>
                 )}
                 {yes && heads > 0 && !routes.received.has(r.token) && (
@@ -4433,7 +4463,7 @@
           <div data-no-print style={{ position: "sticky", top: 0, zIndex: 100, background: P.bg, borderBottom: `1px solid ${P.bgD}`, padding: "0 4px" }}>
             <div style={{ maxWidth: 840, margin: "0 auto", display: "flex", gap: 0, overflowX: "auto", alignItems: "center" }}>
               {TABS.map(t => (
-                <button key={t.id} onClick={() => setTab(t.id)} style={{
+                <button key={t.id} onClick={() => { if (tab === t.id || mayLeave()) setTab(t.id); }} style={{
                   flex: 1, minWidth: 46, padding: "10px 2px 8px", border: "none", cursor: "pointer",
                   background: "transparent", fontSize: 9, fontWeight: tab===t.id?700:500,
                   color: tab===t.id?P.terra:P.txtL,

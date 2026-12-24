@@ -159,11 +159,12 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   async function read(path){
     return (await get(ref(db,path))).val();
   }
-  // Bank details are read fresh each time and never kept on the phone.
+  // Bank details are read fresh each time and never kept on the phone. A read that fails is thrown on, so the card can say so.
   async function bank(){
     if(!member)return null;
     if(member.linked)return {byEmail:true};
-    const saved=await read('members/payment').catch(()=>null);
+    await connected();
+    const saved=await read('members/payment');
     const text=v=>typeof v==='string'?v.trim().slice(0,60):'';
     const out={accountName:text(saved?.accountName),sortCode:text(saved?.sortCode),accountNumber:text(saved?.accountNumber)};
     return out.sortCode&&out.accountNumber?out:null;
@@ -889,16 +890,39 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       const changes={[path]:tickets[n],[home+'travelGroup']:group};
       if(!n)changes[home+'travelReceived']=at;
       owner.sendingTravel=true;
+      // A plan can be saved and its answer lost with the signal. The library then sends it again, and that is refused, since
+      // the saved version has already moved on. The version is only a count, so another phone's plan can have the same one.
+      // Where there are separate journeys, only the phone that sent them can change anything. A main ticket on its own has to
+      // have been saved within moments of being sent from here.
+      let dropped=false,ahead=0;
+      const watch=onValue(ref(db,'.info/connected'),s=>{if(!s.val())dropped=true;});
+      onValue(ref(db,'.info/serverTimeOffset'),s=>{ahead=s.val()||0;},{onlyOnce:true});
+      const sent=Date.now()+ahead;
+      const landed=async()=>{
+        if(!dropped)return false;
+        try{
+          const saved=await read(home+'travelGroup');
+          if(saved?.version!==group.version || saved.separate!==group.separate)return false;
+          if(n || group.separate)return true;
+          const received=await read(home+'travelReceived');
+          return received>sent-2000 && received<sent+5000;
+        }catch{return false;}
+      };
       try{
-        await update(ref(db),changes);
+        await update(ref(db),changes).catch(async error=>{if(!await landed())throw error;});
         if(check(owner.token)!==owner)throw new Error('Your sign-in has changed');
         if(owner.newerJourney)sj.store.travelCopy.clear();
+        // Kept here as well as by the card, which stops waiting for a slow answer and would never hear of this one.
+        const copy=readCopy(owner.token),kept=copy.tickets.slice(),{at:stampedAt,...mine}=body||{};
+        while(kept.length<=n)kept.push(null);
+        kept[n]=method==='DELETE'?null:mine;
+        sj.store.travelCopy.write(owner.token,{draft:method==='DELETE'?copy.draft:null,tickets:kept});
         owner.travelReceived=true;
         owner.travelVersion=group.version;
         owner.newerJourney=owner.separateElsewhere=false;
         rememberReceipt('v'+group.version);
       }catch(error){throw turnedDown(error);}
-      finally{owner.sendingTravel=false;}
+      finally{owner.sendingTravel=false;watch();}
       return;
     }
     const dest=path ? ref(db,path) : ref(db);
