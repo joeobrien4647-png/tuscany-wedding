@@ -1927,6 +1927,9 @@
     it.layer.classList.remove('is-lowering');
     it.layer.classList.add('is-leaving');
     host().inert = false;
+    // The home screen offers its heading to the keyboard and the screen reader once, soon after it opens. If the picture
+    // was slow the page was still locked then, so it is offered again.
+    if (!host().contains(document.activeElement)) host().querySelector('.fh-name')?.focus({ preventScroll: true });
     setTimeout(() => { if (it === me) stop(); }, still() ? 260 : LEAVE);
   }
 
