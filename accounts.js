@@ -68,6 +68,9 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   // Set while a sign-in email waits on a phone the link already has in this invitation: its account and place, and the note
   // that its film was seen.
   let already=null;
+  // Whether an email is how this guest gets in, as far as the page can tell. Without the household's link an email that has
+  // never signed in belongs to no invitation the site can find, so the card sends everybody else to their link (form).
+  let emailed=personal.byEmail||!!link, typing=false;
   const travelReceipt='sj-travel-received-at';
   const readCopy=sj.store.travelCopy.read;
   function rememberReceipt(value){
@@ -140,6 +143,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
   }
   function invalidate(endSession=true){
     const uid=member?.uid;
+    emailed=!!member && !member.linked;
     reset();
     retryVerification=undefined;
     adrift='out';
@@ -148,6 +152,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     if(endSession && uid && auth.currentUser?.uid===uid)signOut(auth).catch(()=>{});
   }
   async function exit(){
+    emailed=!!member && !member.linked;
     reset();
     forget();
     adrift='';
@@ -552,11 +557,12 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
       }
       // An email that opens a different invitation stays signed in to its own.
       if(confirmed && !elsewhere && auth.currentUser?.uid===user.uid)await signOut(auth);
+      if(unavailable && !personal.key)emailed=false;   // asking again would only end the same way
       problem=elsewhere ? (confirmed?'That email already opens a different invitation. Please use another email for this one, or message Sophie or Joe and we’ll sort it out':'')
         : error.message==='Unfinished' ? 'Please pop your email in once more to finish opening your invitation'
         : !unavailable ? 'We couldn’t open the invitation. Please check your connection and try again'
         : personal.key ? 'We couldn’t open this invitation with that email. Everyone invited on it may already have signed in. If you’ve signed in before, use that same email. Or ask whoever replied first to check the email they added for you, under Your invitation. Otherwise please message Sophie or Joe and we’ll sort it out'
-        : 'We couldn’t find an invitation for that email. Please tap the link in our message to you and your invitation opens. If you’ve signed in with an email before, check it was this one';
+        : 'We couldn’t find an invitation for that email. If you’ve signed in before, it may have been with a different one';
       return {signedIn:false};
     }
   }
@@ -650,13 +656,22 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     // An iPhone home-screen copy opened as its own app keeps its own storage, and the
     // sign-in email opens in the browser, so nobody can finish signing in from here.
     const apart=!confirming && !joining && window.navigator.standalone===true;
+    const plain=!confirming && !joining && !already;
+    if(plain && !emailed){
+      const box=show(1,'Open your invitation',apart?
+        'This icon opened as its own app, so please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
+        'Tap the link in our message to you and your invitation opens');
+      if(!apart)box.append(el('p','gp-small','It’s in your WhatsApp. If you can’t find it, ask Sophie or Joe and we’ll send it again'));
+      box.closest('form').append(action('I’ve signed in with an email before','gp-back',()=>{emailed=typing=true;login();}));
+      if(problem){fail(problem);problem='';}
+      return box;
+    }
     // Joining, the card greets the household the film just named.
     const title=confirming?'Confirm your email':joining?(personal.names?.display||'Dear friends'):'Welcome back';
     const intro=confirming&&inAlready?'You’re already in. To finish signing in, enter the email you used to request this link':
       confirming?'Enter the same email you used to request this link':
       joining?'Pop your email in and we’ll send you a link to open your invitation':
-      apart?'This icon opened as its own app, and sign-in emails open in your browser instead. Please use your browser for now. To mend the icon, remove it, then add it again with Open as Web App switched off':
-      'Tap the link in our message to you and your invitation opens. If you’ve signed in with an email before, you can use that here instead';
+      'Enter the email you signed in with before and we’ll send you a link'+(apart?'. It opens in your browser, so carry on there':'');
     const send=confirming&&inAlready?'Finish signing in':confirming?'Open my invitation':joining?'Send my link':'Email me a sign-in link';
     const wrap=show(1,title,intro,send,async fields=>{
       const email=String(fields.get('email')).trim().toLowerCase();
@@ -716,7 +731,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
         inbox.append(heading,...advice,help,resend);
         main.append(junk,way,inbox);
       }
-    },inAlready?openAsTheyAre:undefined,'Open my invitation');
+    },inAlready?openAsTheyAre:plain?()=>{emailed=false;login();}:undefined,inAlready?'Open my invitation':'Back');
     if(joining&&!confirming){
       wrap.closest('.gp-shell').querySelector('h1').classList.add('gp-names');
     }
@@ -732,6 +747,7 @@ import {initializeAuth,browserLocalPersistence,browserSessionPersistence,inMemor
     }
     if(confirming)wrap.append(action('Request a new link','gp-back',()=>{link='';login();}));
     if((joining || already) && !confirming && !inAlready && missed)offerLink(wrap,input,{el,action,boot});
+    if(typing){typing=false;input.focus();}
     if(problem){fail(problem);problem='';}
     return confirming?null:wrap;
   }
