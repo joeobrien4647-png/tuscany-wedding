@@ -49,6 +49,13 @@
 #first .arrival-card .tc-arrival .arrival-pass{width:100%;margin-bottom:10px}
 #first .arrival-card .tc-arrival .tc-disclaimer{color:var(--mist);margin-top:9px}
 #first .arrival-card .tc-arrival h3{font:500 19px/1.3 var(--ui);color:var(--gold-hi)}
+#first .arrival-pins{display:grid;gap:10px;margin:0 0 12px}
+#first .arrival-card .tc-arrival .arrival-pin{
+  display:grid;gap:2px;min-width:0;min-height:48px;padding:10px 13px;border:1px solid var(--line-gold);border-radius:5px;
+  color:var(--ink);text-decoration:none
+}
+#first .arrival-pin-name{font:400 15px/1.3 var(--ui);color:var(--ink-soft)}
+#first .arrival-pin-words{font:500 17px/1.3 var(--ui);color:var(--gold-hi);overflow-wrap:anywhere}
 #first .arrival-card .arrival-status:empty{display:none}
 #first .arrival-card .arrival-status{margin:9px 0;color:var(--gold-hi)}
 #first .arrival-manual{width:100%;min-height:110px;font:400 16px/1.45 var(--ui);padding:10px;color:var(--ink);border:1px solid var(--line);background:var(--night-2)}

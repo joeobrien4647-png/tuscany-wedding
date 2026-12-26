@@ -47,6 +47,7 @@
     "name": "Villa Santarsa",
     "lat": 43.60541,
     "lon": 12.14286,
+    "what3words": "dignify.gales.shared",
     "elevationM": 800,
     "note": "High on the estate at about 800 m, looking over Sansepolcro; a covered terrace for watching the sunset",
     "sources": [
@@ -58,6 +59,7 @@
     "name": "Villa Vallorsaia",
     "lat": 43.60929,
     "lon": 12.14203,
+    "what3words": "godfather.celebrations.loud",
     "elevationM": 800,
     "note": "The wildest corner of the estate at about 800 m, looking over Montedoglio lake; terraces for the sunset",
     "sources": [

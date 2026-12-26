@@ -823,9 +823,13 @@
         in: 'Friday 28 May', when: 'Arrive in the afternoon, then join us for pizza and drinks in the evening',
         out: 'Monday 31 May', leave: 'We’ll be heading off in the morning, after breakfast for those staying at the villa',
         heading: 'Before you book',
-        travel: 'Please arrange your own journey to La Conca. We’ll share the exact times and villa entrance before you travel',
+        travel: 'Please arrange your own journey to La Conca. We’ll share the exact times before you travel',
         access: 'If you need a hand with access, message Sophie or Joe before booking',
-        plan: 'Plan your journey', note: 'Saving a travel plan here doesn’t book transport'
+        plan: 'Plan your journey', note: 'Saving a travel plan here doesn’t book transport',
+        finding: 'Finding the villas',
+        findingLead: 'A postcode can take you to the wrong part of the estate. These what3words addresses take you right to each villa',
+        findingMore: 'We’ll tell you which villa to head to before you travel',
+        pins: [{ name: 'Villa Vallorsaia', words: 'godfather.celebrations.loud' }, { name: 'Villa Santarsa', words: 'dignify.gales.shared' }]
       },
       back: 'Back',
       stampMark: 'Confirmed',

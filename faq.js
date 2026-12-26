@@ -191,9 +191,9 @@
       },
       {
         id: 'entrance', topic: 'travel', title: 'Which entrance should I use?',
-        body: ['La Conca is near Sansepolcro in Tuscany. A postal address alone may take you to the wrong part of the estate.',
-          'If you’re unsure which entrance to use, message Sophie or Joe before making the last turn.'],
-        action: ['onTravel', 'See travel details'], keywords: 'map venue postcode pin directions address villa parking driving route gate am lost find location'
+        body: [travel.arrival.findingLead + ':', ...travel.arrival.pins.map(pin => pin.name + ': ///' + pin.words),
+          travel.arrival.findingMore + '.', 'If you get stuck, message Sophie or Joe.'],
+        action: ['onTravel', 'See travel details'], keywords: 'what3words w3w three words map venue postcode pin directions address villa parking driving route gate am lost find location'
       },
       {
         id: 'access', topic: 'travel', title: 'Can we talk about access?',

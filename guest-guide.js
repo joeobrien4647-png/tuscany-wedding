@@ -3316,7 +3316,7 @@
     const arrival = w.travel.arrival;
     const practical = el('details', 'wk-arrive');
     practical.appendChild(el('summary', '', w.home.launch.arrival));
-    for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access])
+    for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.findingMore, arrival.access])
       practical.appendChild(el('p', '', line));
     guide.appendChild(practical);
     guide.appendChild(el('h3', 'wk-pack-title', g.heading));
@@ -6719,9 +6719,9 @@
       },
       {
         id: 'entrance', topic: 'travel', title: 'Which entrance should I use?',
-        body: ['La Conca is near Sansepolcro in Tuscany. A postal address alone may take you to the wrong part of the estate.',
-          'If you’re unsure which entrance to use, message Sophie or Joe before making the last turn.'],
-        action: ['onTravel', 'See travel details'], keywords: 'map venue postcode pin directions address villa parking driving route gate am lost find location'
+        body: [travel.arrival.findingLead + ':', ...travel.arrival.pins.map(pin => pin.name + ': ///' + pin.words),
+          travel.arrival.findingMore + '.', 'If you get stuck, message Sophie or Joe.'],
+        action: ['onTravel', 'See travel details'], keywords: 'what3words w3w three words map venue postcode pin directions address villa parking driving route gate am lost find location'
       },
       {
         id: 'access', topic: 'travel', title: 'Can we talk about access?',
@@ -7693,7 +7693,7 @@
       const summary = el('summary', '', w.home.launch.arrival);
       summary.tabIndex = 0;
       arrive.append(summary);
-      for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.access]) {
+      for (const line of [arrival.in + ': ' + arrival.when, arrival.out + ': ' + arrival.leave, arrival.travel, arrival.findingMore, arrival.access]) {
         arrive.append(el('p', '', line));
       }
       panel.append(arrive);
@@ -8223,9 +8223,9 @@
     const from=host.querySelector('.fh-travel');
     const arrival=window.sjVisit.arrivalFor(w,resident), place=w.weekend.guide.place;
     const friday=arrival.when, monday=arrival.leave;
-    const approach='Wait for our directions to the right entrance before making the last turn. A postcode alone may take you to the wrong place';
-    const advice=arrival.travel+'. '+approach;
-    const details=[place+', Tuscany',w.minute.dates,arrival.in+': '+friday,arrival.out+': '+monday,advice,arrival.access,window.sjVisit.delay];
+    const advice=arrival.travel;
+    const details=[place+', Tuscany',w.minute.dates,arrival.in+': '+friday,arrival.out+': '+monday,advice,
+      arrival.findingLead+':\n'+arrival.pins.map(pin=>pin.name+': ///'+pin.words).join('\n'),arrival.findingMore,arrival.access,window.sjVisit.delay];
     frame.classList.add('arrival-card');
     body.classList.add('tc-intro');
     card.heading(w.travel.title);
@@ -8324,7 +8324,17 @@
       share.append(keep);
     }
     buttons.append(copy);
+    const pins=el('div','arrival-pins');
+    for(const pin of arrival.pins){
+      const go=el('a','arrival-pin');
+      go.href='https://what3words.com/'+pin.words;
+      go.target='_blank';
+      go.rel='noopener noreferrer';
+      go.append(el('span','arrival-pin-name',pin.name),el('span','arrival-pin-words','///'+pin.words));
+      pins.append(go);
+    }
     content.append(share,list,pass,prompt,buttons,report,manual,el('p','tc-disclaimer',arrival.note),
+      el('h3','',arrival.finding),el('p','',arrival.findingLead),pins,el('p','',arrival.findingMore),
       el('h3','',arrival.heading),el('p','',advice),el('p','',arrival.access));
     if(!resident)content.append(el('p','','Please plan how you’ll get back to your accommodation each evening'));
     view.append(header,content);
